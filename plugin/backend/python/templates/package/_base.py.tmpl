@@ -128,6 +128,20 @@ class CallOptions:
         )
 
 
+#: The keys of the client's services, for ``services=``.
+SERVICE_KEYS = frozenset({ {{- range $i, $s := .Roots}}{{if $i}}, {{end}}{{py $s.Key}}{{end -}} })
+
+
+def check_services(services: Mapping[str, ServiceOptions] | None) -> dict[str, ServiceOptions]:
+    """services, refusing keys of no service (a typo would be ignored
+    otherwise)."""
+    services = dict(services or {})
+    unknown = sorted(set(services) - SERVICE_KEYS)
+    if unknown:
+        raise ValueError(f"services: no service {', '.join(unknown)}; the keys are {', '.join(sorted(SERVICE_KEYS))}")
+    return services
+
+
 def _env_bool(name: str) -> bool | None:
     value = os.environ.get(name, "").strip().lower()
     if not value:
@@ -210,7 +224,7 @@ def auth_metadata(credential: str | None) -> tuple[tuple[str, str], ...]:
 def _backoff(attempt: int) -> float:
     """The pause before retry attempt+1: exponential from 0.1s to 5s, with
     jitter."""
-    return min(5.0, 0.1 * (2**attempt)) * random.uniform(0.5, 1.0)
+    return min(5.0, 0.1 * (2.0**attempt)) * random.uniform(0.5, 1.0)
 
 
 class _Shared:
@@ -245,7 +259,7 @@ class _CoreBase:
     def _metadata(self, options: CallOptions) -> list[tuple[str, str]]:
         return list(DEFAULT_METADATA + options.metadata + auth_metadata(self.credential))
 
-    def gapic(self, key: str, factory: Callable[[Any], T]) -> T:
+    def gapic(self, key: str, factory: Callable[[Any, str], T]) -> T:
         """The GAPIC client of the proto service key, created on first use."""
         shared = self._shared
         with shared.lock:
@@ -253,9 +267,9 @@ class _CoreBase:
             if client is None:
                 if shared.channel is None:
                     shared.channel = self._new_channel()
-                client = factory(shared.channel)
+                client = factory(shared.channel, shared.connection.endpoint)
                 shared.clients[key] = client
-            return client  # type: ignore[no-any-return]
+            return client  # type: ignore[no-any-return,unused-ignore]
 
     def _new_channel(self) -> Any:
         raise NotImplementedError
@@ -272,7 +286,7 @@ class Core(_CoreBase):
     ) -> Core:
         """A core sharing this one's channel, with other call settings."""
         merged = dict(self.services)
-        merged.update(services or {})
+        merged.update(check_services(services))
         return Core(
             self._shared,
             self.credential if isinstance(credential, NotGiven) else credential,
@@ -327,7 +341,7 @@ class AsyncCore(_CoreBase):
     ) -> AsyncCore:
         """A core sharing this one's channel, with other call settings."""
         merged = dict(self.services)
-        merged.update(services or {})
+        merged.update(check_services(services))
         return AsyncCore(
             self._shared,
             self.credential if isinstance(credential, NotGiven) else credential,
@@ -380,15 +394,18 @@ def build_request(cls: type[R], request: R | Mapping[str, Any] | None, fields: M
     """The request: the one passed, or one made of the keyword arguments that
     are not None."""
     given = {k: v for k, v in fields.items() if v is not None}
+    built: R
     if request is None:
-        return cls(**given)
+        built = cls(**given)
+        return built
     if given:
         raise TypeError(
             f"pass either request or keyword arguments, not both (got {', '.join(sorted(given))})"
         )
     if isinstance(request, cls):
         return request
-    return cls(request)
+    built = cls(request)
+    return built
 
 
 def require(request: proto.Message, fields: Sequence[str], method: str) -> None:

@@ -1,0 +1,52 @@
+{{banner}}
+"""A starting point for {{.S.Access}} of the {{.ReadmeTitle}}.
+
+It connects as {{.Client}}() does by default ({{.EnvEndpoint}}, {{.EnvInsecure}}{{with .AuthEnv}}, {{.}}{{end}}
+configure it). Run with --async for the asyncio client.
+"""
+
+from __future__ import annotations
+{{- $m := exampleMethod .S}}
+{{- with $m}}{{range (exampleImports $ .)}}
+{{.}}
+{{- end}}{{end}}
+
+import asyncio
+import sys
+
+from {{.Module}} import {{.AsyncClient}}, {{.Client}}{{with $m}}{{range (exampleTypes $ .)}}, {{.}}{{end}}{{end}}
+
+
+def main() -> None:
+    with {{.Client}}() as client:
+{{- with $m}}
+{{- if .Paged}}
+        for item in {{.S.Access}}.{{.Name}}({{.SampleArgs}}):
+            print(item)
+{{- else}}
+        print({{.S.Access}}.{{.Name}}({{.SampleArgs}}))
+{{- end}}
+{{- else}}
+        print(client)
+{{- end}}
+
+
+async def async_main() -> None:
+    async with {{.AsyncClient}}() as client:
+{{- with $m}}
+{{- if .Paged}}
+        async for item in {{.S.Access}}.{{.Name}}({{.SampleArgs}}):
+            print(item)
+{{- else}}
+        print(await {{.S.Access}}.{{.Name}}({{.SampleArgs}}))
+{{- end}}
+{{- else}}
+        print(client)
+{{- end}}
+
+
+if __name__ == "__main__":
+    if "--async" in sys.argv[1:]:
+        asyncio.run(async_main())
+    else:
+        main()

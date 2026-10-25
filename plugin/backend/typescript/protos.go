@@ -73,6 +73,7 @@ func (g *gen) protosFiles() ([]genFile, error) {
 	reg := g.types.reg
 	root := newObj()
 	done := map[string]bool{}
+	var msgs []protoreflect.MessageDescriptor
 	var addType func(d protoreflect.Descriptor) error
 	// nest is the object of the namespace or message d is declared in,
 	// created on the way.
@@ -143,6 +144,7 @@ func (g *gen) protosFiles() ([]genFile, error) {
 			if t.IsMapEntry() {
 				return nil
 			}
+			msgs = append(msgs, t)
 			m := newObj()
 			nest(t).set(string(t.Name()), m)
 			var oneofs *jsonObj
@@ -150,12 +152,12 @@ func (g *gen) protosFiles() ([]genFile, error) {
 				o := t.Oneofs().Get(i)
 				var members []string
 				for j := 0; j < o.Fields().Len(); j++ {
-					members = append(members, string(o.Fields().Get(j).Name()))
+					members = append(members, jsName(string(o.Fields().Get(j).Name())))
 				}
 				if oneofs == nil {
 					oneofs = newObj()
 				}
-				oneofs.set(string(o.Name()), newObj().set("oneof", members))
+				oneofs.set(jsName(string(o.Name())), newObj().set("oneof", members))
 			}
 			if oneofs != nil {
 				m.set("oneofs", oneofs)
@@ -193,7 +195,7 @@ func (g *gen) protosFiles() ([]genFile, error) {
 				if len(opts.keys) > 0 {
 					f.set("options", opts)
 				}
-				fields.set(string(fd.Name()), f)
+				fields.set(jsName(string(fd.Name())), f)
 			}
 			m.set("fields", fields)
 			for _, dep := range deps {
@@ -265,7 +267,7 @@ func (g *gen) protosFiles() ([]genFile, error) {
 	}
 	return []genFile{
 		{path: "src/internal/gapic/protos.json", content: append(js, '\n')},
-		{path: "src/internal/gapic/protos.ts", content: g.protosTS(svcs)},
+		{path: "src/internal/gapic/protos.ts", content: g.protosTS(msgs)},
 	}, nil
 }
 
@@ -346,23 +348,30 @@ func httpRuleObj(r *annotations.HttpRule) *jsonObj {
 }
 
 // protosTS declares the interfaces GAPIC's clients name: I<Message> for
-// every request and response of the selected services, and Empty.
-func (g *gen) protosTS(svcs []protoreflect.ServiceDescriptor) []byte {
-	byPkg := map[string]map[string]bool{}
-	add := func(d protoreflect.Descriptor) {
-		pkg := string(d.ParentFile().Package())
-		name := strings.TrimPrefix(string(d.FullName()), pkg+".")
-		if byPkg[pkg] == nil {
-			byPkg[pkg] = map[string]bool{}
-		}
-		byPkg[pkg]["I"+name] = true
+// every message protos.json declares, nested ones in a namespace of their
+// parent's name, as protobuf.js's pbts writes them.
+func (g *gen) protosTS(msgs []protoreflect.MessageDescriptor) []byte {
+	type node struct {
+		ifaces []string
+		kids   map[string]*node
 	}
-	for _, sd := range svcs {
-		for i := 0; i < sd.Methods().Len(); i++ {
-			md := sd.Methods().Get(i)
-			add(md.Input())
-			add(md.Output())
+	root := &node{kids: map[string]*node{}}
+	for _, md := range msgs {
+		var path []string
+		if pkg := string(md.ParentFile().Package()); pkg != "" {
+			path = strings.Split(pkg, ".")
 		}
+		if pm, ok := md.Parent().(protoreflect.MessageDescriptor); ok {
+			path = append(path, nestedPath(pm)...)
+		}
+		n := root
+		for _, seg := range path {
+			if n.kids[seg] == nil {
+				n.kids[seg] = &node{kids: map[string]*node{}}
+			}
+			n = n.kids[seg]
+		}
+		n.ifaces = append(n.ifaces, "I"+string(md.Name()))
 	}
 	var b strings.Builder
 	b.WriteString(g.licenseHeader("//"))
@@ -371,17 +380,31 @@ func (g *gen) protosTS(svcs []protoreflect.ServiceDescriptor) []byte {
 	b.WriteString("// (protos.<package>.I<Message>). The SDK's own types, in src/types.ts, are\n")
 	b.WriteString("// what callers see; these are open records the facade casts to and from.\n\n")
 	b.WriteString("/* eslint-disable @typescript-eslint/no-namespace, @typescript-eslint/no-explicit-any */\n")
-	for _, pkg := range sortedKeys(byPkg) {
-		names := sortedKeys(byPkg[pkg])
-		b.WriteString("\nexport namespace " + pkg + " {\n")
-		for _, n := range names {
-			// A nested message is protos.pkg.Outer.IInner.
-			if i := strings.LastIndexByte(n, '.'); i >= 0 {
-				continue
-			}
-			b.WriteString("  export interface " + n + " {\n    [field: string]: any;\n  }\n")
+	var write func(n *node, indent string)
+	write = func(n *node, indent string) {
+		sort.Strings(n.ifaces)
+		for _, i := range n.ifaces {
+			b.WriteString(indent + "export interface " + i + " {\n" + indent + "  [field: string]: any;\n" + indent + "}\n")
 		}
-		b.WriteString("}\n")
+		for _, k := range sortedKeys(n.kids) {
+			b.WriteString(indent + "export namespace " + k + " {\n")
+			write(n.kids[k], indent+"  ")
+			b.WriteString(indent + "}\n")
+		}
 	}
+	b.WriteString("\n")
+	write(root, "")
 	return []byte(b.String())
+}
+
+// nestedPath is a message's names from its top-level message down.
+func nestedPath(md protoreflect.MessageDescriptor) []string {
+	var names []string
+	for p := protoreflect.Descriptor(md); p != nil; p = p.Parent() {
+		if _, ok := p.(protoreflect.FileDescriptor); ok {
+			break
+		}
+		names = append([]string{string(p.Name())}, names...)
+	}
+	return names
 }

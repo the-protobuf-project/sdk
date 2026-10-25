@@ -1,0 +1,158 @@
+{{banner}}
+"""The errors calls raise: one class per gRPC status code, all subclasses of
+:class:`{{.ErrorBase}}`, carrying the google.rpc.ErrorInfo reason, domain and
+metadata and the google.rpc.BadRequest field violations (AIP-193) the server
+attached; and :class:`ErrorReason`, the reasons the API declares."""
+
+from __future__ import annotations
+
+import enum
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import grpc
+from google.api_core import exceptions as core_exceptions
+from google.rpc import error_details_pb2
+
+__all__ = [
+    "{{.ErrorBase}}",
+    "ErrorReason",
+    "FieldViolation",
+{{- range .Codes}}
+    "{{.Class}}",
+{{- end}}
+    "REASON_DOMAINS",
+]
+
+
+class ErrorReason(str, enum.Enum):
+    """The google.rpc.ErrorInfo reasons the API declares{{with .Domains}} (domain{{if gt (len .) 1}}s{{end}} {{join . ", "}}){{end}}.
+
+    Match an error's reason with ``err.is_reason(ErrorReason.X)``; the value
+    is the reason as sent.
+    """
+{{- range .Reasons}}
+
+    {{.Const}} = {{py .Reason}}
+    """{{if .Description}}{{doc "    " .Description}} {{end}}Status {{.Code}}.{{if .Fix}} {{doc "    " .Fix}}{{end}}"""
+{{- end}}
+
+
+#: The ErrorInfo domain of each reason.
+REASON_DOMAINS: Mapping[ErrorReason, str] = {
+{{- range .Reasons}}
+    ErrorReason.{{.Const}}: {{py .Domain}},
+{{- end}}
+}
+
+
+@dataclass(frozen=True)
+class FieldViolation:
+    """One field of the request at fault (google.rpc.BadRequest)."""
+
+    #: The field's path, such as "hold.window".
+    field: str
+    #: What is wrong with it.
+    description: str
+    #: The violation's own reason, when the server gives one.
+    reason: str = ""
+
+
+class {{.ErrorBase}}(Exception):
+    """A failed call: its gRPC status code and message, and what the server
+    attached to explain it.
+
+    Branch on the subclass (``except NotFoundError``) or on the reason
+    (``err.is_reason(ErrorReason.X)``), never on the message.
+    """
+
+    #: The status code of the class; an instance's own is ``self.code``.
+    status_code: grpc.StatusCode = grpc.StatusCode.UNKNOWN
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: grpc.StatusCode | None = None,
+        reason: str = "",
+        domain: str = "",
+        metadata: Mapping[str, str] | None = None,
+        violations: Sequence[FieldViolation] = (),
+        details: Sequence[Any] = (),
+    ) -> None:
+        super().__init__(message)
+        #: The server's message: for people, not for branching.
+        self.message = message
+        #: The gRPC status code.
+        self.code = code or self.status_code
+        #: The ErrorInfo's reason ("BOOK_LENT"), domain and metadata.
+        self.reason = reason
+        self.domain = domain
+        self.metadata: dict[str, str] = dict(metadata or {})
+        #: The BadRequest's field violations.
+        self.violations: list[FieldViolation] = list(violations)
+        #: Every detail the status carried, ErrorInfo and BadRequest included.
+        self.details: list[Any] = list(details)
+
+    def is_reason(self, reason: ErrorReason | str, domain: str | None = None) -> bool:
+        """Whether the error carries reason (in domain, or the reason's own
+        domain for an ErrorReason)."""
+        if isinstance(reason, ErrorReason):
+            domain = domain or REASON_DOMAINS.get(reason)
+            reason = reason.value
+        if self.reason != reason:
+            return False
+        return not domain or not self.domain or self.domain == domain
+
+    def __str__(self) -> str:
+        s = str(self.code.name)
+        if self.reason:
+            s += f" ({self.reason})"
+        if self.message:
+            s += f": {self.message}"
+        for v in self.violations:
+            s += f"; {v.field}: {v.description}"
+        return s
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({str(self)!r})"
+{{range .Codes}}
+
+class {{.Class}}({{$.ErrorBase}}):
+    """{{.Doc}} Status {{.Code}}."""
+
+    status_code = grpc.StatusCode.{{.Code}}
+{{end}}
+
+_BY_CODE: dict[grpc.StatusCode, type[{{.ErrorBase}}]] = {
+{{- range .Codes}}
+    grpc.StatusCode.{{.Code}}: {{.Class}},
+{{- end}}
+}
+
+
+def from_api_error(e: core_exceptions.GoogleAPICallError) -> {{.ErrorBase}}:
+    """The {{.ErrorBase}} for an error GAPIC raised."""
+    code = e.grpc_status_code or grpc.StatusCode.UNKNOWN
+    cls = _BY_CODE.get(code, {{.ErrorBase}})
+    reason, domain, metadata = "", "", {}
+    violations: list[FieldViolation] = []
+    details = list(e.details or [])
+    for d in details:
+        if isinstance(d, error_details_pb2.ErrorInfo):
+            reason, domain, metadata = d.reason, d.domain, dict(d.metadata)
+        elif isinstance(d, error_details_pb2.BadRequest):
+            violations.extend(
+                FieldViolation(field=v.field, description=v.description, reason=getattr(v, "reason", ""))
+                for v in d.field_violations
+            )
+    return cls(
+        e.message or "",
+        code=code,
+        reason=reason,
+        domain=domain,
+        metadata=metadata,
+        violations=violations,
+        details=details,
+    )

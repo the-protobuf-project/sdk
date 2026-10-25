@@ -1,0 +1,443 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "inventory": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "CountStockRequest": {
+                  "fields": {
+                    "title": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "CountStockResponse": {
+                  "fields": {
+                    "count": {
+                      "type": "int64",
+                      "id": 1
+                    },
+                    "label": {
+                      "type": "acme.inventory.v1.Label",
+                      "id": 2
+                    }
+                  }
+                },
+                "Inventory": {
+                  "options": {
+                    "(google.api.default_host)": "shop.acme.example"
+                  },
+                  "methods": {
+                    "CountStock": {
+                      "requestType": "acme.inventory.v1.CountStockRequest",
+                      "responseType": "acme.inventory.v1.CountStockResponse",
+                      "options": {
+                        "(google.api.http).post": "/v1/inventory:countStock",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/inventory:countStock",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "Label": {
+                  "fields": {
+                    "code": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "shop": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "Book": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "dueTime": {
+                      "type": "google.protobuf.Timestamp",
+                      "id": 3
+                    },
+                    "state": {
+                      "type": "acme.shop.v1.Book.State",
+                      "id": 4
+                    }
+                  },
+                  "nested": {
+                    "State": {
+                      "values": {
+                        "STATE_UNSPECIFIED": 0,
+                        "SHELVED": 1,
+                        "LENT": 2
+                      }
+                    }
+                  }
+                },
+                "CreateBookRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "bookId": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "book": {
+                      "type": "acme.shop.v1.Book",
+                      "id": 3
+                    }
+                  }
+                },
+                "CreateShelfRequest": {
+                  "fields": {
+                    "shelfId": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "shelf": {
+                      "type": "acme.shop.v1.Shelf",
+                      "id": 2
+                    }
+                  }
+                },
+                "DeleteShelfRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "etag": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "force": {
+                      "type": "bool",
+                      "id": 3
+                    }
+                  }
+                },
+                "GetBookRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetShelfRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Label": {
+                  "fields": {
+                    "text": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "LendBookRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "borrower": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListBooksRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListBooksResponse": {
+                  "fields": {
+                    "books": {
+                      "rule": "repeated",
+                      "type": "acme.shop.v1.Book",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListShelvesRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListShelvesResponse": {
+                  "fields": {
+                    "shelves": {
+                      "rule": "repeated",
+                      "type": "acme.shop.v1.Shelf",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Shelf": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "theme": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "etag": {
+                      "type": "string",
+                      "id": 3
+                    },
+                    "label": {
+                      "type": "acme.shop.v1.Label",
+                      "id": 4
+                    }
+                  }
+                },
+                "ShelfService": {
+                  "options": {
+                    "(google.api.default_host)": "shop.acme.example"
+                  },
+                  "methods": {
+                    "CreateShelf": {
+                      "requestType": "acme.shop.v1.CreateShelfRequest",
+                      "responseType": "acme.shop.v1.Shelf",
+                      "options": {
+                        "(google.api.http).post": "/v1/shelves",
+                        "(google.api.http).body": "shelf"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/shelves",
+                            "body": "shelf"
+                          }
+                        }
+                      ]
+                    },
+                    "GetShelf": {
+                      "requestType": "acme.shop.v1.GetShelfRequest",
+                      "responseType": "acme.shop.v1.Shelf",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=shelves/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=shelves/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListShelves": {
+                      "requestType": "acme.shop.v1.ListShelvesRequest",
+                      "responseType": "acme.shop.v1.ListShelvesResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/shelves"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/shelves"
+                          }
+                        }
+                      ]
+                    },
+                    "UpdateShelf": {
+                      "requestType": "acme.shop.v1.UpdateShelfRequest",
+                      "responseType": "acme.shop.v1.Shelf",
+                      "options": {
+                        "(google.api.http).patch": "/v1/{shelf.name=shelves/*}",
+                        "(google.api.http).body": "shelf"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "patch": "/v1/{shelf.name=shelves/*}",
+                            "body": "shelf"
+                          }
+                        }
+                      ]
+                    },
+                    "DeleteShelf": {
+                      "requestType": "acme.shop.v1.DeleteShelfRequest",
+                      "responseType": "google.protobuf.Empty",
+                      "options": {
+                        "(google.api.http).delete": "/v1/{name=shelves/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "delete": "/v1/{name=shelves/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "CreateBook": {
+                      "requestType": "acme.shop.v1.CreateBookRequest",
+                      "responseType": "acme.shop.v1.Book",
+                      "options": {
+                        "(google.api.http).post": "/v1/{parent=shelves/*}/books",
+                        "(google.api.http).body": "book"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{parent=shelves/*}/books",
+                            "body": "book"
+                          }
+                        }
+                      ]
+                    },
+                    "GetBook": {
+                      "requestType": "acme.shop.v1.GetBookRequest",
+                      "responseType": "acme.shop.v1.Book",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=shelves/*/books/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=shelves/*/books/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListBooks": {
+                      "requestType": "acme.shop.v1.ListBooksRequest",
+                      "responseType": "acme.shop.v1.ListBooksResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=shelves/*}/books"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=shelves/*}/books"
+                          }
+                        }
+                      ]
+                    },
+                    "LendBook": {
+                      "requestType": "acme.shop.v1.LendBookRequest",
+                      "responseType": "acme.shop.v1.Book",
+                      "options": {
+                        "(google.api.http).post": "/v1/{name=shelves/*/books/*}:lend",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{name=shelves/*/books/*}:lend",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "UpdateShelfRequest": {
+                  "fields": {
+                    "shelf": {
+                      "type": "acme.shop.v1.Shelf",
+                      "id": 1
+                    },
+                    "updateMask": {
+                      "type": "google.protobuf.FieldMask",
+                      "id": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "google": {
+      "nested": {
+        "protobuf": {
+          "nested": {
+            "Empty": {
+              "fields": {}
+            },
+            "FieldMask": {
+              "fields": {
+                "paths": {
+                  "rule": "repeated",
+                  "type": "string",
+                  "id": 1
+                }
+              }
+            },
+            "Timestamp": {
+              "fields": {
+                "seconds": {
+                  "type": "int64",
+                  "id": 1
+                },
+                "nanos": {
+                  "type": "int32",
+                  "id": 2
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

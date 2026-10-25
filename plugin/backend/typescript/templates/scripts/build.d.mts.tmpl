@@ -1,0 +1,4 @@
+<% .Banner %>
+export function buildNode(outdir?: string): Promise<void>;
+export function buildBrowser(options?: {outfile?: string; format?: 'esm' | 'iife'; globalName?: string; minify?: boolean}): Promise<void>;
+export function buildTypes(): void;

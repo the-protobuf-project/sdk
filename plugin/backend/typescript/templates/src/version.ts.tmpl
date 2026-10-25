@@ -1,0 +1,5 @@
+<% .Banner %>
+declare const __SDK_VERSION__: string | undefined;
+
+/** The package's version (package.json's, stamped in by the build). */
+export const VERSION: string = typeof __SDK_VERSION__ === 'string' ? __SDK_VERSION__ : 'dev';

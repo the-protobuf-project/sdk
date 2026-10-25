@@ -1,0 +1,11 @@
+<% .Banner %>
+// The Node.js globals google-gax's fallback build uses, for browsers
+// (scripts/build.mjs injects this module into the browser build).
+
+import {Buffer} from 'buffer';
+import process from 'process/browser.js';
+
+const setImmediate = (fn: (...args: unknown[]) => void, ...args: unknown[]) => setTimeout(fn, 0, ...args);
+const clearImmediate = (id: ReturnType<typeof setTimeout>) => clearTimeout(id);
+
+export {Buffer, process, setImmediate, clearImmediate};

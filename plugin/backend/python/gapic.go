@@ -151,7 +151,7 @@ func (g *gen) rerootREs() []reroot {
 	return out
 }
 
-var classRE = regexp.MustCompile(`(?m)^class (\w+)\(`)
+var classRE = regexp.MustCompile(`(?m)^class (\w+)[(:]`)
 
 // checkGAPIC requires GAPIC's output to have the client and transport
 // classes the facade calls.

@@ -68,6 +68,33 @@ func (g *gen) templates() (*template.Template, error) {
 		"add":           func(a, b int) int { return a + b },
 		"list":          func(xs ...any) []any { return xs },
 		"lit":           func(s string) string { return s },
+		"anchor":        anchor,
+		"pyTuple": func(xs []string) string {
+			q := make([]string, len(xs))
+			for i, x := range xs {
+				q[i] = pyString(x)
+			}
+			if len(q) == 1 {
+				return "(" + q[0] + ",)"
+			}
+			return "(" + strings.Join(q, ", ") + ")"
+		},
+		"exampleMethod": exampleMethod,
+		"exampleImports": func(_ any, m *methodView) []string {
+			imps, _ := g.imports([]string{m.SampleArgs})
+			return imps
+		},
+		"exampleTypes": func(_ any, m *methodView) []string {
+			_, ts := g.imports([]string{m.SampleArgs})
+			return ts
+		},
+		"dict": func(kv ...any) map[string]any {
+			m := map[string]any{}
+			for i := 0; i+1 < len(kv); i += 2 {
+				m[kv[i].(string)] = kv[i+1]
+			}
+			return m
+		},
 	}
 	t := template.New("").Funcs(funcs)
 	err := fs.WalkDir(templateFS, "templates", func(p string, d fs.DirEntry, err error) error {
@@ -173,14 +200,19 @@ type moduleView struct {
 	Nodes   []*svcView
 	Imports []string
 	Types   []string
+	// What the module uses, so it imports nothing it does not.
+	Sequence, Cached, Paged, Required bool
+	// Nested are other services' roots its nodes nest (sdk.yaml nest).
+	Nested []*svcView
 }
 
 // testView is what the tests see.
 type testView struct {
 	*view
-	Imports []string
-	Types   []string
-	Methods []*methodView
+	Imports, AsyncImports []string
+	Types, AsyncTypes     []string
+	AnyRequired           bool
+	Methods               []*methodView
 }
 
 var pb2RE = regexp.MustCompile(`\b(google\.[\w.]+_pb2)\b`)
@@ -262,13 +294,35 @@ func (g *gen) packageFiles() ([]genFile, error) {
 		var exprs []string
 		for _, n := range mv.Nodes {
 			for _, m := range n.Methods {
-				exprs = append(exprs, m.Request, m.Result, m.Item)
+				exprs = append(exprs, m.Request, m.Item)
+				if !m.Paged {
+					exprs = append(exprs, m.Result)
+				}
 				for _, p := range m.Params {
 					exprs = append(exprs, p.Hint)
 				}
 			}
 		}
 		mv.Imports, mv.Types = g.imports(exprs)
+		for _, e := range exprs {
+			if strings.Contains(e, "Sequence[") {
+				mv.Sequence = true
+			}
+		}
+		for _, n := range mv.Nodes {
+			if len(n.Children) > 0 || len(n.Nested) > 0 {
+				mv.Cached = true
+			}
+			for _, o := range n.Nested {
+				if o.Module != r.Module && !containsSvc(mv.Nested, o) {
+					mv.Nested = append(mv.Nested, o)
+				}
+			}
+			for _, m := range n.Methods {
+				mv.Paged = mv.Paged || m.Paged
+				mv.Required = mv.Required || len(m.Required) > 0
+			}
+		}
 		b, err := g.render(t, "package/resource.py.tmpl", mv)
 		if err != nil {
 			return nil, err
@@ -277,11 +331,12 @@ func (g *gen) packageFiles() ([]genFile, error) {
 	}
 
 	tv := &testView{view: v}
-	var exprs []string
+	var exprs, async []string
 	for _, s := range v.All {
 		for _, m := range s.Methods {
 			tv.Methods = append(tv.Methods, m)
-			exprs = append(exprs, m.Request, m.Result)
+			tv.AnyRequired = tv.AnyRequired || len(m.Required) > 0
+			exprs = append(exprs, m.Result)
 			for _, p := range m.Params {
 				if p.Required {
 					exprs = append(exprs, p.Sample)
@@ -289,10 +344,19 @@ func (g *gen) packageFiles() ([]genFile, error) {
 			}
 		}
 	}
-	if v.SampleList != nil {
-		exprs = append(exprs, v.SampleList.M.Output, v.SampleList.Item)
+	if m := v.Sample; m != nil {
+		exprs = append(exprs, m.Request, m.SampleArgs)
+		async = append(async, m.SampleArgs)
+		if len(m.Params) > 0 {
+			exprs = append(exprs, m.Params[0].Sample)
+		}
+	}
+	if m := v.SampleList; m != nil {
+		exprs = append(exprs, m.Result, m.ItemSample, m.SampleArgs)
+		async = append(async, m.Result, m.ItemSample, m.SampleArgs)
 	}
 	tv.Imports, tv.Types = g.imports(exprs)
+	tv.AsyncImports, tv.AsyncTypes = g.imports(async)
 	for _, f := range []struct{ tmpl, path string }{
 		{"tests/conftest.py.tmpl", "tests/conftest.py"},
 		{"tests/test_client.py.tmpl", "tests/test_client.py"},
@@ -325,6 +389,8 @@ type repoView struct {
 	Examples                        []*svcView
 	ResourceMap                     string
 	Homepage, Organization          string
+	// ReadmeTypes are the types the README's snippets use.
+	ReadmeTypes []string
 }
 
 type recipe struct{ Title, Body string }
@@ -401,6 +467,13 @@ func (g *gen) repo() ([]genFile, error) {
 		rv.Examples = v.Visible
 	}
 	rv.ResourceMap = g.resourceDiagram()
+	var snippets []string
+	for _, m := range []*methodView{v.Sample, v.SampleList} {
+		if m != nil {
+			snippets = append(snippets, m.SampleArgs)
+		}
+	}
+	_, rv.ReadmeTypes = g.imports(snippets)
 
 	var out []genFile
 	files := []struct{ tmpl, path string }{
@@ -565,4 +638,56 @@ func readTree(dir, sub string) ([]treeFile, error) {
 		return nil, fmt.Errorf("sdk: custom files: %w", err)
 	}
 	return out, nil
+}
+
+func containsSvc(xs []*svcView, x *svcView) bool {
+	for _, y := range xs {
+		if y == x {
+			return true
+		}
+	}
+	return false
+}
+
+// anchor is GitHub's heading anchor of a title.
+func anchor(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '_':
+			b.WriteRune(r)
+		case r == ' ':
+			b.WriteRune('-')
+		}
+	}
+	return b.String()
+}
+
+// exampleMethod is the method an example of s calls: its first list method
+// (the root's before its children's), else its first method with a result.
+func exampleMethod(s *svcView) *methodView {
+	var nodes []*svcView
+	var walk func(n *svcView)
+	walk = func(n *svcView) {
+		nodes = append(nodes, n)
+		for _, c := range n.Children {
+			walk(c)
+		}
+	}
+	walk(s)
+	for _, n := range nodes {
+		for _, m := range n.Methods {
+			if m.Paged {
+				return m
+			}
+		}
+	}
+	for _, n := range nodes {
+		for _, m := range n.Methods {
+			if m.Result != "" {
+				return m
+			}
+		}
+	}
+	return nil
 }

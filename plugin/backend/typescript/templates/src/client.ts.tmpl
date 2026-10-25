@@ -1,0 +1,48 @@
+<% .Banner %>
+import {type ClientOptions, type Transport, mergeClientOptions} from './core/options';
+import {Core} from './core/transport';
+<%- range .Roots %>
+import {<% .Class %>} from './<% .File %>';
+<%- end %>
+
+/**
+ * The <% .Title %> client: one property per service.
+<%- if .Description %>
+ *
+<% indent " * " .Description %>
+<%- end %>
+ *
+ *     const client = new <% .Client %>({endpoint: '<% .Endpoint %>'});
+ *
+ * In Node.js it calls over gRPC; in browsers, web workers and edge runtimes
+ * over REST/JSON with fetch (transport forces either).
+ */
+export class <% .Client %> {
+<%- range .Visible %>
+<% doc "  " .Doc %>  readonly <% .Field %>: <% .Class %>;
+<%- end %>
+
+  private readonly _core: Core;
+
+  constructor(options: ClientOptions = {}) {
+    this._core = new Core(options);
+<%- range .Visible %>
+    this.<% .Field %> = new <% .Class %>(this._core.scope('<% .Key %>'));
+<%- end %>
+  }
+
+  /** The transport calls use: 'grpc' or 'rest'. */
+  get transport(): Transport {
+    return this._core.transport;
+  }
+
+  /** A new client with these options over this one's (and its own connections). */
+  withOptions(options: ClientOptions): <% .Client %> {
+    return new <% .Client %>(mergeClientOptions(this._core.options, options));
+  }
+
+  /** Closes the client's connections. */
+  close(): Promise<void> {
+    return this._core.close();
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "name": "@acme/shop",
+  "version": "0.1.0",
+  "description": "Shelves, books and stock.",
+  "license": "MIT",
+  "author": "acme",
+  "homepage": "https://github.com/acme/acme-typescript#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/acme/acme-typescript.git"
+  },
+  "bugs": {
+    "url": "https://github.com/acme/acme-typescript/issues"
+  },
+  "keywords": [
+    "acme",
+    "sdk",
+    "grpc",
+    "api-client"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/types/index.d.ts",
+  "browser": {
+    "./dist/index.js": "./dist/browser.mjs",
+    "./dist/index.mjs": "./dist/browser.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "browser": "./dist/browser.mjs",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": "\u003e=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "google-gax": "^6.13.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@grpc/grpc-js": "^1.14.6",
+    "@grpc/proto-loader": "^0.8.1",
+    "@types/node": "^22.20.5",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.13.0",
+    "events": "^3.3.0",
+    "process": "^0.11.10",
+    "protobufjs": "^7.5.4",
+    "stream-browserify": "^3.0.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.72.0",
+    "util": "^0.12.5",
+    "vitest": "^5.0.5"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

@@ -1,0 +1,15 @@
+<% .Banner %>
+declare module 'process/browser.js' {
+  const process: Record<string, unknown>;
+  export default process;
+}
+
+// JSON modules: GAPIC's retry configuration and the protobuf.js descriptors.
+// Typed loosely on purpose: the descriptors are too large a literal type to
+// check against protobuf.js's INamespace, and the build (esbuild) bundles
+// them whatever their type.
+declare module '*.json' {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const value: any;
+  export = value;
+}

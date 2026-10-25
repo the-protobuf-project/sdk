@@ -21,6 +21,8 @@ import (
 	"google.golang.org/protobuf/types/pluginpb"
 
 	"github.com/the-protobuf-project/sdk/plugin/backend/golang"
+	"github.com/the-protobuf-project/sdk/plugin/backend/python"
+	"github.com/the-protobuf-project/sdk/plugin/backend/typescript"
 	"github.com/the-protobuf-project/sdk/plugin/generator"
 	"github.com/the-protobuf-project/sdk/plugin/version"
 )
@@ -32,6 +34,8 @@ func main() {
 		return
 	}
 	generator.Register(golang.Backend{})
+	generator.Register(python.Backend{})
+	generator.Register(typescript.Backend{})
 	in, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		fail(err)

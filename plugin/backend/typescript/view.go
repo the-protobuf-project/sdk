@@ -20,17 +20,17 @@ import (
 // sdkView is what every template sees.
 type sdkView struct {
 	Client, ErrorClass, Package, Name, Title, Description string
-	Version, Homepage, Repo, Organization                string
-	Endpoint                                             string // host:port
-	TLS                                                  bool
-	EnvPrefix                                            string
-	Auth, AuthHeader, AuthEnv, AuthOption                string
-	Metadata                                             [][2]string
-	TimeoutMS                                            int
-	MaxRetries                                           int
-	NodeVersion                                          string
-	Header                                               string // license header, // comments
-	Banner                                               string // header + "Code generated" line
+	Version, Homepage, Repo, Organization                 string
+	Endpoint                                              string // host:port
+	TLS                                                   bool
+	EnvPrefix                                             string
+	Auth, AuthHeader, AuthEnv, AuthOption                 string
+	Metadata                                              [][2]string
+	TimeoutMS                                             int
+	MaxRetries                                            int
+	NodeVersion                                           string
+	Header                                                string // license header, // comments
+	Banner                                                string // header + "Code generated" line
 
 	Roots   []*svcView // top-level services, hidden ones included
 	Visible []*svcView // the client's properties
@@ -51,6 +51,7 @@ type sdkView struct {
 	// required field).
 	Tests                  []*testCase
 	First, Paged, Required *testCase
+	PageItem               string // an item of Paged's page, a TypeScript literal
 	Reason                 *reasonView
 }
 
@@ -98,6 +99,7 @@ type msgView struct {
 	Doc        string
 	Deprecated bool
 	Special    string // the hand-written well-known type it is, if any
+	Refs       map[string]string
 	Resource   string
 	Patterns   []string
 	Fields     []*fieldView
@@ -342,13 +344,13 @@ func (g *gen) typesView(v *sdkView) {
 				continue
 			}
 			if sp, ok := wkt[full]; ok {
-				v.Google = append(v.Google, &msgView{Name: g.types.tsName(full), Full: full, Special: sp})
+				v.Google = append(v.Google, &msgView{Name: g.types.tsName(full), Full: full, Special: sp, Refs: g.types.name})
 				continue
 			}
 			v.Google = append(v.Google, g.msgView(t, nil))
 		case protoreflect.EnumDescriptor:
 			if sp, ok := wkt[full]; ok {
-				v.Google = append(v.Google, &msgView{Name: g.types.tsName(full), Full: full, Special: sp})
+				v.Google = append(v.Google, &msgView{Name: g.types.tsName(full), Full: full, Special: sp, Refs: g.types.name})
 				continue
 			}
 			ev := &enumView{Name: g.types.tsName(full), Full: full, Doc: descComment(t)}
@@ -465,4 +467,13 @@ func (g *gen) reasonsView(v *sdkView) {
 	if len(v.Reasons) > 0 {
 		v.Reason = &v.Reasons[0]
 	}
+}
+
+// Tree is the node and every node below it, depth first.
+func (s *svcView) Tree() []*svcView {
+	out := []*svcView{s}
+	for _, c := range s.Children {
+		out = append(out, c.Tree()...)
+	}
+	return out
 }

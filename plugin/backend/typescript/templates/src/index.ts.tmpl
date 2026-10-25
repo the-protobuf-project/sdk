@@ -1,0 +1,24 @@
+<% .Banner %>
+export {<% .Client %>, <% .Client %> as default} from './client';
+export type {ClientOptions, RequestOptions, ServiceOptions, Transport} from './core/options';
+export type {PartialMessage} from './core/message';
+export {Page, PagePromise} from './core/pagination';
+export {
+  <% .ErrorClass %>,
+<%- range .Codes %><% if .Class %>
+  <% .Class %>,
+<%- end %><% end %>
+  StatusCode,
+  type FieldViolation,
+<%- if .Reasons %>
+  ErrorReasons,
+<%- range .Reasons %>
+  <% .Guard %>,
+<%- end %>
+<%- end %>
+} from './errors';
+export * from './types';
+<%- range .Roots %>
+export {<% range $i, $n := .Tree %><% if $i %>, <% end %><% $n.Class %><% end %>} from './<% .File %>';
+<%- end %>
+export {VERSION} from './version';

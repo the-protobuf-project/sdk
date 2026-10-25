@@ -1,0 +1,126 @@
+{{banner}}
+"""Pages of list methods (AIP-158).
+
+A synchronous ``list`` returns a :class:`SyncPage`: its ``items`` are one
+page, and iterating it yields every item of every page, fetching the next
+page when one runs out. An asyncio ``list`` returns an
+:class:`AsyncPaginator`: ``await`` it for the first :class:`AsyncPage`, or
+``async for`` over it for every item.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Awaitable, Callable, Generator, Iterator
+from typing import Any, Generic, TypeVar
+
+__all__ = ["AsyncPage", "AsyncPaginator", "SyncPage"]
+
+T = TypeVar("T")
+
+
+class SyncPage(Generic[T]):
+    """One page of a list method's results."""
+
+    def __init__(
+        self,
+        *,
+        items: list[T],
+        next_page_token: str,
+        response: Any,
+        fetch: Callable[[str], SyncPage[T]],
+    ) -> None:
+        #: This page's items.
+        self.items = items
+        #: The token of the next page; empty on the last one.
+        self.next_page_token = next_page_token
+        #: The list method's response message.
+        self.response = response
+        self._fetch = fetch
+
+    def has_next_page(self) -> bool:
+        """Whether another page follows."""
+        return bool(self.next_page_token)
+
+    def get_next_page(self) -> SyncPage[T]:
+        """Fetch the next page; raises StopIteration on the last one."""
+        if not self.next_page_token:
+            raise StopIteration("no next page")
+        return self._fetch(self.next_page_token)
+
+    def iter_pages(self) -> Iterator[SyncPage[T]]:
+        """This page and every page after it."""
+        page: SyncPage[T] | None = self
+        while page is not None:
+            yield page
+            page = page.get_next_page() if page.has_next_page() else None
+
+    def __iter__(self) -> Iterator[T]:
+        """Every item of this page and the pages after it."""
+        for page in self.iter_pages():
+            yield from page.items
+
+    def __repr__(self) -> str:
+        return f"SyncPage(items={len(self.items)}, next_page_token={self.next_page_token!r})"
+
+
+class AsyncPage(Generic[T]):
+    """One page of an asyncio list method's results."""
+
+    def __init__(
+        self,
+        *,
+        items: list[T],
+        next_page_token: str,
+        response: Any,
+        fetch: Callable[[str], Awaitable[AsyncPage[T]]],
+    ) -> None:
+        #: This page's items.
+        self.items = items
+        #: The token of the next page; empty on the last one.
+        self.next_page_token = next_page_token
+        #: The list method's response message.
+        self.response = response
+        self._fetch = fetch
+
+    def has_next_page(self) -> bool:
+        """Whether another page follows."""
+        return bool(self.next_page_token)
+
+    async def get_next_page(self) -> AsyncPage[T]:
+        """Fetch the next page; raises StopAsyncIteration on the last one."""
+        if not self.next_page_token:
+            raise StopAsyncIteration("no next page")
+        return await self._fetch(self.next_page_token)
+
+    async def iter_pages(self) -> AsyncIterator[AsyncPage[T]]:
+        """This page and every page after it."""
+        page: AsyncPage[T] | None = self
+        while page is not None:
+            yield page
+            page = await page.get_next_page() if page.has_next_page() else None
+
+    async def __aiter__(self) -> AsyncIterator[T]:
+        """Every item of this page and the pages after it."""
+        async for page in self.iter_pages():
+            for item in page.items:
+                yield item
+
+    def __repr__(self) -> str:
+        return f"AsyncPage(items={len(self.items)}, next_page_token={self.next_page_token!r})"
+
+
+class AsyncPaginator(Generic[T]):
+    """What an asyncio list method returns: ``await`` it for the first page,
+    or ``async for`` over it for every item of every page."""
+
+    def __init__(self, fetch: Callable[[str], Awaitable[AsyncPage[T]]], page_token: str = "") -> None:
+        self._fetch = fetch
+        self._page_token = page_token
+
+    def __await__(self) -> Generator[Any, None, AsyncPage[T]]:
+        return self._fetch(self._page_token).__await__()
+
+    async def __aiter__(self) -> AsyncIterator[T]:
+        page = await self._fetch(self._page_token)
+        async for item in page:
+            yield item

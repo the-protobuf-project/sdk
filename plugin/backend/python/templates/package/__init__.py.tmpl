@@ -1,0 +1,59 @@
+{{banner}}
+"""{{.Title}} Python SDK{{with .Description}}: {{doc "" .}}{{else}}.{{end}}
+
+One client serves every service of the API, each an attribute::
+
+    from {{.Module}} import {{.Client}}
+
+    with {{.Client}}() as client:
+{{- with .SampleList}}
+        for item in {{.S.Access}}.{{.Name}}({{.SampleArgs}}):
+            print(item)
+{{- else}}{{with .Sample}}
+        print({{.S.Access}}.{{.Name}}({{.SampleArgs}}))
+{{- end}}{{end}}
+
+:class:`{{.AsyncClient}}` is the same over asyncio. Requests and responses
+are the API's own messages (proto-plus classes, exported here); errors are
+:class:`{{.ErrorBase}}` subclasses by gRPC status code.
+"""
+
+from ._base import NOT_GIVEN, Metadata, NotGiven, ServiceOptions
+from ._client import {{.AsyncClient}}, {{.Client}}
+from ._exceptions import (
+    {{.ErrorBase}},
+    ErrorReason,
+    FieldViolation,
+{{- range .Codes}}
+    {{.Class}},
+{{- end}}
+)
+from ._version import __version__
+from .pagination import AsyncPage, AsyncPaginator, SyncPage
+from .types import (
+{{- range .Types}}
+    {{.Name}},
+{{- end}}
+)
+
+__all__ = [
+    "NOT_GIVEN",
+    "{{.AsyncClient}}",
+    "AsyncPage",
+    "AsyncPaginator",
+    "{{.Client}}",
+    "{{.ErrorBase}}",
+    "ErrorReason",
+    "FieldViolation",
+    "Metadata",
+    "NotGiven",
+    "ServiceOptions",
+    "SyncPage",
+    "__version__",
+{{- range .Codes}}
+    "{{.Class}}",
+{{- end}}
+{{- range .Types}}
+    "{{.Name}}",
+{{- end}}
+]

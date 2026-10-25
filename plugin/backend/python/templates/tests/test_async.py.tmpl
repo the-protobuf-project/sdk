@@ -1,0 +1,80 @@
+{{banner}}
+"""The asyncio client against the fake server."""
+
+from __future__ import annotations
+{{range .AsyncImports}}
+{{.}}
+{{- end}}
+from typing import Any
+
+import grpc
+import pytest
+
+from {{.Module}} import (
+    {{.AsyncClient}},
+    AsyncPage,
+    NotFoundError,
+    UnavailableError,
+{{- range .AsyncTypes}}
+    {{.}},
+{{- end}}
+)
+
+from .conftest import FakeServer, Status
+from .test_client import CASES, resolve
+
+
+@pytest.mark.parametrize(("path", "method", "kwargs", "grpc_path", "result", "paged"), CASES)
+async def test_method(
+    server: FakeServer,
+    path: str,
+    method: str,
+    kwargs: dict[str, Any],
+    grpc_path: str,
+    result: Any,
+    paged: bool,
+) -> None:
+    async with {{.AsyncClient}}(endpoint=server.endpoint, insecure=True, max_retries=0) as client:
+        call = getattr(resolve(client, path), method)(**kwargs)
+        out = await call
+        if paged:
+            assert isinstance(out, AsyncPage)
+            assert out.items == []
+        elif result is None:
+            assert out is None
+        else:
+            assert isinstance(out, result)
+    assert len(server.calls_to(grpc_path)) == 1
+{{- with .Sample}}
+
+
+async def test_error_and_retries(server: FakeServer) -> None:
+    path = {{py .M.GRPCPath}}
+    server.respond(path, Status(grpc.StatusCode.UNAVAILABLE), Status(grpc.StatusCode.NOT_FOUND, "gone"))
+    async with {{$.AsyncClient}}(endpoint=server.endpoint, insecure=True, max_retries=1) as client:
+        with pytest.raises(NotFoundError):
+            await {{.S.Access}}.{{.Name}}({{.SampleArgs}})
+    assert len(server.calls_to(path)) == 2
+
+
+async def test_unavailable(server: FakeServer) -> None:
+    server.respond({{py .M.GRPCPath}}, Status(grpc.StatusCode.UNAVAILABLE))
+    async with {{$.AsyncClient}}(endpoint=server.endpoint, insecure=True, max_retries=0) as client:
+        with pytest.raises(UnavailableError):
+            await {{.S.Access}}.with_options(metadata={"x": "y"}).{{.Name}}({{.SampleArgs}})
+{{- end}}
+{{- with .SampleList}}
+
+
+async def test_pagination(server: FakeServer) -> None:
+    server.respond(
+        {{py .M.GRPCPath}},
+        {{.Result}}({{.ItemsAttr}}=[{{.ItemSample}}, {{.ItemSample}}], {{.NextAttr}}="page-2"),
+        {{.Result}}({{.ItemsAttr}}=[{{.ItemSample}}], {{.NextAttr}}=""),
+    )
+    async with {{$.AsyncClient}}(endpoint=server.endpoint, insecure=True) as client:
+        items = [item async for item in {{.S.Access}}.{{.Name}}({{.SampleArgs}})]
+        assert len(items) == 3
+        page = await {{.S.Access}}.{{.Name}}({{.SampleArgs}})
+        assert page.items == []
+{{- end}}

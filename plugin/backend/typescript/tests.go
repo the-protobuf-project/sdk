@@ -9,7 +9,6 @@ package typescript
 // servers answer with, and the REST route the call must take.
 
 import (
-	"fmt"
 	"regexp"
 	"sort"
 	"strconv"
@@ -54,6 +53,20 @@ func (g *gen) testsView(v *sdkView) {
 	}
 	if v.First == nil && len(v.Tests) > 0 {
 		v.First = v.Tests[0]
+	}
+	if v.Paged != nil {
+		v.PageItem = "{}"
+		p := v.Paged.M.M.Pagination
+		if !p.ItemIsMessage {
+			v.PageItem = "'x'"
+			if v.Paged.M.Item == "number" {
+				v.PageItem = "1"
+			}
+		} else if md := g.types.message(p.ItemType); md != nil {
+			if fd := md.Fields().ByName("name"); fd != nil && fd.Kind() == protoreflect.StringKind && !fd.IsList() {
+				v.PageItem = "{name: 'item'}"
+			}
+		}
 	}
 }
 
@@ -248,5 +261,3 @@ func tsString(s string) string {
 	q = strings.ReplaceAll(q[1:len(q)-1], `\"`, `"`)
 	return "'" + strings.ReplaceAll(q, "'", `\'`) + "'"
 }
-
-var _ = fmt.Sprintf

@@ -1,0 +1,35 @@
+// A copy of the two service.v1 extensions protoc-gen-sdk reads
+// (buf.build/the-protobuf-project/service), so the test API compiles
+// without the BSR. Field numbers are the real ones.
+syntax = "proto3";
+
+package service.v1;
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.EnumOptions {
+  ErrorDomainOptions error_domain = 53004;
+}
+
+extend google.protobuf.EnumValueOptions {
+  ErrorReasonOptions error_reason = 53005;
+}
+
+message ErrorDomainOptions {
+  string domain = 1;
+}
+
+message ErrorReasonOptions {
+  enum DetailKind {
+    DETAIL_KIND_UNSPECIFIED = 0;
+    DETAIL_KIND_BAD_REQUEST = 1;
+    DETAIL_KIND_RESOURCE_INFO = 2;
+    DETAIL_KIND_PRECONDITION_FAILURE = 3;
+  }
+  string code = 1;
+  string description = 2;
+  string fix = 3;
+  DetailKind detail = 4;
+  bool retryable = 5;
+  bool sentinel = 6;
+}

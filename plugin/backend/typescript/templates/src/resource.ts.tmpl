@@ -1,0 +1,72 @@
+<% .Banner %>
+import type {RequestOptions, ServiceOptions} from '../core/options';
+<%- if .Partial %>
+import type {PartialMessage} from '../core/message';
+<%- end %>
+<%- if .Paged %>
+import type {PagePromise} from '../core/pagination';
+<%- end %>
+import type {MethodSpec, Scope} from '../core/transport';
+<%- if .Types %>
+import type {<% join .Types ", " %>} from '../types';
+<%- end %>
+import {<% .S.GapicClass %>} from '<% rel .S.File .S.GapicFile %>';
+<%- range .Nested %>
+import {<% .Class %>} from '<% rel $.S.File .File %>';
+<%- end %>
+
+/** The methods of <% .S.Node.Proto %>, as GAPIC's <% .S.GapicClass %> calls them. */
+const rpc = {
+<%- range .Nodes %><% range .Methods %>
+  <% .Call %>: {
+    service: '<% .Svc.Node.Proto %>',
+    method: '<% .M.RPC %>',
+    call: '<% .Call %>',
+    gapic: <% .Svc.GapicClass %>,
+<%- if .Required %>
+    required: [<% range $i, $r := .Required %><% if $i %>, <% end %>'<% $r %>'<% end %>],
+<%- end %>
+<%- if .Paged %>
+    page: {items: '<% .Items %>', nextPageToken: '<% .Token %>', pageToken: '<% .PageTk %>'},
+<%- end %>
+  },
+<%- end %><% end %>
+} satisfies Record<string, MethodSpec>;
+<% range .Nodes %>
+<% doc "" .Doc (printf "Reached as client.%s." .Access) %>export class <% .Class %> {<% if or .Children .Nested %>
+<%- range .Children %>
+<% doc "  " .Doc %>  readonly <% .Field %>: <% .Class %>;
+<%- end %>
+<%- range .Nested %>
+<% doc "  " .Doc %>  readonly <% .Field %>: <% .Class %>;
+<%- end %>
+<% end %>
+  /** @internal */
+  constructor(private readonly _scope: Scope) {<% if not (or .Children .Nested) %>}<% else %>
+<%- range .Children %>
+    this.<% .Field %> = new <% .Class %>(_scope);
+<%- end %>
+<%- range .Nested %>
+    this.<% .Field %> = new <% .Class %>(_scope.forKey('<% .Key %>'));
+<%- end %>
+  }<% end %>
+
+  /** This service with options applied to every call it makes (and its nested services'). */
+  withOptions(options: ServiceOptions): <% .Class %> {
+    return new <% .Class %>(this._scope.with(options));
+  }
+<%- range .Methods %>
+
+<% doc "  " .Doc (or (and .M.Deprecated "@deprecated") "") %><% if .Paged %>  <% .Name %>(request: PartialMessage<<% .Params %>><% if not .Required %> = {}<% end %>, options?: RequestOptions): PagePromise<<% .Item %>, <% .Result %>> {
+    return this._scope.list(rpc.<% .Call %>, request, options);
+  }
+<%- else if .Result %>  <% .Name %>(request: PartialMessage<<% .Params %>><% if not .Required %> = {}<% end %>, options?: RequestOptions): Promise<<% .Result %>> {
+    return this._scope.call(rpc.<% .Call %>, request, options);
+  }
+<%- else %>  async <% .Name %>(request: PartialMessage<<% .Params %>><% if not .Required %> = {}<% end %>, options?: RequestOptions): Promise<void> {
+    await this._scope.call(rpc.<% .Call %>, request, options);
+  }
+<%- end %>
+<%- end %>
+}
+<% end %>

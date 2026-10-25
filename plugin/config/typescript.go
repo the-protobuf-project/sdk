@@ -59,3 +59,6 @@ func (t *TypeScript) validate(add func(string, ...any)) {
 		add("languages.typescript.node_version: %q must be a Node.js major version (\"22\")", t.NodeVersion)
 	}
 }
+
+// ExamplesEnabled reports whether examples are written.
+func (t *TypeScript) ExamplesEnabled() bool { return t.Examples == nil || *t.Examples }

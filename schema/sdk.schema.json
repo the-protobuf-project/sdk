@@ -444,15 +444,58 @@
           "properties": {
             "package": {
               "type": "string",
-              "description": "npm package."
+              "description": "npm package: \"@acme/shop\"."
             },
             "repository": {
               "type": "string",
-              "description": "owner/name."
+              "description": "GitHub owner/name; default <organization>/<name>-typescript."
+            },
+            "client": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]*$",
+              "description": "Client class name; default the SDK name in PascalCase. Errors derive from <Client>Error."
+            },
+            "node_version": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "default": "22",
+              "description": "Node.js major version CI runs and package.json's engines floor."
+            },
+            "gapic": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "plugin": {
+                  "type": "string",
+                  "default": "protoc-gen-typescript_gapic",
+                  "description": "GAPIC TypeScript executable, on PATH or a path."
+                },
+                "version": {
+                  "type": "string",
+                  "default": "5.7.0",
+                  "description": "Release (the-protobuf-project/gapic ts-v<version>) the regenerate workflow installs."
+                },
+                "service_config": {
+                  "type": "string",
+                  "description": "gRPC service config JSON (retry policies), relative to sdk.yaml."
+                }
+              }
+            },
+            "dependencies": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "package.json version overrides by npm package name."
             },
             "custom_files": {
               "type": "string",
               "description": "Directory copied verbatim."
+            },
+            "examples": {
+              "type": "boolean",
+              "default": true,
+              "description": "Write examples/<service>.ts."
             }
           },
           "required": [

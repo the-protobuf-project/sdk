@@ -17,6 +17,10 @@ package typescript
 // client class, its inner call names, which methods it pages), which only
 // the orchestrating plugin sees.
 //
+// GAPIC is shown only the package's selected services (it reads every
+// service of the request), each with a google.api.default_host
+// (GAPIC requires one; a service without gets the client's host).
+//
 // Of GAPIC's output only the clients (<service>_client.ts) and their retry
 // configuration (<service>_client_config.json) are kept, of the selected
 // services only. They are kept as GAPIC writes them except for these
@@ -41,7 +45,9 @@ import (
 	"sort"
 	"strings"
 
+	"google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 
 	"github.com/the-protobuf-project/sdk/plugin/ir"
@@ -174,6 +180,7 @@ func (g *gen) serviceRPCs(s *ir.Service) []*ir.Method {
 func (g *gen) runGAPIC(p *gapicPackage) ([]genFile, error) {
 	req := proto.Clone(g.in.Request).(*pluginpb.CodeGeneratorRequest)
 	req.FileToGenerate = append([]string(nil), p.Files...)
+	g.trimServices(req, p)
 	params := []string{"package-name=" + g.tsCfg.Package}
 	if sc := g.tsCfg.GAPIC.ServiceConfig; sc != "" {
 		if !filepath.IsAbs(sc) {
@@ -251,6 +258,37 @@ func (g *gen) runGAPIC(p *gapicPackage) ([]genFile, error) {
 		out = append(out, genFile{path: "src/" + c.File + "_config.json", content: []byte(conf)})
 	}
 	return out, nil
+}
+
+// trimServices leaves only the package's selected services in the request
+// (GAPIC reads the services of every file it is given, writes a client for every service of a file, and
+// refuses one without google.api.default_host), and gives each selected
+// service without a default host the client's.
+func (g *gen) trimServices(req *pluginpb.CodeGeneratorRequest, p *gapicPackage) {
+	selected := map[string]bool{}
+	for _, s := range g.services(p) {
+		selected[s.Proto] = true
+	}
+	for _, f := range req.GetProtoFile() {
+		var keep []*descriptorpb.ServiceDescriptorProto
+		for _, sd := range f.GetService() {
+			full := sd.GetName()
+			if f.GetPackage() != "" {
+				full = f.GetPackage() + "." + full
+			}
+			if !selected[full] {
+				continue
+			}
+			if sd.Options == nil {
+				sd.Options = &descriptorpb.ServiceOptions{}
+			}
+			if h, _ := proto.GetExtension(sd.Options, annotations.E_DefaultHost).(string); h == "" {
+				proto.SetExtension(sd.Options, annotations.E_DefaultHost, g.api.Client.Host)
+			}
+			keep = append(keep, sd)
+		}
+		f.Service = keep
+	}
 }
 
 // gapicHeader is Google's license header on GAPIC's files.

@@ -1,0 +1,35 @@
+<% .Banner %>
+// Calls client.<% .S.Field %> against the server in $<% .EnvPrefix %>_ENDPOINT
+// (and $<% .EnvPrefix %>_REST_ENDPOINT for REST):
+//
+//   npx tsx <% .S.ExampleFile %>
+
+import {<% .Client %>, <% .ErrorClass %>} from '../src/index';
+
+async function main(): Promise<void> {
+  const client = new <% .Client %>();
+  try {
+<%- with .E.Method %>
+<%- if .Paged %>
+    for await (const item of client.<% .Svc.Access %>.<% .Name %>({})) {
+      console.log(item);
+    }
+<%- else %>
+    console.log(await client.<% .Svc.Access %>.<% .Name %>({}));
+<%- end %>
+<%- else %>
+    console.log(Object.getOwnPropertyNames(Object.getPrototypeOf(client.<% .S.Field %>)));
+<%- end %>
+  } catch (err) {
+    if (err instanceof <% .ErrorClass %>) {
+      console.error(err.status, err.reason ?? '', err.message);
+      process.exitCode = 1;
+      return;
+    }
+    throw err;
+  } finally {
+    await client.close();
+  }
+}
+
+void main();

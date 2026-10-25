@@ -1,0 +1,216 @@
+<% .Banner %>
+// The client against the fake servers, over gRPC and over REST (GAPIC's
+// fallback mode, as browsers use it): every method, errors and their
+// details, headers, per-service and per-call options, timeouts, retries,
+// cancellation, required fields and pagination.
+
+import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'vitest';
+
+import {
+  <% .Client %>,
+  <% .ErrorClass %>,
+  CancelledError,
+  DeadlineExceededError,
+  InvalidArgumentError,
+  NotFoundError,
+  StatusCode,
+<%- if .Reason %>
+  FailedPreconditionError,
+  ErrorReasons,
+  <% .Reason.Guard %>,
+<%- end %>
+} from '../src/index';
+import {Fail, Fake, type Route, delay} from './fake';
+
+const services = [<% range $i, $s := .Roots %><% if $i %>, <% end %>'<% $s.Node.Proto %>'<% end %>];
+
+const routes: Route[] = [
+<%- range .Tests %><% if .Verb %>
+  {key: '<% .Service %>/<% .RPC %>', verb: '<% .Verb %>', path: new RegExp(<% str .PathRE %>)},
+<%- end %><% end %>
+];
+
+for (const transport of ['grpc', 'rest'] as const) {
+  describe(transport, () => {
+    const fake = new Fake(routes);
+    let client: <% .Client %>;
+
+    beforeAll(async () => {
+      await fake.start(services);
+      client = new <% .Client %>({
+        endpoint: `127.0.0.1:${fake.grpcPort}`,
+        restEndpoint: `http://127.0.0.1:${fake.restPort}`,
+        insecure: true,
+        transport,
+<%- if .AuthOption %>
+        <% .AuthOption %>: 'test-credential',
+<%- end %>
+        maxRetries: 0,
+      });
+    });
+    afterAll(async () => {
+      await client.close();
+      await fake.stop();
+    });
+    beforeEach(() => fake.reset());
+
+    test('transport', () => {
+      expect(client.transport).toBe(transport);
+    });
+<% range .Tests %>
+    test('<% .Access %>.<% .M.Name %>', async () => {
+<%- if not .Verb %>
+      if (transport === 'rest') {
+        return; // no HTTP binding: gRPC only
+      }
+<%- end %>
+      fake.on('<% .Service %>/<% .RPC %>', () => (<% .Response %>));
+<%- if .M.Paged %>
+      const page = await client.<% .Access %>.<% .M.Name %>(<% .Request %>);
+      expect(page.items).toEqual([]);
+      expect(page.hasNextPage()).toBe(false);
+<%- else if .M.Result %>
+      const res = await client.<% .Access %>.<% .M.Name %>(<% .Request %>);
+<%- if .Check %>
+      expect(res.<% .Check %>).toBe(<% .CheckVal %>);
+<%- else %>
+      expect(res).toBeTypeOf('object');
+<%- end %>
+<%- else %>
+      await expect(client.<% .Access %>.<% .M.Name %>(<% .Request %>)).resolves.toBeUndefined();
+<%- end %>
+      expect(fake.last().key).toBe('<% .Service %>/<% .RPC %>');
+<%- if .Verb %>
+      if (transport === 'rest') {
+        expect(fake.last().verb).toBe('<% .Verb %>');
+      }
+<%- end %>
+    });
+<% end %>
+<%- with .First %>
+
+    test('headers: client, service and call', async () => {
+      const call = () => client.<% .Access %>.withOptions({headers: {'x-service': 's'}}).<% .M.Name %>(<% .Request %>, {headers: {'x-call': 'c'}});
+      await call();
+      const h = fake.last().headers;
+      expect(h['x-service']).toBe('s');
+      expect(h['x-call']).toBe('c');
+<%- if $.AuthOption %>
+      expect(h['<% $.AuthHeader %>']).toBe(<% if eq $.Auth "bearer" %>'Bearer test-credential'<% else %>'test-credential'<% end %>);
+<%- end %>
+<%- range $.Metadata %>
+      expect(h['<% index . 0 %>']).toBe(<% str (index . 1) %>);
+<%- end %>
+    });
+
+    test('services option', async () => {
+      const c = client.withOptions({services: {<% .Svc.Root.Key %>: {headers: {'x-per-service': 'yes'}}}});
+      await c.<% .Access %>.<% .M.Name %>(<% .Request %>);
+      expect(fake.last().headers['x-per-service']).toBe('yes');
+      await c.close();
+    });
+
+    test('errors carry the status details', async () => {
+      fake.on('<% .Service %>/<% .RPC %>', () => {
+        throw new Fail(StatusCode.NOT_FOUND, 'no such thing', {reason: 'GONE', domain: 'test.example', metadata: {id: '1'}});
+      });
+      const err = await client.<% .Access %>.<% .M.Name %>(<% .Request %>).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(NotFoundError);
+      expect(err).toBeInstanceOf(<% $.ErrorClass %>);
+      const e = err as NotFoundError;
+      expect(e.code).toBe(StatusCode.NOT_FOUND);
+      expect(e.status).toBe('NOT_FOUND');
+      expect(e.message).toContain('no such thing');
+      expect(e.reason).toBe('GONE');
+      expect(e.domain).toBe('test.example');
+      expect(e.metadata).toEqual({id: '1'});
+      expect(e.method).toBe('<% .Service %>/<% .RPC %>');
+    });
+
+    test('field violations', async () => {
+      fake.on('<% .Service %>/<% .RPC %>', () => {
+        throw new Fail(StatusCode.INVALID_ARGUMENT, 'bad', undefined, [{field: 'a.b', description: 'too long'}]);
+      });
+      const err = (await client.<% .Access %>.<% .M.Name %>(<% .Request %>).catch((e: unknown) => e)) as InvalidArgumentError;
+      expect(err).toBeInstanceOf(InvalidArgumentError);
+      expect(err.violations).toEqual([{field: 'a.b', description: 'too long'}]);
+    });
+<%- with $.Reason %>
+
+    test('error reasons', async () => {
+      fake.on('<% $.First.Service %>/<% $.First.RPC %>', () => {
+        throw new Fail(StatusCode.<% .Code %>, '<% .Reason %>', {reason: ErrorReasons.<% .Name %>, domain: '<% .Domain %>'});
+      });
+      const err = await client.<% $.First.Access %>.<% $.First.M.Name %>(<% $.First.Request %>).catch((e: unknown) => e);
+      expect(<% .Guard %>(err)).toBe(true);
+      expect((err as <% $.ErrorClass %>).hasReason(ErrorReasons.<% .Name %>)).toBe(true);
+      expect(<% .Guard %>(new FailedPreconditionError('x', {code: 9, reason: 'OTHER'}))).toBe(false);
+    });
+<%- end %>
+
+    test('timeouts', async () => {
+      fake.on('<% .Service %>/<% .RPC %>', async () => {
+        await delay(2000);
+        return <% .Response %>;
+      });
+      const err = await client.<% .Access %>.<% .M.Name %>(<% .Request %>, {timeout: 100}).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(DeadlineExceededError);
+    });
+
+    test('retries of UNAVAILABLE', async () => {
+      let n = 0;
+      fake.on('<% .Service %>/<% .RPC %>', () => {
+        if (++n < 3) {
+          throw new Fail(StatusCode.UNAVAILABLE, 'try again');
+        }
+        return <% .Response %>;
+      });
+      await client.<% .Access %>.<% .M.Name %>(<% .Request %>, {maxRetries: 3});
+      expect(n).toBe(3);
+      n = -10;
+      const err = (await client.<% .Access %>.<% .M.Name %>(<% .Request %>, {maxRetries: 1}).catch((e: unknown) => e)) as <% $.ErrorClass %>;
+      expect(err.code).toBe(StatusCode.UNAVAILABLE);
+    });
+
+    test('cancellation', async () => {
+      fake.on('<% .Service %>/<% .RPC %>', async () => {
+        await delay(2000);
+        return <% .Response %>;
+      });
+      const ac = new AbortController();
+      setTimeout(() => ac.abort(), 50);
+      const err = await client.<% .Access %>.<% .M.Name %>(<% .Request %>, {signal: ac.signal}).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(CancelledError);
+    });
+<%- end %>
+<%- with .Required %>
+
+    test('required fields are checked before sending', async () => {
+      const err = (await client.<% .Access %>.<% .M.Name %>(<% .WithoutMissing %>).catch((e: unknown) => e)) as InvalidArgumentError;
+      expect(err).toBeInstanceOf(InvalidArgumentError);
+      expect(err.violations[0]?.field).toBe('<% .Missing %>');
+      expect(fake.received).toHaveLength(0);
+    });
+<%- end %>
+<%- with .Paged %>
+
+    test('pagination', async () => {
+      fake.on('<% .Service %>/<% .RPC %>', req => {
+        const token = req['<% .M.PageTk %>'] ?? '';
+        return token === 'p2' ? {<% .M.Items %>: [<% $.PageItem %>], <% .M.Token %>: ''} : {<% .M.Items %>: [<% $.PageItem %>, <% $.PageItem %>], <% .M.Token %>: 'p2'};
+      });
+      const first = await client.<% .Access %>.<% .M.Name %>(<% .Request %>);
+      expect(first.items).toHaveLength(2);
+      expect(first.hasNextPage()).toBe(true);
+      const second = await first.getNextPage();
+      expect(second.items).toHaveLength(1);
+      expect(second.hasNextPage()).toBe(false);
+      const all = [];
+      for await (const item of client.<% .Access %>.<% .M.Name %>(<% .Request %>)) {
+        all.push(item);
+      }
+      expect(all).toHaveLength(3);
+    });
+<%- end %>
+  });
+}

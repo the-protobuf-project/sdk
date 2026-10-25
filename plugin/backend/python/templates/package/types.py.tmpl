@@ -1,0 +1,25 @@
+{{banner}}
+"""The API's messages and enums: GAPIC's proto-plus classes, under their SDK
+names (sdk.yaml's naming resolves names two proto packages declare).
+
+Construct them with keyword arguments (``Shelf(theme="poetry")``) or a
+mapping; nested types are attributes of their parent (``Book.State``).
+"""
+{{range .TypeGroups}}
+{{- if .Plain}}
+from {{.From}} import (
+{{- range .Plain}}
+    {{.}},
+{{- end}}
+)
+{{- end}}
+{{- range .Renamed}}
+from {{.From}} import {{.Class}} as {{.Name}}
+{{- end}}
+{{- end}}
+
+__all__ = [
+{{- range .Types}}
+    "{{.Name}}",
+{{- end}}
+]

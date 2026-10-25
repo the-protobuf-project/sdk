@@ -1,0 +1,17 @@
+<% .Banner %>
+/**
+ * A request: any part of message T. Fields left out take their zero
+ * values; message fields may be null. The API's required fields are checked
+ * before the call is sent.
+ */
+export type PartialMessage<T> = {
+  [K in keyof T]?: PartialField<T[K]>;
+};
+
+type PartialField<F> = F extends Uint8Array
+  ? F | string
+  : F extends readonly (infer E)[]
+    ? PartialField<E>[]
+    : F extends object
+      ? PartialMessage<F> | null
+      : F;

@@ -47,12 +47,13 @@ var grpcCodes = []grpcCode{
 // view is the whole SDK as the templates see it.
 type view struct {
 	Name, Title, Description string
-	Module, Dist, Repository  string
-	Client, AsyncClient       string
-	ErrorBase                 string
-	Version                   string
-	PythonVersion             string
-	PythonVersions            []string // the CI matrix
+	Module, Dist, Repository string
+	Client, AsyncClient      string
+	ErrorBase                string
+	Version                  string
+	PythonVersion            string
+	PythonVersions           []string // the CI matrix
+	PyTarget                 string   // ruff's target-version: "py310"
 
 	Endpoint                             string
 	TLS                                  bool
@@ -68,10 +69,12 @@ type view struct {
 	Visible  []*svcView // top-level services that are client attributes
 	All      []*svcView // every node, depth first
 	Types    []*typeView
-	Codes    []grpcCode
-	Reasons  []*reasonView
-	Domains  []string
-	Sentinel bool
+	// TypeGroups are the types by GAPIC package, for types.py's imports.
+	TypeGroups []*typeGroup
+	Codes      []grpcCode
+	Reasons    []*reasonView
+	Domains    []string
+	Sentinel   bool
 
 	// Sample is the method the README, examples and tests lead with; List
 	// a paged method, if any.
@@ -127,6 +130,9 @@ type methodView struct {
 	NextAttr  string // the response's next page token attribute
 	// HTTP is "POST /v1/shelves", for docs.
 	HTTP string
+	// SampleArgs are the REQUIRED keyword arguments with sample values
+	// ("shelf=Shelf()"); ItemSample a sample page item.
+	SampleArgs, ItemSample string
 }
 
 // paramView is one keyword argument: one request field.
@@ -152,6 +158,14 @@ type typeView struct {
 	Rename bool
 }
 
+// typeGroup is the types of one GAPIC types package: Plain are imported
+// under their own names, Renamed under their SDK names.
+type typeGroup struct {
+	From    string
+	Plain   []string
+	Renamed []*typeView
+}
+
 // reasonView is one error reason constant.
 type reasonView struct {
 	Const, Reason, Domain, Code, Description, Fix string
@@ -170,6 +184,7 @@ func (g *gen) view() (*view, error) {
 		MaxRetries: c.MaxRetries, Timeout: "None", Codes: grpcCodes,
 		Sentinel: g.cfg.Errors.SentinelsEnabled(),
 	}
+	v.PyTarget = "py" + strings.ReplaceAll(py.PythonVersion, ".", "")
 	minor, _ := strconv.Atoi(strings.TrimPrefix(py.PythonVersion, "3."))
 	for m := minor; m <= 13; m++ {
 		v.PythonVersions = append(v.PythonVersions, fmt.Sprintf("3.%d", m))
@@ -237,6 +252,21 @@ func (g *gen) view() (*view, error) {
 			Enum: true, Doc: firstSentence(e.Doc), Proto: e.FullName, Rename: e.Name != e.ProtoName})
 	}
 	sort.Slice(v.Types, func(i, j int) bool { return v.Types[i].Name < v.Types[j].Name })
+	groups := map[string]*typeGroup{}
+	for _, t := range v.Types {
+		tg := groups[t.From]
+		if tg == nil {
+			tg = &typeGroup{From: t.From}
+			groups[t.From] = tg
+			v.TypeGroups = append(v.TypeGroups, tg)
+		}
+		if t.Rename {
+			tg.Renamed = append(tg.Renamed, t)
+		} else {
+			tg.Plain = append(tg.Plain, t.Class)
+		}
+	}
+	sort.Slice(v.TypeGroups, func(i, j int) bool { return v.TypeGroups[i].From < v.TypeGroups[j].From })
 
 	// Services.
 	byName := map[string]*svcView{}
@@ -372,6 +402,13 @@ func (g *gen) methodView(sv *svcView, m *ir.Method) (*methodView, error) {
 		mv.Params = append(mv.Params, &paramView{Arg: arg, Attr: attr, Proto: f.Name, Hint: hint, Required: required[f.Name],
 			Doc: firstSentence(f.Doc), Sample: g.sample(f, m)})
 	}
+	var sargs []string
+	for _, p := range mv.Params {
+		if p.Required {
+			sargs = append(sargs, p.Arg+"="+p.Sample)
+		}
+	}
+	mv.SampleArgs = strings.Join(sargs, ", ")
 	if p := m.Pagination; p != nil {
 		mv.Paged = true
 		mv.ItemsAttr = fieldAttr(p.ItemsField)
@@ -380,11 +417,13 @@ func (g *gen) methodView(sv *svcView, m *ir.Method) (*methodView, error) {
 		if p.ItemIsMessage {
 			if im := g.api.Message(p.ItemType); im != nil {
 				mv.Item = pyTypeName(im)
+				mv.ItemSample = mv.Item + "()"
 			} else {
 				mv.Item = "Any"
 			}
 		} else {
 			mv.Item = scalarHint(p.ItemType)
+			mv.ItemSample = map[string]string{"str": `"x"`, "int": "1", "float": "1.0", "bool": "True", "bytes": `b"x"`}[mv.Item]
 		}
 	}
 	return mv, nil

@@ -1,0 +1,186 @@
+<% .Banner %>
+// The errors calls fail with: <% .ErrorClass %>, a subclass per gRPC status
+// code, carrying what google.rpc.Status details say (ErrorInfo reason,
+// domain and metadata, BadRequest field violations); and the API's error
+// reasons, as constants and type guards.
+
+/** The gRPC status codes. */
+export const StatusCode = {
+<%- range .Codes %>
+  <% .Name %>: <% .Code %>,
+<%- end %>
+} as const;
+
+/** A gRPC status code. */
+export type StatusCode = (typeof StatusCode)[keyof typeof StatusCode];
+
+/** One invalid field of a request (google.rpc.BadRequest). */
+export interface FieldViolation {
+  /** The field's path ("book.title"). */
+  field: string;
+  /** What is wrong with it. */
+  description: string;
+  /** A reason code, when the server sends one. */
+  reason?: string;
+}
+
+const statusNames: Record<number, string> = {
+<%- range .Codes %>
+  <% .Code %>: '<% .Name %>',
+<%- end %>
+};
+
+/**
+ * Every failure of a call. Catch a subclass for one status code
+ * (NotFoundError …), or test the reason:
+ *
+ *     catch (err) {
+ *       if (err instanceof <% .ErrorClass %> && err.reason === '…') { … }
+ *     }
+ */
+export class <% .ErrorClass %> extends Error {
+  override readonly name: string = '<% .ErrorClass %>';
+  /** The gRPC status code. */
+  readonly code: StatusCode;
+  /** The status code's name: "NOT_FOUND". */
+  readonly status: string;
+  /** The google.rpc.ErrorInfo reason (AIP-193): "<% if .Reason %><% .Reason.Reason %><% else %>RESOURCE_NOT_FOUND<% end %>". */
+  readonly reason?: string;
+  /** The ErrorInfo domain. */
+  readonly domain?: string;
+  /** The ErrorInfo metadata. */
+  readonly metadata: Record<string, string>;
+  /** The request's invalid fields (google.rpc.BadRequest). */
+  readonly violations: FieldViolation[];
+  /** Every google.rpc.Status detail, decoded. */
+  readonly details: unknown[];
+  /** The HTTP status, for a REST call that got a response. */
+  readonly httpStatus?: number;
+  /** The method that failed: "<% if .First %><% .First.Service %>/<% .First.RPC %><% else %>pkg.Service/Method<% end %>". */
+  readonly method?: string;
+
+  constructor(
+    message: string,
+    init: {
+      code: number;
+      reason?: string;
+      domain?: string;
+      metadata?: Record<string, string>;
+      violations?: FieldViolation[];
+      details?: unknown[];
+      httpStatus?: number;
+      method?: string;
+      cause?: unknown;
+    },
+  ) {
+    super(message, init.cause === undefined ? undefined : {cause: init.cause});
+    this.code = init.code as StatusCode;
+    this.status = statusNames[init.code] ?? 'UNKNOWN';
+    this.reason = init.reason || undefined;
+    this.domain = init.domain || undefined;
+    this.metadata = init.metadata ?? {};
+    this.violations = init.violations ?? [];
+    this.details = init.details ?? [];
+    this.httpStatus = init.httpStatus;
+    this.method = init.method;
+  }
+
+  /** Whether the error carries the reason (one of ErrorReasons). */
+  hasReason(reason: string): boolean {
+    return this.reason === reason;
+  }
+}
+<% range .Codes %><% if .Class %>
+/** <% .Name %> (<% .Code %>): <% .Doc %> */
+export class <% .Class %> extends <% $.ErrorClass %> {
+  override readonly name: string = '<% .Class %>';
+}
+<% end %><% end %>
+const classes: Record<number, new (message: string, init: ConstructorParameters<typeof <% .ErrorClass %>>[1]) => <% .ErrorClass %>> = {
+<%- range .Codes %><% if .Class %>
+  <% .Code %>: <% .Class %>,
+<%- end %><% end %>
+};
+
+/** The error of a gRPC status code. */
+function make(message: string, init: ConstructorParameters<typeof <% .ErrorClass %>>[1]): <% .ErrorClass %> {
+  const cls = classes[init.code] ?? UnknownError;
+  return new cls(message, init);
+}
+
+interface GaxError {
+  code?: unknown;
+  message?: string;
+  details?: unknown;
+  reason?: string;
+  domain?: string;
+  errorInfoMetadata?: Record<string, string>;
+  statusDetails?: unknown[];
+  httpStatusCode?: number;
+}
+
+function violationsOf(details: unknown[]): FieldViolation[] {
+  const out: FieldViolation[] = [];
+  for (const d of details) {
+    const fv = (d as {fieldViolations?: unknown; field_violations?: unknown} | null)?.fieldViolations ??
+      (d as {field_violations?: unknown} | null)?.field_violations;
+    if (Array.isArray(fv)) {
+      for (const v of fv as {field?: string; description?: string; reason?: string}[]) {
+        out.push({field: v.field ?? '', description: v.description ?? '', ...(v.reason ? {reason: v.reason} : {})});
+      }
+    }
+  }
+  return out;
+}
+
+/** @internal Converts what google-gax threw into <% .ErrorClass %>. */
+export function errorFrom(err: unknown, spec: {service: string; method: string}): <% .ErrorClass %> {
+  if (err instanceof <% .ErrorClass %>) {
+    return err;
+  }
+  const e = (err ?? {}) as GaxError;
+  const method = `${spec.service}/${spec.method}`;
+  if (typeof e.code !== 'number') {
+    return make(`${method}: ${e.message ?? String(err)}`, {code: StatusCode.UNKNOWN, method, cause: err});
+  }
+  // gRPC puts the server's message in details and "<code> <NAME>: <message>" in message.
+  let message = typeof e.details === 'string' && e.details !== '' ? e.details : (e.message ?? '');
+  message = message.replace(/^\d+ [A-Z_]+: /, '');
+  const details = Array.isArray(e.statusDetails) ? e.statusDetails : [];
+  return make(`${method}: ${statusNames[e.code] ?? e.code}: ${message}`, {
+    code: e.code,
+    reason: e.reason,
+    domain: e.domain,
+    metadata: e.errorInfoMetadata,
+    violations: violationsOf(details),
+    details,
+    httpStatus: e.httpStatusCode,
+    method,
+    cause: err,
+  });
+}
+
+/** @internal The error of a request missing a required field, raised before sending. */
+export function requiredError(spec: {service: string; method: string}, field: string): InvalidArgumentError {
+  const method = `${spec.service}/${spec.method}`;
+  return new InvalidArgumentError(`${method}: INVALID_ARGUMENT: ${field} is required`, {
+    code: StatusCode.INVALID_ARGUMENT,
+    violations: [{field, description: 'required'}],
+    method,
+  });
+}
+<% if .Reasons %>
+/**
+ * The API's error reasons (google.rpc.ErrorInfo reasons, AIP-193), by name:
+ * compare <% .ErrorClass %>.reason with them, or use the is<Reason> guards.
+ */
+export const ErrorReasons = {
+<%- range .Reasons %>
+<% doc "  " .Description (printf "Code %s; domain %s." .Code (join .Domains ", ")) (printf "%s" .Fix) %>  <% .Name %>: '<% .Reason %>',
+<%- end %>
+} as const;
+<% range .Reasons %>
+<% doc "" (printf "Whether err is the API's %s error: %s" .Reason .Description) (printf "%s" .Fix) %>export function <% .Guard %>(err: unknown): err is <% $.ErrorClass %> & {reason: '<% .Reason %>'} {
+  return err instanceof <% $.ErrorClass %> && err.reason === '<% .Reason %>' && (err.domain === undefined || <% json .Domains %>.includes(err.domain));
+}
+<% end %><% end %>

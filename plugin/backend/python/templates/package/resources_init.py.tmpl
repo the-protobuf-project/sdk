@@ -1,0 +1,19 @@
+{{banner}}
+"""The client's resource classes, one module per service."""
+{{range .Roots}}
+from .{{.Module}} import (
+{{- template "resclasses" .}}
+)
+{{- end}}
+
+__all__ = [
+{{- range .All}}
+    "{{.AsyncClass}}",
+    "{{.Class}}",
+{{- end}}
+]
+{{define "resclasses"}}
+    {{.AsyncClass}},
+    {{.Class}},
+{{- range .Children}}{{template "resclasses" .}}{{end}}
+{{- end}}

@@ -1,0 +1,191 @@
+{{banner}}
+"""{{.Root.Access}}: {{with .Root.Doc}}{{doc "" (firstSentence .)}}{{else}}the {{.Root.Node.Proto}} service.{{end}}"""
+
+from __future__ import annotations
+{{range .Imports}}{{if eq . "import datetime"}}
+import datetime
+{{- end}}{{end}}
+from collections.abc import Mapping{{if .Sequence}}, Sequence{{end}}
+{{- if .Cached}}
+from functools import cached_property
+{{- end}}
+from typing import {{if .Nested}}TYPE_CHECKING, {{end}}Any
+{{range .Imports}}{{if ne . "import datetime"}}
+{{.}}
+{{- end}}{{end}}
+import grpc
+
+from .._base import (
+    NOT_GIVEN,
+    AsyncCore,
+    CallOptions,
+    Core,
+    Metadata,
+    NotGiven,
+    build_request,
+{{- if .Paged}}
+    first_page,
+    first_page_async,
+{{- end}}
+{{- if .Required}}
+    require,
+{{- end}}
+{{- if .Paged}}
+    with_page_token,
+{{- end}}
+)
+from .._gapic.{{.Root.Pkg.GAPIC}}.services.{{.Root.GAPICModule}} import (
+    {{.Root.GAPICAsync}},
+    {{.Root.GAPICClient}},
+)
+from .._gapic.{{.Root.Pkg.GAPIC}}.services.{{.Root.GAPICModule}}.transports import (
+    {{.Root.AsyncTransport}},
+    {{.Root.Transport}},
+)
+{{- if .Paged}}
+from ..pagination import AsyncPage, AsyncPaginator, SyncPage
+{{- end}}
+{{- if .Types}}
+from ..types import (
+{{- range .Types}}
+    {{.}},
+{{- end}}
+)
+{{- end}}
+{{- if .Nested}}
+
+if TYPE_CHECKING:
+{{- range .Nested}}
+    from .{{.Module}} import {{.AsyncClass}}, {{.Class}}
+{{- end}}
+{{- end}}
+
+__all__ = [
+{{- range .Nodes}}
+    "{{.AsyncClass}}",
+    "{{.Class}}",
+{{- end}}
+]
+
+_SERVICE = {{py .Root.Node.Proto}}
+
+
+def _client(channel: grpc.Channel, host: str) -> {{.Root.GAPICClient}}:
+    return {{.Root.GAPICClient}}(transport={{.Root.Transport}}(host=host, channel=channel))
+
+
+def _async_client(channel: grpc.aio.Channel, host: str) -> {{.Root.GAPICAsync}}:
+    return {{.Root.GAPICAsync}}(transport={{.Root.AsyncTransport}}(host=host, channel=channel))
+{{range .Nodes}}{{template "resclass" (dict "S" . "Async" false)}}{{template "resclass" (dict "S" . "Async" true)}}{{end}}
+{{- define "resclass"}}{{$s := .S}}{{$async := .Async}}
+
+
+class {{if $async}}{{$s.AsyncClass}}{{else}}{{$s.Class}}{{end}}:
+    """{{with $s.Doc}}{{doc "    " .}}
+
+    {{end}}``{{$s.Access}}``{{if $async}} on the asyncio client{{end}}: calls ``{{$s.Node.Proto}}``.
+    """
+
+    def __init__(self, core: {{if $async}}AsyncCore{{else}}Core{{end}}, options: CallOptions) -> None:
+        self._core = core
+        self._options = options
+
+    def with_options(
+        self,
+        *,
+        timeout: float | None | NotGiven = NOT_GIVEN,
+        max_retries: int | None | NotGiven = NOT_GIVEN,
+        metadata: Metadata | None = None,
+    ) -> {{if $async}}{{$s.AsyncClass}}{{else}}{{$s.Class}}{{end}}:
+        """This service with these options applied over its own, for every
+        call made through the result."""
+        return type(self)(self._core, self._options.merge(timeout, max_retries, metadata))
+{{- range $s.Children}}
+
+    @cached_property
+    def {{.Attr}}(self) -> {{if $async}}{{.AsyncClass}}{{else}}{{.Class}}{{end}}:
+        """``{{.Access}}``: {{with .Doc}}{{doc "        " (firstSentence .)}}{{else}}the {{.Node.Resource}} resources.{{end}}"""
+        return {{if $async}}{{.AsyncClass}}{{else}}{{.Class}}{{end}}(self._core, self._options)
+{{- end}}
+{{- range $s.Nested}}
+
+    @cached_property
+    def {{.Attr}}(self) -> {{if $async}}{{.AsyncClass}}{{else}}{{.Class}}{{end}}:
+        """{{with .Doc}}{{doc "        " (firstSentence .)}}{{else}}The {{.Node.Proto}} service.{{end}}"""
+{{- if ne .Module $s.Module}}
+        from .{{.Module}} import {{if $async}}{{.AsyncClass}}{{else}}{{.Class}}{{end}}
+
+{{- end}}
+        return {{if $async}}{{.AsyncClass}}{{else}}{{.Class}}{{end}}(self._core, self._core.options_for({{py .Key}}))
+{{- end}}
+
+    def _gapic(self) -> {{if $async}}{{$s.Root.GAPICAsync}}{{else}}{{$s.Root.GAPICClient}}{{end}}:
+        return self._core.gapic(_SERVICE, {{if $async}}_async_client{{else}}_client{{end}})
+{{- range $s.Methods}}{{template "method" (dict "M" . "Async" $async)}}{{end}}
+{{- end}}
+{{- define "method"}}{{$m := .M}}{{$async := .Async}}
+
+    {{if and $async (not $m.Paged)}}async {{end}}def {{$m.Name}}(
+        self,
+        request: {{$m.Request}} | Mapping[str, Any] | None = None,
+        *,
+{{- range $m.Params}}
+        {{.Arg}}: {{.Hint}} | None = None,
+{{- end}}
+        timeout: float | None | NotGiven = NOT_GIVEN,
+        max_retries: int | None | NotGiven = NOT_GIVEN,
+        metadata: Metadata | None = None,
+    ) -> {{if $m.Paged}}{{if $async}}AsyncPaginator{{else}}SyncPage{{end}}[{{$m.Item}}]{{else if $m.Result}}{{$m.Result}}{{else}}None{{end}}:
+        """{{with $m.Doc}}{{doc "        " .}}{{else}}Calls {{$m.M.RPC}}.{{end}}
+
+        Calls ``{{$m.M.FullName}}``{{with $m.HTTP}} (``{{.}}``){{end}}.
+{{- if $m.Paged}} {{if $async}}``await`` the result for the first page, or ``async for`` over
+        it for every {{$m.Item}} of every page.{{else}}Iterate the page for every {{$m.Item}} of
+        every page.{{end}}
+{{- end}}
+
+        Args:
+            request: The request, instead of the keyword arguments.
+{{- range $m.Params}}
+            {{.Arg}}: {{with .Doc}}{{doc "                " .}}{{else}}The request's {{.Proto}}.{{end}}{{if .Required}} Required.{{end}}
+{{- end}}
+            timeout: Bound on the call, retries included, in seconds.
+            max_retries: Retries of UNAVAILABLE.
+            metadata: gRPC metadata for this call.
+        """
+        req = build_request(
+            {{$m.Request}},
+            request,
+            { {{- range $i, $p := $m.Params}}{{if $i}}, {{end}}{{py $p.Attr}}: {{$p.Arg}}{{end -}} },
+        )
+{{- if $m.Required}}
+        require(req, {{pyTuple $m.Required}}, {{py $m.M.FullName}})
+{{- end}}
+        options = self._options.merge(timeout, max_retries, metadata)
+{{- if $m.Paged}}
+        gapic = self._gapic()
+
+        {{if $async}}async {{end}}def fetch(token: str) -> {{if $async}}AsyncPage{{else}}SyncPage{{end}}[{{$m.Item}}]:
+            page_request = with_page_token(req, {{py $m.TokenAttr}}, token)
+{{- if $async}}
+            response = await first_page_async(await self._core.call(gapic.{{$m.GAPICName}}, page_request, options))
+            return AsyncPage(
+{{- else}}
+            response = first_page(self._core.call(gapic.{{$m.GAPICName}}, page_request, options))
+            return SyncPage(
+{{- end}}
+                items=list(response.{{$m.ItemsAttr}}),
+                next_page_token=response.{{$m.NextAttr}},
+                response=response,
+                fetch=fetch,
+            )
+
+{{- if $async}}
+        return AsyncPaginator(fetch, req.{{$m.TokenAttr}})
+{{- else}}
+        return fetch(req.{{$m.TokenAttr}})
+{{- end}}
+{{- else}}
+        {{if $m.Result}}return {{end}}{{if $async}}await {{end}}self._core.call(self._gapic().{{$m.GAPICName}}, req, options)
+{{- end}}
+{{- end}}

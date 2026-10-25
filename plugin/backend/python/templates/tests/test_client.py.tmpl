@@ -1,0 +1,251 @@
+{{banner}}
+"""The synchronous client against the fake server: every method, errors and
+reasons, required fields, metadata, per-service and per-call options,
+timeouts, retries, pagination and the environment."""
+
+from __future__ import annotations
+{{range .Imports}}
+{{.}}
+{{- end}}
+from collections.abc import Iterator
+from typing import Any
+
+import grpc
+import pytest
+
+from {{.Module}} import (
+    {{.Client}},
+    {{.ErrorBase}},
+    DeadlineExceededError,
+    ErrorReason,
+{{- if .AnyRequired}}
+    InvalidArgumentError,
+{{- end}}
+    NotFoundError,
+    SyncPage,
+    UnavailableError,
+{{- range .Types}}
+    {{.}},
+{{- end}}
+)
+
+from .conftest import Delay, FakeServer, Status
+
+{{- if .AuthParam}}
+
+CREDENTIAL = "test-credential"
+{{- end}}
+
+
+@pytest.fixture
+def client(server: FakeServer) -> Iterator[{{.Client}}]:
+    with {{.Client}}(endpoint=server.endpoint, insecure=True{{if .AuthParam}}, {{.AuthParam}}=CREDENTIAL{{end}}, max_retries=0) as c:
+        yield c
+
+
+def resolve(client: Any, path: str) -> Any:
+    for attr in path.split("."):
+        client = getattr(client, attr)
+    return client
+
+
+#: Every method: (attribute path, method, required keyword arguments, gRPC
+#: path, result class or None, paged).
+CASES: list[Any] = [
+{{- range .Methods}}
+    pytest.param(
+        {{py (slice .S.Access 7)}},
+        {{py .Name}},
+        { {{- range .Params}}{{if .Required}}{{py .Arg}}: {{.Sample}}, {{end}}{{end -}} },
+        {{py .M.GRPCPath}},
+        {{if .Result}}{{.Result}}{{else}}None{{end}},
+        {{if .Paged}}True{{else}}False{{end}},
+        id={{py (printf "%s.%s" (slice .S.Access 7) .Name)}},
+    ),
+{{- end}}
+]
+
+
+@pytest.mark.parametrize(("path", "method", "kwargs", "grpc_path", "result", "paged"), CASES)
+def test_method(
+    client: {{.Client}},
+    server: FakeServer,
+    path: str,
+    method: str,
+    kwargs: dict[str, Any],
+    grpc_path: str,
+    result: Any,
+    paged: bool,
+) -> None:
+    out = getattr(resolve(client, path), method)(**kwargs)
+    if paged:
+        assert isinstance(out, SyncPage)
+        assert out.items == []
+        assert not out.has_next_page()
+    elif result is None:
+        assert out is None
+    else:
+        assert isinstance(out, result)
+    calls = server.calls_to(grpc_path)
+    assert len(calls) == 1
+{{- range .Methods}}{{if .Required}}
+
+
+def test_{{snake (printf "%s_%s" (slice .S.Access 7) .Name)}}_required(client: {{$.Client}}, server: FakeServer) -> None:
+    with pytest.raises(InvalidArgumentError) as info:
+        {{.S.Access}}.{{.Name}}()
+    assert [v.field for v in info.value.violations] == [{{range .Required}}{{py .}}, {{end}}]
+    assert server.calls == []
+{{- end}}{{end}}
+{{- with .Sample}}
+
+
+def call_sample(client: {{$.Client}}, **options: Any) -> Any:
+    return {{.S.Access}}.{{.Name}}({{with .SampleArgs}}{{.}}, {{end}}**options)
+
+
+SAMPLE = {{py .M.GRPCPath}}
+
+
+def test_error(client: {{$.Client}}, server: FakeServer) -> None:
+    server.respond(
+        SAMPLE,
+        Status(
+            grpc.StatusCode.NOT_FOUND,
+            "not there",
+            reason={{with $.Reasons}}{{py (index . 0).Reason}}{{else}}"GONE"{{end}},
+            domain={{with $.Reasons}}{{py (index . 0).Domain}}{{else}}"example.com"{{end}},
+            metadata={"key": "value"},
+            violations=[("name", "bad")],
+        ),
+    )
+    with pytest.raises(NotFoundError) as info:
+        call_sample(client)
+    err = info.value
+    assert isinstance(err, {{$.ErrorBase}})
+    assert err.code == grpc.StatusCode.NOT_FOUND
+    assert err.message == "not there"
+    assert err.metadata == {"key": "value"}
+    assert [(v.field, v.description) for v in err.violations] == [("name", "bad")]
+{{- with $.Reasons}}
+    assert err.is_reason(ErrorReason.{{(index . 0).Const}})
+{{- else}}
+    assert err.is_reason("GONE")
+    assert list(ErrorReason) == list(ErrorReason)
+{{- end}}
+    assert not err.is_reason("SOMETHING_ELSE")
+    assert "NOT_FOUND" in str(err)
+
+
+def test_metadata(server: FakeServer) -> None:
+    with {{$.Client}}(
+        endpoint=server.endpoint,
+        insecure=True,
+{{- if $.AuthParam}}
+        {{$.AuthParam}}=CREDENTIAL,
+{{- end}}
+        metadata={"x-client": "c"},
+        services={ {{- py .S.Key}}: {"metadata": {"x-service": "s"}}},
+    ) as client:
+        call_sample(client.with_options(metadata={"x-derived": "d"}), metadata={"x-call": "1"})
+    md = server.calls_to(SAMPLE)[0].metadata
+    assert md["x-client"] == "c"
+    assert md["x-service"] == "s"
+    assert md["x-derived"] == "d"
+    assert md["x-call"] == "1"
+{{- range $.Metadata}}
+    assert md[{{py (index . 0)}}] == {{py (index . 1)}}
+{{- end}}
+{{- if eq $.Auth "api_key"}}
+    assert md[{{py $.AuthHeader}}] == CREDENTIAL
+{{- else if eq $.Auth "bearer"}}
+    assert md["authorization"] == "Bearer " + CREDENTIAL
+{{- end}}
+
+
+def test_service_with_options(client: {{$.Client}}, server: FakeServer) -> None:
+    svc = {{.S.Access}}.with_options(metadata={"x-svc": "1"})
+    svc.{{.Name}}({{.SampleArgs}})
+    assert server.calls_to(SAMPLE)[0].metadata["x-svc"] == "1"
+
+
+def test_retries(client: {{$.Client}}, server: FakeServer) -> None:
+    server.respond(SAMPLE, Status(grpc.StatusCode.UNAVAILABLE), Status(grpc.StatusCode.UNAVAILABLE))
+    call_sample(client, max_retries=2)
+    assert len(server.calls_to(SAMPLE)) == 3
+
+
+def test_no_retries(client: {{$.Client}}, server: FakeServer) -> None:
+    server.respond(SAMPLE, Status(grpc.StatusCode.UNAVAILABLE, "down"))
+    with pytest.raises(UnavailableError):
+        call_sample(client)
+    assert len(server.calls_to(SAMPLE)) == 1
+
+
+def test_timeout(client: {{$.Client}}, server: FakeServer) -> None:
+    server.respond(SAMPLE, Delay(1.0))
+    with pytest.raises(DeadlineExceededError):
+        call_sample(client, timeout=0.1)
+
+
+def test_service_timeout(server: FakeServer) -> None:
+    server.respond(SAMPLE, Delay(1.0))
+    with {{$.Client}}(endpoint=server.endpoint, insecure=True, services={ {{- py .S.Key}}: {"timeout": 0.1}}) as client:
+        with pytest.raises(DeadlineExceededError):
+            call_sample(client)
+
+
+def test_environment(server: FakeServer, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv({{py $.EnvEndpoint}}, server.endpoint)
+    monkeypatch.setenv({{py $.EnvInsecure}}, "true")
+{{- if $.AuthEnv}}
+    monkeypatch.setenv({{py $.AuthEnv}}, "from-env")
+{{- end}}
+    with {{$.Client}}() as client:
+        call_sample(client)
+{{- if eq $.Auth "api_key"}}
+    assert server.calls_to(SAMPLE)[0].metadata[{{py $.AuthHeader}}] == "from-env"
+{{- else if eq $.Auth "bearer"}}
+    assert server.calls_to(SAMPLE)[0].metadata["authorization"] == "Bearer from-env"
+{{- else}}
+    assert len(server.calls_to(SAMPLE)) == 1
+{{- end}}
+
+
+def test_request_object(client: {{$.Client}}, server: FakeServer) -> None:
+    request = {{.Request}}({{.SampleArgs}})
+    {{.S.Access}}.{{.Name}}(request)
+    assert len(server.calls_to(SAMPLE)) == 1
+{{- with .Params}}
+    with pytest.raises(TypeError):
+        {{$.Sample.S.Access}}.{{$.Sample.Name}}(request, {{(index . 0).Arg}}={{(index . 0).Sample}})
+{{- end}}
+{{- end}}
+{{- with .SampleList}}
+
+
+def test_pagination(client: {{$.Client}}, server: FakeServer) -> None:
+    server.respond(
+        {{py .M.GRPCPath}},
+        {{.Result}}({{.ItemsAttr}}=[{{.ItemSample}}, {{.ItemSample}}], {{.NextAttr}}="page-2"),
+        {{.Result}}({{.ItemsAttr}}=[{{.ItemSample}}], {{.NextAttr}}=""),
+    )
+    page = {{.S.Access}}.{{.Name}}({{.SampleArgs}})
+    assert len(page.items) == 2
+    assert page.has_next_page()
+    items = list(page)
+    assert len(items) == 3
+    calls = server.calls_to({{py .M.GRPCPath}})
+    assert [c.request.{{.TokenAttr}} for c in calls] == ["", "page-2"]
+{{- end}}
+
+
+def test_unknown_service_key() -> None:
+    with pytest.raises(ValueError, match="no service"):
+        {{.Client}}(services={"no_such_service": {"timeout": 1.0}})
+
+
+def test_close_idempotent(server: FakeServer) -> None:
+    client = {{.Client}}(endpoint=server.endpoint, insecure=True)
+    client.close()
+    client.close()

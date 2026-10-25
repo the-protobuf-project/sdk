@@ -1,0 +1,177 @@
+<% .Banner %>
+// The API's messages and enums, as the SDK returns them: fields in
+// lowerCamelCase, 64-bit integers as decimal strings, enums as their value
+// names, every scalar, list and map present, an unset message field null,
+// a oneof's members present only when set. Requests take
+// PartialMessage<T> of the same types.
+
+<% range .Messages %>
+<% template "message" . %>
+<% end %>
+<%- range .Enums %>
+<% template "enum" . %>
+<% end %>
+<%- if or .Google .GEnums %>
+
+// Google's types the API uses: well-known types (with helpers) and
+// google.type's.
+<% range .Google %>
+<% if .Special %><% template "wkt" . %><% else %><% template "message" . %><% end %>
+<% end %>
+<%- range .GEnums %>
+<% template "enum" . %>
+<% end %>
+<%- end %>
+<%- define "message" %>
+<%- $notes := "" %><% if .Resource %><% $notes = printf "Resource %s: %s." .Resource (join .Patterns ", ") %><% end %>
+<%- doc "" .Doc $notes (or (and .Deprecated "@deprecated") "") %>export interface <% .Name %> {
+<%- range .Fields %>
+<% doc "  " .Doc (join .Notes " ") (or (and .Deprecated "@deprecated") "") %>  <% .Name %><% if .Optional %>?<% end %>: <% .Type %>;
+<%- end %>
+<%- range .Oneofs %>
+  /** Which member of the oneof <% .Name %> is set. */
+  <% .Name %>?: <% range $i, $c := .Cases %><% if $i %> | <% end %>'<% $c %>'<% end %>;
+<%- end %>
+}
+<%- end %>
+<%- define "enum" %>
+<%- doc "" .Doc (or (and .Deprecated "@deprecated") "") %>export type <% .Name %> = <% range $i, $v := .Values %><% if $i %> | <% end %>'<% $v.Name %>'<% end %>;
+
+<% doc "" (printf "The values of %s." .Name) %>export const <% .Name %> = {
+<%- range .Values %>
+<% doc "  " .Doc %>  <% .Name %>: '<% .Name %>',
+<%- end %>
+} as const;
+<%- end %>
+<%- define "wkt" %>
+<%- if eq .Special "timestamp" %>
+/** A point in time (google.protobuf.Timestamp): seconds and nanoseconds since the Unix epoch, UTC. */
+export interface <% .Name %> {
+  /** Seconds since 1970-01-01T00:00:00Z, a decimal string. */
+  seconds: string;
+  /** Nanoseconds, 0 to 999,999,999. */
+  nanos: number;
+}
+
+/** Converts between <% .Name %> and Date. */
+export const <% .Name %> = {
+  /** The timestamp of a Date. */
+  fromDate(d: Date): <% .Name %> {
+    const ms = d.getTime();
+    const seconds = Math.floor(ms / 1000);
+    return {seconds: String(seconds), nanos: (ms - seconds * 1000) * 1e6};
+  },
+  /** The Date of a timestamp (to the millisecond). */
+  toDate(t: <% .Name %>): Date {
+    return new Date(Number(t.seconds) * 1000 + Math.floor(t.nanos / 1e6));
+  },
+  /** The current time. */
+  now(): <% .Name %> {
+    return <% .Name %>.fromDate(new Date());
+  },
+};
+<%- else if eq .Special "duration" %>
+/** A span of time (google.protobuf.Duration). */
+export interface <% .Name %> {
+  /** Whole seconds, a decimal string. */
+  seconds: string;
+  /** Nanoseconds, with the sign of seconds. */
+  nanos: number;
+}
+
+/** Converts between <% .Name %> and milliseconds. */
+export const <% .Name %> = {
+  /** The duration of a number of milliseconds. */
+  fromMillis(ms: number): <% .Name %> {
+    const seconds = Math.trunc(ms / 1000);
+    return {seconds: String(seconds), nanos: Math.round((ms - seconds * 1000) * 1e6)};
+  },
+  /** The duration in milliseconds. */
+  toMillis(d: <% .Name %>): number {
+    return Number(d.seconds) * 1000 + d.nanos / 1e6;
+  },
+};
+<%- else if eq .Special "fieldmask" %>
+/** The fields an update writes (google.protobuf.FieldMask), as proto field paths. */
+export interface <% .Name %> {
+  paths: string[];
+}
+
+/** Makes <% .Name %>s. */
+export const <% .Name %> = {
+  /** The mask of these field paths ("display_name", "address.city"). */
+  of(...paths: string[]): <% .Name %> {
+    return {paths};
+  },
+};
+<%- else if eq .Special "struct" %>
+/** A JSON object (google.protobuf.Struct). */
+export interface <% .Name %> {
+  fields: Record<string, <% index .Refs "google.protobuf.Value" %>>;
+}
+
+type JSONValue = null | boolean | number | string | JSONValue[] | {[key: string]: JSONValue};
+
+function toValue(v: JSONValue): <% index .Refs "google.protobuf.Value" %> {
+  if (v === null) return {nullValue: 'NULL_VALUE', kind: 'nullValue'};
+  if (typeof v === 'boolean') return {boolValue: v, kind: 'boolValue'};
+  if (typeof v === 'number') return {numberValue: v, kind: 'numberValue'};
+  if (typeof v === 'string') return {stringValue: v, kind: 'stringValue'};
+  if (Array.isArray(v)) return {listValue: {values: v.map(toValue)}, kind: 'listValue'};
+  return {structValue: <% .Name %>.fromJSON(v), kind: 'structValue'};
+}
+
+function fromValue(v: <% index .Refs "google.protobuf.Value" %>): JSONValue {
+  if (v.structValue) return <% .Name %>.toJSON(v.structValue);
+  if (v.listValue) return v.listValue.values.map(fromValue);
+  if (v.stringValue !== undefined) return v.stringValue;
+  if (v.numberValue !== undefined) return v.numberValue;
+  if (v.boolValue !== undefined) return v.boolValue;
+  return null;
+}
+
+/** Converts between <% .Name %> and plain JSON objects. */
+export const <% .Name %> = {
+  fromJSON(o: {[key: string]: JSONValue}): <% .Name %> {
+    return {fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, toValue(v)]))};
+  },
+  toJSON(s: <% .Name %>): {[key: string]: JSONValue} {
+    return Object.fromEntries(Object.entries(s.fields ?? {}).map(([k, v]) => [k, fromValue(v)]));
+  },
+};
+<%- else if eq .Special "value" %>
+/** A JSON value (google.protobuf.Value): the member that is set says which kind. */
+export interface <% .Name %> {
+  nullValue?: 'NULL_VALUE';
+  numberValue?: number;
+  stringValue?: string;
+  boolValue?: boolean;
+  structValue?: <% index .Refs "google.protobuf.Struct" %>;
+  listValue?: <% index .Refs "google.protobuf.ListValue" %>;
+  kind?: 'nullValue' | 'numberValue' | 'stringValue' | 'boolValue' | 'structValue' | 'listValue';
+}
+<%- else if eq .Special "listvalue" %>
+/** A JSON array (google.protobuf.ListValue). */
+export interface <% .Name %> {
+  values: <% index .Refs "google.protobuf.Value" %>[];
+}
+<%- else if eq .Special "nullvalue" %>
+/** JSON null (google.protobuf.NullValue). */
+export type <% .Name %> = 'NULL_VALUE';
+<%- else if eq .Special "any" %>
+/** A message of any type (google.protobuf.Any): its type URL and encoding. */
+export interface <% .Name %> {
+  typeUrl: string;
+  value: Uint8Array;
+}
+<%- else if eq .Special "empty" %>
+/** No fields (google.protobuf.Empty). */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface <% .Name %> {}
+<%- else if hasPrefix .Special "wrapper:" %>
+/** A <% .Full %>: a value that can be absent (null). */
+export interface <% .Name %> {
+  value: <% replace .Special "wrapper:" "" %>;
+}
+<%- end %>
+<%- end %>

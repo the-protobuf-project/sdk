@@ -1,0 +1,144 @@
+{{banner}}
+"""A fake {{.Title}} server: an in-process gRPC server implementing every
+method of the SDK, recording each call and answering from a script."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from concurrent import futures
+from dataclasses import dataclass, field
+from typing import Any
+
+import grpc
+import pytest
+from google.protobuf import any_pb2, empty_pb2
+from google.rpc import error_details_pb2, status_pb2
+from grpc_status import rpc_status
+
+from {{.Module}} import types
+
+#: Every method: (service, method, request class, response class or None
+#: for google.protobuf.Empty).
+METHODS: list[tuple[str, str, Any, Any]] = [
+{{- range .Methods}}
+    ({{py .S.Node.Proto}}, {{py .M.RPC}}, types.{{.Request}}, {{if .Result}}types.{{.Result}}{{else}}None{{end}}),
+{{- end}}
+]
+
+
+@dataclass
+class Call:
+    """One call the server received."""
+
+    path: str
+    request: Any
+    metadata: dict[str, str]
+
+
+@dataclass
+class Status:
+    """A scripted error: a status with google.rpc details."""
+
+    code: grpc.StatusCode
+    message: str = ""
+    reason: str = ""
+    domain: str = ""
+    metadata: Mapping[str, str] = field(default_factory=dict)
+    violations: Sequence[tuple[str, str]] = ()
+    delay: float = 0.0
+
+    def abort(self, context: grpc.ServicerContext) -> None:
+        if self.delay:
+            time.sleep(self.delay)
+        details = []
+        if self.reason:
+            info = any_pb2.Any()
+            info.Pack(error_details_pb2.ErrorInfo(reason=self.reason, domain=self.domain, metadata=dict(self.metadata)))
+            details.append(info)
+        if self.violations:
+            bad = any_pb2.Any()
+            bad.Pack(
+                error_details_pb2.BadRequest(
+                    field_violations=[
+                        error_details_pb2.BadRequest.FieldViolation(field=f, description=d)
+                        for f, d in self.violations
+                    ]
+                )
+            )
+            details.append(bad)
+        st = status_pb2.Status(code=self.code.value[0], message=self.message, details=details)
+        context.abort_with_status(rpc_status.to_status(st))
+
+
+@dataclass
+class Delay:
+    """A scripted response that arrives late."""
+
+    seconds: float
+    response: Any = None
+
+
+class FakeServer:
+    """The fake server: ``respond(path, *answers)`` scripts the answers to a
+    method's next calls (a message, a Status, a Delay); unscripted calls get
+    an empty response."""
+
+    def __init__(self) -> None:
+        self.calls: list[Call] = []
+        self._script: dict[str, list[Any]] = {}
+        self._server = grpc.server(futures.ThreadPoolExecutor(max_workers=8))
+        handlers: dict[str, dict[str, grpc.RpcMethodHandler]] = {}
+        for service, method, req, res in METHODS:
+            handlers.setdefault(service, {})[method] = grpc.unary_unary_rpc_method_handler(
+                self._handler(f"/{service}/{method}", res),
+                request_deserializer=req.deserialize,
+                response_serializer=(lambda m: m.SerializeToString()) if res is None else res.serialize,
+            )
+        for service, methods in handlers.items():
+            self._server.add_generic_rpc_handlers((grpc.method_handlers_generic_handler(service, methods),))
+        self.port = self._server.add_insecure_port("127.0.0.1:0")
+        self.endpoint = f"127.0.0.1:{self.port}"
+
+    def _handler(self, path: str, res: Any) -> Callable[[Any, grpc.ServicerContext], Any]:
+        def handle(request: Any, context: grpc.ServicerContext) -> Any:
+            md = {k: v for k, v in context.invocation_metadata() if isinstance(v, str)}
+            self.calls.append(Call(path, request, md))
+            script = self._script.get(path)
+            answer = script.pop(0) if script else None
+            if isinstance(answer, Delay):
+                time.sleep(answer.seconds)
+                answer = answer.response
+            if isinstance(answer, Status):
+                answer.abort(context)
+            if answer is not None:
+                return answer
+            return empty_pb2.Empty() if res is None else res()
+
+        return handle
+
+    def respond(self, path: str, *answers: Any) -> None:
+        self._script.setdefault(path, []).extend(answers)
+
+    def calls_to(self, path: str) -> list[Call]:
+        return [c for c in self.calls if c.path == path]
+
+    def start(self) -> None:
+        self._server.start()
+
+    def stop(self) -> None:
+        self._server.stop(None)
+
+
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ({{py .EnvEndpoint}}, {{py .EnvInsecure}}, {{py .EnvCAFile}}{{with .AuthEnv}}, {{py .}}{{end}}):
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture
+def server() -> Iterator[FakeServer]:
+    s = FakeServer()
+    s.start()
+    yield s
+    s.stop()
