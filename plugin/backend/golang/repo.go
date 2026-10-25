@@ -20,8 +20,8 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/backend/pipeline"
+	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/ir"
 	"github.com/the-protobuf-project/sdk/plugin/license"
 )

@@ -21,6 +21,7 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/the-protobuf-project/sdk/plugin/backend/pipeline"
 	"github.com/the-protobuf-project/sdk/plugin/ir"
 	"github.com/the-protobuf-project/sdk/plugin/license"
 )
@@ -391,6 +392,8 @@ type repoView struct {
 	Homepage, Organization          string
 	// ReadmeTypes are the types the README's snippets use.
 	ReadmeTypes []string
+	// The workflows' parts shared by every language (package pipeline).
+	SandboxJob, SandboxDependabot, VersionJob, Triggers, NotesStep string
 }
 
 type recipe struct{ Title, Body string }
@@ -478,7 +481,26 @@ func (g *gen) repo() ([]genFile, error) {
 	}
 	_, rv.ReadmeTypes = g.imports(snippets)
 
+	rv.SandboxJob = pipeline.Sandbox(g.cfg.Publish.Sandbox, `      - uses: actions/setup-python@v6
+        with:
+          python-version: "`+g.pyCfg.PythonVersion+`"
+      - run: pip install -e .
+`, `for f in examples/*.py; do
+  echo "== $f"
+  python "$f"
+done`)
+	rv.SandboxDependabot = pipeline.Dependabot(g.cfg.Publish.Sandbox)
+	rv.VersionJob = pipeline.Version([]string{"pyproject.toml"})
+	rv.Triggers, rv.NotesStep = pipeline.Triggers, pipeline.Notes
+
 	var out []genFile
+	extra, err := pipeline.Files(g.cfg)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range pipeline.Paths(extra) {
+		out = append(out, genFile{path: p, content: extra[p]})
+	}
 	files := []struct{ tmpl, path string }{
 		{"repo/pyproject.toml.tmpl", "pyproject.toml"},
 		{"repo/README.md.tmpl", "README.md"},

@@ -1,32 +1,44 @@
 name: Release
 
-# On a version tag: test and build, publish the package to npm with
-# provenance through trusted publishing (OIDC; configure the package's
-# trusted publisher on npmjs.com as this repository's release.yaml, no
-# token), and create the GitHub release with the tag's CHANGELOG.md section
-# as notes, the package tarball, an SPDX SBOM, and SLSA build provenance and
-# SBOM attestations (Sigstore) of the tarball.
+# On a version tag, or after a Dependabot update of the dependencies merged
+# and green on main (released as the next patch version): test and build,
+# publish the package to npm with provenance through trusted publishing
+# (OIDC; configure the package's trusted publisher on npmjs.com as this
+# repository's release.yaml, no token), and create the GitHub release with
+# the release notes -- the tag's CHANGELOG.md section, or the updates'
+# commits -- the package tarball, an SPDX SBOM, and SLSA build provenance
+# and SBOM attestations (Sigstore) of the tarball. The package's version is
+# the tag's.
 
 on:
-  push:
-    tags: ['v*']
-
+[[.Triggers]]
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write      # npm trusted publishing and provenance; Sigstore
-  attestations: write
+  contents: read
 
 jobs:
+[[.VersionJob]]
   release:
     name: Release
+    needs: version
+    if: needs.version.outputs.tag != ''
     runs-on: ubuntu-latest
     environment: npm
+    permissions:
+      contents: write
+      id-token: write      # npm trusted publishing and provenance; Sigstore
+      attestations: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      AUTO: ${{ needs.version.outputs.auto }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -35,30 +47,13 @@ jobs:
       - name: Update npm (trusted publishing needs npm 11.5 or later)
         run: npm install -g npm@latest
       - run: npm ci
-      - name: Version matches the tag
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          actual="$(node -p 'require("./package.json").version')"
-          if [ "$version" != "$actual" ]; then
-            echo "::error::tag $GITHUB_REF_NAME but package.json has $actual"
-            exit 1
-          fi
+      - name: Version from the tag
+        run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
       - name: Test
         run: npm run typecheck && npm run lint && npm test
       - name: Build and pack
         run: npm run build && npm pack
-      - name: Release notes from CHANGELOG.md
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '
-            /^## / { if (found) exit; if (index($0, "[" v "]")) { found = 1; next } }
-            found { print }
-          ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then
-            echo "::error::CHANGELOG.md has no '## [$version]' section"
-            exit 1
-          fi
-      - name: SBOM (SPDX)
+[[.NotesStep]]      - name: SBOM (SPDX)
         uses: anchore/sbom-action@v0
         with:
           path: .
@@ -77,13 +72,13 @@ jobs:
       - name: Publish to npm (trusted publishing, with provenance)
         run: |
           tag=latest
-          case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
+          case "$TAG" in *-*) tag=next ;; esac
           npm publish --provenance --access public --tag "$tag" ./*.tgz
       - name: GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           prerelease=""
-          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $prerelease \
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md $prerelease \
             ./*.tgz sbom.spdx.json

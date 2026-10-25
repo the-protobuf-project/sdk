@@ -1,10 +1,23 @@
 version: 2
+# Daily, so a fixed vulnerability in a dependency arrives within a day.
+# Updates come grouped; CI's checks gate them, dependabot-auto-merge.yaml
+# merges them once they pass, and the release workflow then releases the
+# next patch version when pyproject.toml's dependencies changed.
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
+    groups:
+      dependencies:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+[[- with .SandboxDependabot]]
+[[.]]
+[[- end]]

@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/the-protobuf-project/sdk/plugin/backend/pipeline"
 	"github.com/the-protobuf-project/sdk/plugin/config"
 )
 
@@ -37,6 +38,7 @@ var (
 		"protobufjs":         "^7.5.4",
 		"stream-browserify":  "^3.0.0",
 		"typescript":         "^5.9.3",
+		"tsx":                "^4.23.15", // runs examples/*.ts
 		"typescript-eslint":  "^8.72.0",
 		"util":               "^0.12.5",
 		"vitest":             "^5.0.5",
@@ -68,6 +70,8 @@ type repoView struct {
 	ResourceMap string
 	// RepoURL is https://github.com/<repo>, or empty.
 	RepoURL string
+	// The workflows' parts shared by every language (package pipeline).
+	SandboxJob, SandboxDependabot, VersionJob, Triggers, NotesStep string
 }
 
 func (g *gen) repo() ([]genFile, error) {
@@ -112,7 +116,27 @@ func (g *gen) repo() ([]genFile, error) {
 	}
 	rv.PackageJSON = pj
 
+	rv.SandboxJob = pipeline.Sandbox(g.cfg.Publish.Sandbox, `      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+`, `for f in examples/*.ts; do
+  echo "== $f"
+  npx tsx "$f"
+done`)
+	rv.SandboxDependabot = pipeline.Dependabot(g.cfg.Publish.Sandbox)
+	rv.VersionJob = pipeline.Version([]string{"package.json", "package-lock.json"})
+	rv.Triggers, rv.NotesStep = pipeline.Triggers, pipeline.Notes
+
 	var out []genFile
+	extra, err := pipeline.Files(g.cfg)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range pipeline.Paths(extra) {
+		out = append(out, genFile{path: p, content: extra[p]})
+	}
 	text := []struct{ tmpl, path string }{
 		{"repo/package.json.tmpl", "package.json"},
 		{"repo/tsconfig.json.tmpl", "tsconfig.json"},
