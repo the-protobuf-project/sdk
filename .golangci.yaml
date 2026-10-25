@@ -1,0 +1,11 @@
+version: "2"
+
+linters:
+  exclusions:
+    paths:
+      # Expected output, compared byte for byte; not code of this module.
+      - testdata
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

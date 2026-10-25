@@ -1,0 +1,273 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.shop.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/acme/shop/v1;shopv1";
+option java_multiple_files = true;
+option java_outer_classname = "ShopProto";
+option java_package = "com.example.acme.shop.v1";
+
+// ShelfService manages the shelves of a shop and the books on them.
+service ShelfService {
+  option (google.api.default_host) = "shop.acme.example";
+
+  // Creates a shelf.
+  rpc CreateShelf(CreateShelfRequest) returns (Shelf) {
+    option (google.api.http) = {
+      post: "/v1/shelves"
+      body: "shelf"
+    };
+    option (google.api.method_signature) = "shelf,shelf_id";
+  }
+
+  // Gets a shelf.
+  rpc GetShelf(GetShelfRequest) returns (Shelf) {
+    option (google.api.http) = {get: "/v1/{name=shelves/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists shelves.
+  rpc ListShelves(ListShelvesRequest) returns (ListShelvesResponse) {
+    option (google.api.http) = {get: "/v1/shelves"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Updates a shelf, guarded by its etag.
+  rpc UpdateShelf(UpdateShelfRequest) returns (Shelf) {
+    option (google.api.http) = {
+      patch: "/v1/{shelf.name=shelves/*}"
+      body: "shelf"
+    };
+    option (google.api.method_signature) = "shelf,update_mask";
+  }
+
+  // Deletes a shelf.
+  rpc DeleteShelf(DeleteShelfRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/v1/{name=shelves/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Puts a book on a shelf.
+  rpc CreateBook(CreateBookRequest) returns (Book) {
+    option (google.api.http) = {
+      post: "/v1/{parent=shelves/*}/books"
+      body: "book"
+    };
+    option (google.api.method_signature) = "parent,book,book_id";
+  }
+
+  // Gets a book.
+  rpc GetBook(GetBookRequest) returns (Book) {
+    option (google.api.http) = {get: "/v1/{name=shelves/*/books/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the books on a shelf.
+  rpc ListBooks(ListBooksRequest) returns (ListBooksResponse) {
+    option (google.api.http) = {get: "/v1/{parent=shelves/*}/books"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Lends a book out.
+  rpc LendBook(LendBookRequest) returns (Book) {
+    option (google.api.http) = {
+      post: "/v1/{name=shelves/*/books/*}:lend"
+      body: "*"
+    };
+  }
+}
+
+// A shelf of books.
+message Shelf {
+  option (google.api.resource) = {
+    type: "shop.acme.example/Shelf"
+    pattern: "shelves/{shelf}"
+    singular: "shelf"
+    plural: "shelves"
+  };
+
+  // The shelf's name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // What is on it.
+  string theme = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The etag (AIP-154).
+  string etag = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The shelf's label.
+  Label label = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A label on a shelf. inventory.v1 declares a Label too: SDKs that put every
+// package's types in one namespace resolve the clash with sdk.yaml's naming.
+message Label {
+  // The text on the label.
+  string text = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A book.
+message Book {
+  option (google.api.resource) = {
+    type: "shop.acme.example/Book"
+    pattern: "shelves/{shelf}/books/{book}"
+    singular: "book"
+    plural: "books"
+  };
+
+  // A book's state.
+  enum State {
+    // Unset.
+    STATE_UNSPECIFIED = 0;
+
+    // On its shelf.
+    SHELVED = 1;
+
+    // Lent out.
+    LENT = 2;
+  }
+
+  // The book's name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Its title.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // When it is due back, if lent.
+  google.protobuf.Timestamp due_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Its state.
+  State state = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of CreateShelf.
+message CreateShelfRequest {
+  // The id of the shelf; the server chooses one when empty.
+  string shelf_id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The shelf to create.
+  Shelf shelf = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of GetShelf.
+message GetShelfRequest {
+  // The shelf's name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "shop.acme.example/Shelf"
+  ];
+}
+
+// The request of ListShelves.
+message ListShelvesRequest {
+  // The most shelves to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListShelves.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListShelves.
+message ListShelvesResponse {
+  // The shelves.
+  repeated Shelf shelves = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of UpdateShelf.
+message UpdateShelfRequest {
+  // The shelf, its name identifying which.
+  Shelf shelf = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of DeleteShelf.
+message DeleteShelfRequest {
+  // The shelf's name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "shop.acme.example/Shelf"
+  ];
+
+  // The etag the shelf must have.
+  string etag = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Delete the shelf's books with it; without force, a shelf with books is
+  // not deleted.
+  bool force = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of CreateBook.
+message CreateBookRequest {
+  // The shelf.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "shop.acme.example/Book"
+  ];
+
+  // The id of the book; the server chooses one when empty.
+  string book_id = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The book to create.
+  Book book = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of GetBook.
+message GetBookRequest {
+  // The book's name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "shop.acme.example/Book"
+  ];
+}
+
+// The request of ListBooks.
+message ListBooksRequest {
+  // The shelf.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "shop.acme.example/Book"
+  ];
+
+  // The most books to return.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListBooks.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListBooks.
+message ListBooksResponse {
+  // The books.
+  repeated Book books = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of LendBook.
+message LendBookRequest {
+  // The book's name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "shop.acme.example/Book"
+  ];
+
+  // To whom.
+  string borrower = 2 [(google.api.field_behavior) = REQUIRED];
+}

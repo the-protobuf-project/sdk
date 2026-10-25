@@ -1,0 +1,361 @@
+# protoc-gen-sdk
+
+`protoc-gen-sdk` generates a complete SDK repository per language from a
+protobuf/AIP API and one config file, `sdk.yaml` — the way Stainless
+generates SDKs from OpenAPI, with Google's GAPIC generators as the engine
+underneath. One `buf generate` writes the whole repository: the client, its
+docs with diagrams, examples, tests, a CHANGELOG, the license, and CI/CD that
+tests, releases and regenerates it.
+
+```go
+client, err := acme.NewClient(ctx)                  // one client, every service
+shelf, err := client.Shelves.New(ctx, &shoppb.CreateShelfRequest{Shelf: &shoppb.Shelf{Theme: "poetry"}})
+for book, err := range client.Shelves.Books.ListAutoPaging(ctx, req).All() { … }
+if errors.Is(err, acme.ErrBookLent) { … }           // sentinels from the API's error reasons
+client.Shelves.WithOptions(option.WithTimeout(5 * time.Second))
+```
+
+Go is done. TypeScript and Python backends are next; they build on the same
+language-neutral IR.
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Install](#install)
+- [Use](#use)
+- [sdk.yaml](#sdkyaml)
+- [What the Go backend generates](#what-the-go-backend-generates)
+- [The IR](#the-ir)
+- [Why GAPIC runs as a subprocess](#why-gapic-runs-as-a-subprocess)
+- [Writing a backend](#writing-a-backend)
+- [Development](#development)
+- [Release](#release)
+
+## How it works
+
+```mermaid
+flowchart LR
+  protos["API module<br/>(+ reference images)"] --> buf[buf generate]
+  cfg[sdk.yaml] --> plugin
+  buf --> plugin["protoc-gen-sdk<br/>lang=go"]
+  plugin --> ir["IR<br/>services · resource tree · AIP methods<br/>paging · required fields · errors · docs · HTTP bindings"]
+  ir --> golang["Go backend"]
+  golang -- in process --> pgg["protoc-gen-go<br/>pb/&lt;name&gt;pb"]
+  golang -- subprocess, per proto package --> gapic["protoc-gen-go_gapic<br/>internal/gapic/&lt;name&gt;"]
+  golang --> facade["facade, options, errors, paging,<br/>tests, README, docs, examples, CI"]
+  pgg --> repo[(acme-go)]
+  gapic --> repo
+  facade --> repo
+```
+
+1. buf compiles the API module and hands the plugin every file
+   (`strategy: all`). Services of other modules (an API that also serves a
+   shared module's services) come in as reference images, the way
+   protokit's References do: buf runs a plugin once per input.
+2. `plugin/ir` builds the IR from the descriptors and `sdk.yaml` — the AIP
+   classification, HTTP bindings and method signatures come from protokit's
+   service IR (`protokit/service`) — and refuses
+   what it cannot express with a message naming the `sdk.yaml` key that fixes
+   it.
+3. A backend renders the repository. The Go backend generates the protobuf
+   packages with protoc-gen-go (in process), runs GAPIC per proto package,
+   reads back the client types and paging GAPIC produced, and generates the
+   facade on top.
+
+## Install
+
+```sh
+brew install the-protobuf-project/tap/protoc-gen-sdk
+brew install the-protobuf-project/tap/protoc-gen-go-gapic   # the Go engine
+# or
+go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@latest
+go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.65.0
+```
+
+## Use
+
+Next to the API's `buf.yaml`, an `sdk.yaml` and a `buf.gen.yaml`
+([examples/acme](examples/acme) is a complete one, api-linter clean):
+
+```yaml
+# buf.gen.yaml
+version: v2
+plugins:
+  - local: protoc-gen-sdk
+    out: out/acme-go
+    strategy: all
+    opt: [lang=go, config=sdk.yaml]
+```
+
+```sh
+buf generate && (cd out/acme-go && go mod tidy && go test ./...)
+```
+
+Every file of the module is generated; with no `services:` in `sdk.yaml`,
+every service it declares is in the client. An SDK that also covers
+services of another module lists that module as a reference image:
+
+```yaml
+source:
+  input: buf.build/acme/shop:v1.2.0
+  references:
+    - module: buf.build/acme/common:v1.0.0
+      image: common.binpb           # buf build buf.build/acme/common:v1.0.0 -o common.binpb
+```
+
+Plugin parameters: `lang` (`go`, or `ir` to write the IR as `ir.json`),
+`config` (path to `sdk.yaml`), `references` (images, colon-separated, in
+place of `source.references`), and for Go `gapic=<path>` (the GAPIC
+executable) or `gapic=off` (golden tests only).
+
+## sdk.yaml
+
+[schema/sdk.schema.json](schema/sdk.schema.json) describes it for editors
+(`# yaml-language-server: $schema=…`). Unknown keys are errors. The full
+format, with defaults in comments:
+
+```yaml
+version: 1
+name: acme                           # package/client names derive from it
+title: Acme Shop                     # README title stem
+description: Shelves, books and stock.
+organization: acme
+homepage: https://shop.acme.example
+
+license:
+  spdx: Apache-2.0                   # Apache-2.0 | MIT | BSD-3-Clause built in; else file:
+  copyright: 2026 Acme
+  notice: true                       # NOTICE file
+  header: true                       # SPDX header on generated sources
+
+client:
+  endpoint: shop.acme.example:443    # default: first service's google.api.default_host:443
+  tls: true
+  env_prefix: ACME                   # ACME_ENDPOINT, _INSECURE, _CA_FILE, credential
+  auth:
+    type: api_key                    # none | bearer | api_key
+    header: x-api-key                # api_key only
+    env: ACME_API_KEY                # default <PREFIX>_API_KEY / <PREFIX>_TOKEN
+  metadata: {x-sdk: acme-go}         # sent with every call
+  timeout: 30s                       # default per-call timeout; none if empty
+  max_retries: 2                     # retries of UNAVAILABLE
+
+source:                              # what the generated repo regenerates from (api/)
+  input: buf.build/acme/shop:v1.2.0
+  references:                        # other modules' services, as images
+    - module: buf.build/acme/common:v1.0.0
+      image: common.binpb            # buf build buf.build/acme/common:v1.0.0 -o common.binpb
+  plugin: github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@v1.0.0
+
+services:                            # the client's fields, in order (default: every service of the input)
+  - proto: acme.shop.v1.ShelfService # -> client.Shelves, client.Shelves.Books
+  - proto: acme.inventory.v1.Inventory
+    name: Stock                      # client field; default resource plural / service name
+    key: stock                       # option.WithService key; default snake_case(name)
+    type: StockService               # facade type; default singular(name)+Service
+    nest: []                         # other services also reachable as fields of this one
+    hidden: false
+    doc: Override of the proto comment.
+  - proto: acme.common.v1.Locations  # from the reference image
+
+resources:                           # naming overrides, by resource type
+  shop.acme.example/Shelf: {singular: shelf, plural: shelves}
+
+methods:                             # by full method name
+  acme.shop.v1.ShelfService.LendBook: {name: Lend}
+  acme.shop.v1.ShelfService.WatchShelf: {exclude: true}
+
+naming:                              # for languages that flatten packages into one namespace
+  rename:
+    acme.inventory.v1.Label: StockLabel
+  collisions:                        # applied in order to names two packages declare
+    - {package: acme.inventory.v1, prefix: Inventory, all: false}
+
+errors:
+  sentinels: true                    # one per (service.v1.error_reason)
+  rename: {BOOK_LENT: BookOut}       # -> ErrBookOut
+  domains: [shop.acme.example]       # default: all
+
+docs:
+  title: Acme Shop Go SDK
+  intro: Markdown under the README title.
+  footer: Markdown at the end of README and docs.
+  resources: true                    # docs/<service>.md
+  recipes:
+    - title: Lending a book
+      body: Markdown section.
+
+publish:
+  changelog: true
+  regenerate:
+    event: api-release               # repository_dispatch type
+    schedule: "0 6 * * 1"
+
+languages:
+  go:
+    module: github.com/acme/acme-go
+    package: acme
+    repository: acme/acme-go
+    go_version: "1.26"
+    output: sdk                      # types | grpc | sdk (each includes the one before)
+    gapic: {plugin: protoc-gen-go_gapic, version: 0.65.0, service_config: retry.json}
+    dependencies: {google.golang.org/grpc: v1.84.0}
+    custom_files: custom             # copied verbatim; wins over a generated file of the same path
+    examples: true
+    lint: latest
+  typescript: {package: "@acme/shop"}
+  python: {package: acme-shop}
+```
+
+## What the Go backend generates
+
+`languages.go.output` picks how much, each level including the one before:
+
+| Output | Generates | Needs GAPIC |
+|---|---|---|
+| `types` | `pb/<name>pb`: the messages and enums, as protoc-gen-go writes them; go.mod, README, LICENSE | no |
+| `grpc` | plus `*_grpc.pb.go` gRPC client stubs: a plain gRPC client library | no |
+| `sdk` (default) | plus GAPIC, the client, options, errors, paging, tests, docs, examples, CI | yes |
+
+The templates follow the same layers (`plugin/backend/golang/templates/`):
+
+| Directory | Layer |
+|---|---|
+| `types/` | protobuf and gRPC: the stubs beside protoc-gen-go's messages |
+| `transport/` | connection and call configuration: `option`, `internal/requestconfig`, the GAPIC dial options |
+| `client/` | the facade: `Client`, services, errors, paging, its tests |
+| `repo/`, `ci/`, `examples/` | README and docs, go.mod and the rest; workflows and regeneration; example skeletons |
+
+For `sdk`:
+
+| Path | What | Generated by |
+|---|---|---|
+| `*.go` at the root | `Client`/`NewClient`, one facade type per service node (`ShelfService`, `ShelfBookService`), `Error` and sentinels, `AutoPager` | protoc-gen-sdk |
+| `option/` | `RequestOption` and its constructors | protoc-gen-sdk |
+| `pb/<name>pb/` | messages and enums (`*.pb.go`), gRPC client stubs (`*_grpc.pb.go`) | protoc-gen-go (in process), protoc-gen-sdk |
+| `internal/gapic/<name>/` | the GAPIC clients, as GAPIC writes them | protoc-gen-go_gapic |
+| `internal/requestconfig/` | what options build up | protoc-gen-sdk |
+| `client_test.go` | every method against an in-process fake gRPC server; errors, metadata, options, timeouts, retries, paging | protoc-gen-sdk |
+| `README.md`, `docs/<service>.md` | install, quick start, configuration, services, errors, pagination, etags; Mermaid diagrams of the layers, the resource tree and each service | protoc-gen-sdk |
+| `examples/<service>/` | runnable skeletons (plus `custom_files` examples) | protoc-gen-sdk |
+| `CHANGELOG.md`, `LICENSE`, `NOTICE`, `CONTRIBUTING.md` | | protoc-gen-sdk |
+| `.github/workflows/{ci,release,regenerate}.yaml` | CI with concurrency, govulncheck and OSV-Scanner; release on tag with the CHANGELOG section as notes, an SPDX SBOM and a source archive with SLSA build provenance and SBOM attestations, and a module proxy/pkg.go.dev fetch; regenerate on `repository_dispatch` and weekly, opening a PR | protoc-gen-sdk |
+| `api/` | `sdk.yaml`, custom files, `buf.gen.yaml` (input + reference images): what the repository regenerates itself from | protoc-gen-sdk |
+
+The API, in AIP terms:
+
+| AIP | SDK |
+|---|---|
+| `CreateX` | `New` |
+| `GetX`, `UpdateX`, `DeleteX`, `UndeleteX`, `BatchGetXs` | `Get`, `Update`, `Delete`, `Undelete`, `BatchGet` |
+| `ListXs` (AIP-158) | `List` (one page, the response) + `ListAutoPaging` (`*AutoPager[*xpb.X]`, `Next/Current/Err/All`) |
+| custom `:verb` | the verb: `:lend` → `Lend`; without a binding, the name minus the resource (`RotateShelfKey` → `RotateKey`) |
+| child resource by pattern | nested service: `client.Shelves.Books.List` |
+| etag + Get + Update | `Modify(ctx, name, edit)`: read-modify-write, retried on ABORTED |
+| `REQUIRED` fields | checked before the call: `*Error` with InvalidArgument naming the field |
+| `(service.v1.error_reason)` | `ErrBookLent`, `ReasonBookLent` |
+| `google.protobuf.Empty` result | the method returns only `error` |
+
+Methods take the request message itself as params: the type is real, the
+field docs are the proto's, and nothing is copied field by field.
+
+## The IR
+
+`plugin/ir` is language-neutral and serializes to JSON (`lang=ir`; golden in
+[testdata/cases/acme/golden/ir/ir.json](testdata/cases/acme/golden/ir/ir.json)).
+References are by full proto name.
+
+| Type | Carries |
+|---|---|
+| `API` | name, title, `Client`, `Services`, `Resources`, `Messages`, `Enums`, `Files`, `Errors`, warnings |
+| `Client` | host, port, TLS, env prefix, auth kind/header/env, static metadata, timeout, retries |
+| `Service` | field name, option key, facade type name, path from the client, proto service, package, default host, resource, doc, `Methods`, `Children` (nested by pattern), `Nested` (from `nest`) |
+| `Method` | SDK verb, RPC, full name, gRPC path, AIP `Kind`, custom verb, input/output, resource, field roles (name, parent, resource, id, update mask, etag), `Required`, `Pagination`, streaming, LRO, `HTTP` (verb, path template, body — for REST/fallback transports), doc |
+| `Pagination` | page size/token fields, next-token field, items field and type |
+| `Resource` | type, patterns, singular/plural, message, parents, etag field |
+| `Message`, `Field`, `Enum` | collision-free SDK name (+ nesting path), fields with type, cardinality, oneof, field behaviors, resource references, docs |
+| `ErrorDomain`, `ErrorReason` | domain, enum, reason, sentinel stem, code, description, fix, detail kind, retryable |
+
+## Why GAPIC runs as a subprocess
+
+The Go backend builds a `CodeGeneratorRequest` per proto package and runs
+`protoc-gen-go_gapic` itself, instead of documenting a second plugin entry
+in `buf.gen.yaml`:
+
+- GAPIC must see each API file with the `go_package` of its `pb/<name>pb`
+  package and run once per proto package (each run writes its own
+  `helpers.go`/`auxiliary.go`). In `buf.gen.yaml` that is a managed-mode
+  override per file and a plugin entry per package, kept in sync with
+  `sdk.yaml` by hand.
+- The facade must know what GAPIC produced — the client type per service,
+  which methods it pages — and only the orchestrating plugin sees GAPIC's
+  output. It reads it back with `go/ast` and fails loudly if GAPIC's shape
+  changes.
+- One plugin entry, one `buf generate`, one repository.
+
+GAPIC's files are kept as GAPIC writes them (only the license header is
+replaced, and its example tests are left out).
+
+## Writing a backend
+
+A backend implements `plugin/backend.Backend`: `Name()` (the `lang=`
+value), `Flatten()` (whether every package's types share one namespace —
+then the IR refuses unresolved name collisions), `Reserved()` and
+`Generate(*backend.Input)`. From the IR, a TypeScript or Python backend
+needs:
+
+- `Services` (with `Children`/`Nested`) for the client tree and facade
+  classes, `Key` for per-service options, `TypeName` for class names;
+- per `Method`: `Name`, `Kind`, `Input`/`Output`, `Pagination` (auto-paging),
+  `Required` (client-side checks), `HTTP` (verb, path template, body — GAPIC
+  fallback/REST in browsers), `GRPCPath`, `Doc`;
+- `Messages`/`Enums` with their `Name` (collision-free under `naming`) for a
+  flattened types barrel, or `Package`/`File` for per-package modules;
+- `Errors` for error classes and reason constants;
+- `Client` for defaults, environment variables and auth;
+- `Resources` for docs and diagrams.
+
+`backend.Input.Request` is the raw request, for running the language's GAPIC
+plugin the way `plugin/backend/golang/gapic.go` does.
+
+## Development
+
+```sh
+go test ./...                                     # goldens, determinism, refusals, integration
+go test ./plugin/generator -run TestGolden -update  # rewrite the goldens
+go test -short ./...                              # without the GAPIC integration test
+```
+
+- `examples/acme`: a two-package API, api-linter clean (`scripts/aip.sh`, no
+  rule disabled): resources, a nested resource, a custom verb, paging, an
+  etag, error reasons, a name collision.
+- `testdata/cases/acme`: goldens for the IR and the Go repository generated
+  from it (`gapic=off`, so goldens do not depend on the installed GAPIC);
+  `imports/` stands in for its BSR dependency on service.v1.
+- `plugin/generator/integration_test.go` generates acme with the real GAPIC
+  plugin and runs `go build`, `go vet` and the generated SDK's own tests
+  against a fake gRPC server.
+
+Generated files are stamped with the release version (`-ldflags -X
+…/plugin/version.Version=`), a tagged `go install` version, or `dev`, never
+a VCS pseudo-version.
+
+## Release
+
+Supply chain, on both this repository and the SDKs it generates: SPDX SBOMs
+(syft), SLSA build provenance as GitHub artifact attestations (Sigstore,
+verifiable with `gh attestation verify`), cosign keyless signatures over the
+checksums here, and govulncheck and OSV-Scanner in CI.
+
+1. Merge to `main` with Test and Lint green.
+2. Tag `vX.Y.Z` and push the tag. `release.yaml` runs GoReleaser: binaries
+   for linux/darwin/windows × amd64/arm64 (version stamped by ldflags), an
+   SBOM per archive, signed checksums, a GitHub release, the
+   `protoc-gen-sdk` cask in `the-protobuf-project/homebrew-tap`
+   (`HOMEBREW_TAP_GITHUB_TOKEN`), then provenance attestations.
+3. Generated SDK repositories pick the version up through `source.plugin`
+   (or `@latest`) on their next regenerate run.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

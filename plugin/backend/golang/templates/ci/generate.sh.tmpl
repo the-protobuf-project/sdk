@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Regenerates this repository from api/: builds the reference images
+# api/sdk.yaml lists, runs protoc-gen-sdk over the API with buf, then tidies,
+# builds, vets and tests the module.
+#
+# Needs buf, protoc-gen-sdk and protoc-gen-go_gapic on PATH (CONTRIBUTING.md).
+set -euo pipefail
+cd "$(dirname "$0")/../api"
+[[- range .References]]
+buf build [[.Module]] -o [[.Image]]
+[[- end]]
+buf generate
+cd ..
+go mod tidy
+go build ./...
+go vet ./...
+go test ./...

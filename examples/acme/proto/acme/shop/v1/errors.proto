@@ -1,0 +1,37 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.shop.v1;
+
+import "service/v1/annotations.proto";
+
+option go_package = "example.com/acme/shop/v1;shopv1";
+option java_multiple_files = true;
+option java_outer_classname = "ErrorsProto";
+option java_package = "com.example.acme.shop.v1";
+
+// The reasons the shop returns: google.rpc.ErrorInfo reasons (AIP-193) in
+// the shop.acme.example domain.
+enum ErrorReason {
+  option (service.v1.error_domain) = {domain: "shop.acme.example"};
+
+  // Unset; never returned.
+  ERROR_REASON_UNSPECIFIED = 0;
+
+  // The book is lent out.
+  ERROR_REASON_BOOK_LENT = 1 [(service.v1.error_reason) = {
+    code: "FAILED_PRECONDITION"
+    description: "The book is lent out."
+    fix: "Wait until it is returned."
+    detail: DETAIL_KIND_PRECONDITION_FAILURE
+  }];
+
+  // The shelf is full.
+  ERROR_REASON_SHELF_FULL = 2 [(service.v1.error_reason) = {
+    code: "RESOURCE_EXHAUSTED"
+    description: "The shelf is full."
+    fix: "Use another shelf."
+  }];
+}

@@ -1,0 +1,14 @@
+# Generates the Acme Go SDK repository into out/acme-go:
+#
+#   cd examples/acme && buf generate
+#   cd out/acme-go && go mod tidy && go test ./...
+#
+# Needs protoc-gen-sdk and protoc-gen-go_gapic on PATH.
+version: v2
+plugins:
+  - local: protoc-gen-sdk
+    out: out/acme-go
+    strategy: all
+    opt:
+      - lang=go
+      - config=sdk.yaml

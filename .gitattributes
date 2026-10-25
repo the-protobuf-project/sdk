@@ -1,0 +1,4 @@
+# Golden files and proto inputs are compared byte for byte: keep LF.
+*.proto text eol=lf
+testdata/** text eol=lf
+examples/** text eol=lf

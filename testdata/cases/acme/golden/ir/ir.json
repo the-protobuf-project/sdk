@@ -1,0 +1,998 @@
+{
+  "name": "acme",
+  "title": "Acme Shop",
+  "description": "Shelves, books and stock.",
+  "client": {
+    "host": "shop.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "ACME",
+    "auth": "api_key",
+    "auth_header": "x-api-key",
+    "auth_env": "ACME_API_KEY",
+    "metadata": {
+      "x-sdk": "acme-go"
+    },
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Shelves",
+      "key": "shelves",
+      "type_name": "ShelfService",
+      "path": [
+        "Shelves"
+      ],
+      "proto": "acme.shop.v1.ShelfService",
+      "proto_name": "ShelfService",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "default_host": "shop.acme.example",
+      "resource": "shop.acme.example/Shelf",
+      "doc": "ShelfService manages the shelves of a shop and the books on them.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateShelf",
+          "full_name": "acme.shop.v1.ShelfService.CreateShelf",
+          "grpc_path": "/acme.shop.v1.ShelfService/CreateShelf",
+          "kind": "create",
+          "input": "acme.shop.v1.CreateShelfRequest",
+          "output": "acme.shop.v1.Shelf",
+          "output_type": "acme.shop.v1.Shelf",
+          "resource": "shop.acme.example/Shelf",
+          "resource_field": "shelf",
+          "id_field": "shelf_id",
+          "required": [
+            "shelf"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/shelves",
+            "body": "shelf"
+          },
+          "signatures": [
+            [
+              "shelf",
+              "shelf_id"
+            ]
+          ],
+          "doc": "Creates a shelf."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetShelf",
+          "full_name": "acme.shop.v1.ShelfService.GetShelf",
+          "grpc_path": "/acme.shop.v1.ShelfService/GetShelf",
+          "kind": "get",
+          "input": "acme.shop.v1.GetShelfRequest",
+          "output": "acme.shop.v1.Shelf",
+          "output_type": "acme.shop.v1.Shelf",
+          "resource": "shop.acme.example/Shelf",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=shelves/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a shelf."
+        },
+        {
+          "name": "List",
+          "rpc": "ListShelves",
+          "full_name": "acme.shop.v1.ShelfService.ListShelves",
+          "grpc_path": "/acme.shop.v1.ShelfService/ListShelves",
+          "kind": "list",
+          "input": "acme.shop.v1.ListShelvesRequest",
+          "output": "acme.shop.v1.ListShelvesResponse",
+          "output_type": "acme.shop.v1.ListShelvesResponse",
+          "resource": "shop.acme.example/Shelf",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "shelves",
+            "item_type": "acme.shop.v1.Shelf",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/shelves"
+          },
+          "doc": "Lists shelves."
+        },
+        {
+          "name": "Update",
+          "rpc": "UpdateShelf",
+          "full_name": "acme.shop.v1.ShelfService.UpdateShelf",
+          "grpc_path": "/acme.shop.v1.ShelfService/UpdateShelf",
+          "kind": "update",
+          "input": "acme.shop.v1.UpdateShelfRequest",
+          "output": "acme.shop.v1.Shelf",
+          "output_type": "acme.shop.v1.Shelf",
+          "resource": "shop.acme.example/Shelf",
+          "resource_field": "shelf",
+          "update_mask_field": "update_mask",
+          "required": [
+            "shelf"
+          ],
+          "http": {
+            "method": "PATCH",
+            "path": "/v1/{shelf.name=shelves/*}",
+            "body": "shelf",
+            "path_params": [
+              "shelf.name"
+            ]
+          },
+          "signatures": [
+            [
+              "shelf",
+              "update_mask"
+            ]
+          ],
+          "doc": "Updates a shelf, guarded by its etag."
+        },
+        {
+          "name": "Delete",
+          "rpc": "DeleteShelf",
+          "full_name": "acme.shop.v1.ShelfService.DeleteShelf",
+          "grpc_path": "/acme.shop.v1.ShelfService/DeleteShelf",
+          "kind": "delete",
+          "input": "acme.shop.v1.DeleteShelfRequest",
+          "output_type": "google.protobuf.Empty",
+          "resource": "shop.acme.example/Shelf",
+          "name_field": "name",
+          "etag_field": "etag",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "DELETE",
+            "path": "/v1/{name=shelves/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Deletes a shelf."
+        }
+      ],
+      "children": [
+        {
+          "name": "Books",
+          "key": "shelves",
+          "type_name": "ShelfBookService",
+          "path": [
+            "Shelves",
+            "Books"
+          ],
+          "proto": "acme.shop.v1.ShelfService",
+          "proto_name": "ShelfService",
+          "package": "acme.shop.v1",
+          "file": "acme/shop/v1/shop.proto",
+          "default_host": "shop.acme.example",
+          "resource": "shop.acme.example/Book",
+          "methods": [
+            {
+              "name": "New",
+              "rpc": "CreateBook",
+              "full_name": "acme.shop.v1.ShelfService.CreateBook",
+              "grpc_path": "/acme.shop.v1.ShelfService/CreateBook",
+              "kind": "create",
+              "input": "acme.shop.v1.CreateBookRequest",
+              "output": "acme.shop.v1.Book",
+              "output_type": "acme.shop.v1.Book",
+              "resource": "shop.acme.example/Book",
+              "parent_field": "parent",
+              "resource_field": "book",
+              "id_field": "book_id",
+              "required": [
+                "parent",
+                "book"
+              ],
+              "http": {
+                "method": "POST",
+                "path": "/v1/{parent=shelves/*}/books",
+                "body": "book",
+                "path_params": [
+                  "parent"
+                ]
+              },
+              "signatures": [
+                [
+                  "parent",
+                  "book",
+                  "book_id"
+                ]
+              ],
+              "doc": "Puts a book on a shelf."
+            },
+            {
+              "name": "Get",
+              "rpc": "GetBook",
+              "full_name": "acme.shop.v1.ShelfService.GetBook",
+              "grpc_path": "/acme.shop.v1.ShelfService/GetBook",
+              "kind": "get",
+              "input": "acme.shop.v1.GetBookRequest",
+              "output": "acme.shop.v1.Book",
+              "output_type": "acme.shop.v1.Book",
+              "resource": "shop.acme.example/Book",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=shelves/*/books/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a book."
+            },
+            {
+              "name": "List",
+              "rpc": "ListBooks",
+              "full_name": "acme.shop.v1.ShelfService.ListBooks",
+              "grpc_path": "/acme.shop.v1.ShelfService/ListBooks",
+              "kind": "list",
+              "input": "acme.shop.v1.ListBooksRequest",
+              "output": "acme.shop.v1.ListBooksResponse",
+              "output_type": "acme.shop.v1.ListBooksResponse",
+              "resource": "shop.acme.example/Book",
+              "parent_field": "parent",
+              "required": [
+                "parent"
+              ],
+              "pagination": {
+                "page_size_field": "page_size",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "books",
+                "item_type": "acme.shop.v1.Book",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/{parent=shelves/*}/books",
+                "path_params": [
+                  "parent"
+                ]
+              },
+              "signatures": [
+                [
+                  "parent"
+                ]
+              ],
+              "doc": "Lists the books on a shelf."
+            },
+            {
+              "name": "Lend",
+              "rpc": "LendBook",
+              "full_name": "acme.shop.v1.ShelfService.LendBook",
+              "grpc_path": "/acme.shop.v1.ShelfService/LendBook",
+              "kind": "custom",
+              "verb": "lend",
+              "input": "acme.shop.v1.LendBookRequest",
+              "output": "acme.shop.v1.Book",
+              "output_type": "acme.shop.v1.Book",
+              "resource": "shop.acme.example/Book",
+              "name_field": "name",
+              "required": [
+                "name",
+                "borrower"
+              ],
+              "http": {
+                "method": "POST",
+                "path": "/v1/{name=shelves/*/books/*}:lend",
+                "body": "*",
+                "verb": "lend",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "doc": "Lends a book out."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stock",
+      "key": "stock",
+      "type_name": "StockService",
+      "path": [
+        "Stock"
+      ],
+      "proto": "acme.inventory.v1.Inventory",
+      "proto_name": "Inventory",
+      "package": "acme.inventory.v1",
+      "file": "acme/inventory/v1/inventory.proto",
+      "default_host": "shop.acme.example",
+      "doc": "Inventory counts stock. It has no resources, so its method keeps its name\nin the SDK.",
+      "methods": [
+        {
+          "name": "CountStock",
+          "rpc": "CountStock",
+          "full_name": "acme.inventory.v1.Inventory.CountStock",
+          "grpc_path": "/acme.inventory.v1.Inventory/CountStock",
+          "kind": "service",
+          "input": "acme.inventory.v1.CountStockRequest",
+          "output": "acme.inventory.v1.CountStockResponse",
+          "output_type": "acme.inventory.v1.CountStockResponse",
+          "required": [
+            "title"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/inventory:countStock",
+            "body": "*",
+            "verb": "countStock"
+          },
+          "doc": "Counts the stock of a title."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "shop.acme.example/Book",
+      "patterns": [
+        "shelves/{shelf}/books/{book}"
+      ],
+      "singular": "book",
+      "plural": "books",
+      "message": "acme.shop.v1.Book",
+      "parents": [
+        "shop.acme.example/Shelf"
+      ],
+      "name_field": "name"
+    },
+    {
+      "type": "shop.acme.example/Shelf",
+      "patterns": [
+        "shelves/{shelf}"
+      ],
+      "singular": "shelf",
+      "plural": "shelves",
+      "message": "acme.shop.v1.Shelf",
+      "etag_field": "etag",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.inventory.v1.CountStockRequest",
+      "package": "acme.inventory.v1",
+      "file": "acme/inventory/v1/inventory.proto",
+      "name": "CountStockRequest",
+      "proto_name": "CountStockRequest",
+      "fields": [
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The title to count."
+        }
+      ],
+      "doc": "The request of CountStock."
+    },
+    {
+      "full_name": "acme.inventory.v1.CountStockResponse",
+      "package": "acme.inventory.v1",
+      "file": "acme/inventory/v1/inventory.proto",
+      "name": "CountStockResponse",
+      "proto_name": "CountStockResponse",
+      "fields": [
+        {
+          "name": "count",
+          "json_name": "count",
+          "number": 1,
+          "type": "int64",
+          "doc": "How many copies are in stock."
+        },
+        {
+          "name": "label",
+          "json_name": "label",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.inventory.v1.Label",
+          "doc": "The label the title is counted under."
+        }
+      ],
+      "doc": "The response of CountStock."
+    },
+    {
+      "full_name": "acme.inventory.v1.Label",
+      "package": "acme.inventory.v1",
+      "file": "acme/inventory/v1/inventory.proto",
+      "name": "InventoryLabel",
+      "proto_name": "Label",
+      "fields": [
+        {
+          "name": "code",
+          "json_name": "code",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The label's code."
+        }
+      ],
+      "doc": "A label, as the inventory knows it."
+    },
+    {
+      "full_name": "acme.shop.v1.Book",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "Book",
+      "proto_name": "Book",
+      "resource": "shop.acme.example/Book",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The book's name."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "Its title."
+        },
+        {
+          "name": "due_time",
+          "json_name": "dueTime",
+          "number": 3,
+          "type": "message",
+          "type_name": "google.protobuf.Timestamp",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "When it is due back, if lent."
+        },
+        {
+          "name": "state",
+          "json_name": "state",
+          "number": 4,
+          "type": "enum",
+          "type_name": "acme.shop.v1.Book.State",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "Its state."
+        }
+      ],
+      "doc": "A book."
+    },
+    {
+      "full_name": "acme.shop.v1.CreateBookRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "CreateBookRequest",
+      "proto_name": "CreateBookRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "shop.acme.example/Book"
+          },
+          "doc": "The shelf."
+        },
+        {
+          "name": "book_id",
+          "json_name": "bookId",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The id of the book; the server chooses one when empty."
+        },
+        {
+          "name": "book",
+          "json_name": "book",
+          "number": 3,
+          "type": "message",
+          "type_name": "acme.shop.v1.Book",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The book to create."
+        }
+      ],
+      "doc": "The request of CreateBook."
+    },
+    {
+      "full_name": "acme.shop.v1.CreateShelfRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "CreateShelfRequest",
+      "proto_name": "CreateShelfRequest",
+      "fields": [
+        {
+          "name": "shelf_id",
+          "json_name": "shelfId",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The id of the shelf; the server chooses one when empty."
+        },
+        {
+          "name": "shelf",
+          "json_name": "shelf",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.shop.v1.Shelf",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The shelf to create."
+        }
+      ],
+      "doc": "The request of CreateShelf."
+    },
+    {
+      "full_name": "acme.shop.v1.DeleteShelfRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "DeleteShelfRequest",
+      "proto_name": "DeleteShelfRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "shop.acme.example/Shelf"
+          },
+          "doc": "The shelf's name."
+        },
+        {
+          "name": "etag",
+          "json_name": "etag",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The etag the shelf must have."
+        },
+        {
+          "name": "force",
+          "json_name": "force",
+          "number": 3,
+          "type": "bool",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "Delete the shelf's books with it; without force, a shelf with books is\nnot deleted."
+        }
+      ],
+      "doc": "The request of DeleteShelf."
+    },
+    {
+      "full_name": "acme.shop.v1.GetBookRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "GetBookRequest",
+      "proto_name": "GetBookRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "shop.acme.example/Book"
+          },
+          "doc": "The book's name."
+        }
+      ],
+      "doc": "The request of GetBook."
+    },
+    {
+      "full_name": "acme.shop.v1.GetShelfRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "GetShelfRequest",
+      "proto_name": "GetShelfRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "shop.acme.example/Shelf"
+          },
+          "doc": "The shelf's name."
+        }
+      ],
+      "doc": "The request of GetShelf."
+    },
+    {
+      "full_name": "acme.shop.v1.Label",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "Label",
+      "proto_name": "Label",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The text on the label."
+        }
+      ],
+      "doc": "A label on a shelf. inventory.v1 declares a Label too: SDKs that put every\npackage's types in one namespace resolve the clash with sdk.yaml's naming."
+    },
+    {
+      "full_name": "acme.shop.v1.LendBookRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "LendBookRequest",
+      "proto_name": "LendBookRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "shop.acme.example/Book"
+          },
+          "doc": "The book's name."
+        },
+        {
+          "name": "borrower",
+          "json_name": "borrower",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "To whom."
+        }
+      ],
+      "doc": "The request of LendBook."
+    },
+    {
+      "full_name": "acme.shop.v1.ListBooksRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "ListBooksRequest",
+      "proto_name": "ListBooksRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "shop.acme.example/Book"
+          },
+          "doc": "The shelf."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most books to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListBooks."
+        }
+      ],
+      "doc": "The request of ListBooks."
+    },
+    {
+      "full_name": "acme.shop.v1.ListBooksResponse",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "ListBooksResponse",
+      "proto_name": "ListBooksResponse",
+      "fields": [
+        {
+          "name": "books",
+          "json_name": "books",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.shop.v1.Book",
+          "repeated": true,
+          "doc": "The books."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListBooks."
+    },
+    {
+      "full_name": "acme.shop.v1.ListShelvesRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "ListShelvesRequest",
+      "proto_name": "ListShelvesRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most shelves to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListShelves."
+        }
+      ],
+      "doc": "The request of ListShelves."
+    },
+    {
+      "full_name": "acme.shop.v1.ListShelvesResponse",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "ListShelvesResponse",
+      "proto_name": "ListShelvesResponse",
+      "fields": [
+        {
+          "name": "shelves",
+          "json_name": "shelves",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.shop.v1.Shelf",
+          "repeated": true,
+          "doc": "The shelves."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListShelves."
+    },
+    {
+      "full_name": "acme.shop.v1.Shelf",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "Shelf",
+      "proto_name": "Shelf",
+      "resource": "shop.acme.example/Shelf",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The shelf's name."
+        },
+        {
+          "name": "theme",
+          "json_name": "theme",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "What is on it."
+        },
+        {
+          "name": "etag",
+          "json_name": "etag",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The etag (AIP-154)."
+        },
+        {
+          "name": "label",
+          "json_name": "label",
+          "number": 4,
+          "type": "message",
+          "type_name": "acme.shop.v1.Label",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The shelf's label."
+        }
+      ],
+      "doc": "A shelf of books."
+    },
+    {
+      "full_name": "acme.shop.v1.UpdateShelfRequest",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "UpdateShelfRequest",
+      "proto_name": "UpdateShelfRequest",
+      "fields": [
+        {
+          "name": "shelf",
+          "json_name": "shelf",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.shop.v1.Shelf",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The shelf, its name identifying which."
+        },
+        {
+          "name": "update_mask",
+          "json_name": "updateMask",
+          "number": 2,
+          "type": "message",
+          "type_name": "google.protobuf.FieldMask",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The fields to update."
+        }
+      ],
+      "doc": "The request of UpdateShelf."
+    }
+  ],
+  "enums": [
+    {
+      "full_name": "acme.shop.v1.Book.State",
+      "package": "acme.shop.v1",
+      "file": "acme/shop/v1/shop.proto",
+      "name": "Book",
+      "path": [
+        "State"
+      ],
+      "proto_name": "State",
+      "values": [
+        {
+          "name": "STATE_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "SHELVED",
+          "number": 1,
+          "doc": "On its shelf."
+        },
+        {
+          "name": "LENT",
+          "number": 2,
+          "doc": "Lent out."
+        }
+      ],
+      "doc": "A book's state."
+    }
+  ],
+  "files": [
+    {
+      "path": "acme/inventory/v1/inventory.proto",
+      "package": "acme.inventory.v1"
+    },
+    {
+      "path": "acme/shop/v1/shop.proto",
+      "package": "acme.shop.v1"
+    }
+  ],
+  "errors": [
+    {
+      "domain": "shop.acme.example",
+      "enum": "acme.shop.v1.ErrorReason",
+      "package": "acme.shop.v1",
+      "reasons": [
+        {
+          "reason": "BOOK_LENT",
+          "name": "BookLent",
+          "code": "FAILED_PRECONDITION",
+          "description": "The book is lent out.",
+          "fix": "Wait until it is returned.",
+          "detail": "PreconditionFailure",
+          "packages": [
+            "acme.shop.v1"
+          ]
+        },
+        {
+          "reason": "SHELF_FULL",
+          "name": "ShelfFull",
+          "code": "RESOURCE_EXHAUSTED",
+          "description": "The shelf is full.",
+          "fix": "Use another shelf.",
+          "packages": [
+            "acme.shop.v1"
+          ]
+        }
+      ]
+    }
+  ]
+}

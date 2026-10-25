@@ -1,0 +1,9 @@
+module {{.Module}}
+
+go {{.GoVersion}}
+
+require (
+{{- range .Deps}}
+	{{index . 0}} {{index . 1}}
+{{- end}}
+)

@@ -1,0 +1,50 @@
+{{banner}}
+// Command {{.E.Dir}} is a starting point for client.{{.E.Field}} of the {{.Title}}
+// Go SDK. It connects as NewClient does by default ({{.EnvEndpoint}},
+// {{.EnvInsecure}}{{with .AuthEnv}}, {{.}}{{end}} configure it){{if eq .E.Kind "list"}} and lists with {{.E.Method}}AutoPaging{{else if eq .E.Kind "get"}} and gets one with {{.E.Method}}{{end}}.
+package main
+{{imp "context" "fmt" "log" .Module}}
+{{- if .E.Flags}}{{imp "flag"}}{{end}}
+func main() {
+{{- range .E.Flags}}
+	{{camel .GoName}} := flag.String({{quote .Name}}, "", {{quote (printf "%s, such as %s" .Name .Help)}})
+{{- end}}
+{{- if .E.Flags}}
+	flag.Parse()
+{{- end}}
+	ctx := context.Background()
+	client, err := {{.Pkg}}.NewClient(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+{{- if eq .E.Kind "list"}}
+
+	pager := client.{{.E.Access}}.{{.E.Method}}AutoPaging(ctx, &{{typ .E.Params}}{
+{{- range .E.Flags}}
+		{{.GoName}}: *{{camel .GoName}},
+{{- end}}
+	})
+	for pager.Next() {
+		fmt.Println(pager.Current(){{if .E.ItemHasName}}.GetName(){{end}})
+	}
+	if err := pager.Err(); err != nil {
+		log.Fatal(err)
+	}
+{{- else if eq .E.Kind "get"}}
+
+	res, err := client.{{.E.Access}}.{{.E.Method}}(ctx, &{{typ .E.Params}}{
+{{- range .E.Flags}}
+		{{.GoName}}: *{{camel .GoName}},
+{{- end}}
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(res{{if .E.ItemHasName}}.GetName(){{end}})
+{{- else}}
+
+	// client.{{.E.Access}} is ready; see its methods in the README.
+	fmt.Printf("%T\n", client.{{.E.Access}})
+{{- end}}
+}

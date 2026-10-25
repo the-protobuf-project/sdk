@@ -1,0 +1,534 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/the-protobuf-project/sdk/main/schema/sdk.schema.json",
+  "title": "sdk.yaml",
+  "description": "protoc-gen-sdk configuration: what an SDK is, for every language.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "File format version."
+    },
+    "name": {
+      "type": "string",
+      "description": "SDK name: package and client names derive from it.",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "title": {
+      "type": "string",
+      "description": "Human name in READMEs."
+    },
+    "description": {
+      "type": "string",
+      "description": "One or two sentences for READMEs and package docs."
+    },
+    "organization": {
+      "type": "string",
+      "description": "Owner of the generated repositories."
+    },
+    "homepage": {
+      "type": "string",
+      "description": "The API's home page."
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spdx": {
+          "type": "string",
+          "description": "SPDX id; Apache-2.0, MIT and BSD-3-Clause are built in."
+        },
+        "copyright": {
+          "type": "string",
+          "description": "Holder and year, e.g. '2026 Acme'."
+        },
+        "file": {
+          "type": "string",
+          "description": "License text file, relative to sdk.yaml."
+        },
+        "notice": {
+          "type": "boolean",
+          "description": "Write a NOTICE file."
+        },
+        "header": {
+          "type": "boolean",
+          "description": "Copyright and SPDX header on generated sources (default true)."
+        }
+      }
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "type": "string",
+          "description": "host:port of the gRPC server; default the first service's google.api.default_host:443."
+        },
+        "tls": {
+          "type": "boolean",
+          "description": "TLS by default (default true)."
+        },
+        "env_prefix": {
+          "type": "string",
+          "description": "Prefix of the environment variables the client reads (<PREFIX>_ENDPOINT, _INSECURE, _CA_FILE, credential)."
+        },
+        "auth": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "none",
+                "bearer",
+                "api_key"
+              ],
+              "description": "How calls authenticate."
+            },
+            "header": {
+              "type": "string",
+              "description": "Metadata key carrying an api_key."
+            },
+            "env": {
+              "type": "string",
+              "description": "Environment variable holding the credential."
+            }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "gRPC metadata sent with every call."
+        },
+        "timeout": {
+          "type": "string",
+          "description": "Default per-call timeout, a Go duration ('30s')."
+        },
+        "max_retries": {
+          "type": "integer",
+          "description": "Retries of UNAVAILABLE (default 2)."
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "type": "string",
+          "description": "The buf input the API is generated from: a BSR module with commit or label, or a directory."
+        },
+        "references": {
+          "type": "array",
+          "description": "Other modules whose services the SDK covers, read from descriptor-set images (buf build <module> -o <image>).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "module",
+              "image"
+            ],
+            "properties": {
+              "module": {
+                "type": "string",
+                "description": "BSR module with commit or label."
+              },
+              "image": {
+                "type": "string",
+                "description": "Image path, relative to sdk.yaml."
+              }
+            }
+          }
+        },
+        "plugin": {
+          "type": "string",
+          "description": "package@version the regenerate workflow go-installs."
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "description": "The client's services, in order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "proto": {
+            "type": "string",
+            "description": "Full proto service name."
+          },
+          "name": {
+            "type": "string",
+            "description": "Client field, PascalCase.",
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
+          },
+          "key": {
+            "type": "string",
+            "description": "Key for per-service options (option.WithService).",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "type": {
+            "type": "string",
+            "description": "Facade type name.",
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
+          },
+          "nest": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other services (by name) also reachable as fields of this one."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Not a field of the client; reachable only through nest."
+          },
+          "doc": {
+            "type": "string",
+            "description": "Replaces the proto comment in docs."
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "This service's default endpoint, when it differs."
+          }
+        },
+        "required": [
+          "proto"
+        ]
+      }
+    },
+    "resources": {
+      "type": "object",
+      "description": "Resource naming overrides, by resource type.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "singular": {
+            "type": "string",
+            "description": "lowerCamel singular."
+          },
+          "plural": {
+            "type": "string",
+            "description": "lowerCamel plural."
+          }
+        }
+      }
+    },
+    "methods": {
+      "type": "object",
+      "description": "Method overrides, by full method name.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "SDK verb.",
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
+          },
+          "exclude": {
+            "type": "boolean",
+            "description": "Leave the method out."
+          }
+        }
+      }
+    },
+    "naming": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rename": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
+          },
+          "description": "Full type name -> SDK name, for languages that flatten packages."
+        },
+        "collisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "package": {
+                "type": "string",
+                "description": "Proto package; a trailing .* matches sub-packages."
+              },
+              "prefix": {
+                "type": "string",
+                "description": "Prefix for its colliding names.",
+                "pattern": "^[A-Z][A-Za-z0-9]*$"
+              },
+              "all": {
+                "type": "boolean",
+                "description": "Prefix every name of the package."
+              }
+            },
+            "required": [
+              "package",
+              "prefix"
+            ]
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sentinels": {
+          "type": "boolean",
+          "description": "Generate sentinels for every (service.v1.error_reason) (default true)."
+        },
+        "rename": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Reason -> sentinel stem."
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Only these ErrorInfo domains."
+        }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "README title."
+        },
+        "intro": {
+          "type": "string",
+          "description": "Markdown under the title."
+        },
+        "footer": {
+          "type": "string",
+          "description": "Markdown appended to README and docs."
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "body"
+            ]
+          }
+        },
+        "resources": {
+          "type": "boolean",
+          "description": "docs/<service>.md per service (default true)."
+        }
+      }
+    },
+    "publish": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "regenerate": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "type": "string",
+              "description": "repository_dispatch type (default api-release)."
+            },
+            "schedule": {
+              "type": "string",
+              "description": "cron (default weekly)."
+            }
+          }
+        },
+        "changelog": {
+          "type": "boolean",
+          "description": "Seed CHANGELOG.md (default true)."
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "go": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "module": {
+              "type": "string",
+              "description": "Go module path."
+            },
+            "package": {
+              "type": "string",
+              "description": "Root package name."
+            },
+            "repository": {
+              "type": "string",
+              "description": "owner/name on GitHub."
+            },
+            "go_version": {
+              "type": "string",
+              "description": "go.mod go line."
+            },
+            "gapic": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "plugin": {
+                  "type": "string",
+                  "description": "protoc-gen-go_gapic executable."
+                },
+                "version": {
+                  "type": "string",
+                  "description": "Version CI installs."
+                },
+                "service_config": {
+                  "type": "string",
+                  "description": "gRPC service config JSON, relative to sdk.yaml."
+                }
+              }
+            },
+            "dependencies": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "custom_files": {
+              "type": "string",
+              "description": "Directory copied verbatim into the repository."
+            },
+            "examples": {
+              "type": "boolean",
+              "description": "Example skeletons (default true)."
+            },
+            "lint": {
+              "type": "string",
+              "description": "golangci-lint version."
+            },
+            "output": {
+              "enum": [
+                "types",
+                "grpc",
+                "sdk"
+              ],
+              "description": "How much to generate: types (pb/ messages), grpc (plus gRPC client stubs; no GAPIC), sdk (plus GAPIC, the client, docs, examples, tests, CI). Default sdk."
+            }
+          },
+          "required": [
+            "module"
+          ]
+        },
+        "typescript": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "package": {
+              "type": "string",
+              "description": "npm package."
+            },
+            "repository": {
+              "type": "string",
+              "description": "owner/name."
+            },
+            "custom_files": {
+              "type": "string",
+              "description": "Directory copied verbatim."
+            }
+          },
+          "required": [
+            "package"
+          ]
+        },
+        "python": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "package": {
+              "type": "string",
+              "description": "PyPI distribution name (\"acme-shop\")."
+            },
+            "repository": {
+              "type": "string",
+              "description": "owner/name on GitHub; default <organization>/<name>-python."
+            },
+            "module": {
+              "type": "string",
+              "pattern": "^[a-z_][a-z0-9_]*$",
+              "description": "Import name; default package with - replaced by _."
+            },
+            "custom_files": {
+              "type": "string",
+              "description": "Directory copied verbatim; wins over a generated file of the same path."
+            },
+            "client": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]*$",
+              "description": "Client class name; the asyncio client is Async<client>. Default: name in PascalCase."
+            },
+            "python_version": {
+              "type": "string",
+              "pattern": "^3\\.[0-9]+$",
+              "description": "Oldest supported Python, 3.10 or later; default 3.10."
+            },
+            "gapic": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "plugin": {
+                  "type": "string",
+                  "description": "protoc-gen-python_gapic executable."
+                },
+                "version": {
+                  "type": "string",
+                  "description": "gapic-generator version CI installs; default 1.43.1."
+                },
+                "service_config": {
+                  "type": "string",
+                  "description": "gRPC service config JSON (GAPIC's retry-config), relative to sdk.yaml."
+                }
+              }
+            },
+            "dependencies": {
+              "type": "object",
+              "description": "pyproject.toml requirement specifiers by distribution.",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "examples": {
+              "type": "boolean",
+              "description": "examples/<service>.py skeletons; default true."
+            }
+          },
+          "required": [
+            "package"
+          ]
+        }
+      }
+    }
+  },
+  "required": [
+    "version",
+    "name"
+  ]
+}

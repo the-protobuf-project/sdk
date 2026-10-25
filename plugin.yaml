@@ -1,0 +1,21 @@
+# What protoc-gen-sdk is, for anything composing plugins.
+provides: sdk
+
+# The plugins protoc-gen-sdk runs as subprocesses, per language.
+runs:
+  go: protoc-gen-go_gapic   # brew install the-protobuf-project/tap/protoc-gen-go-gapic
+
+# Annotations read (none required; each enriches the SDK when present).
+annotations:
+  - google.api.resource, google.api.resource_reference   # resource tree, verbs
+  - google.api.field_behavior                             # REQUIRED checks
+  - google.api.http                                       # custom verbs; REST bindings in the IR
+  - google.api.default_host                               # default endpoint
+  - service.v1.error_domain, service.v1.error_reason      # typed error sentinels (by field number)
+
+# Run once over the whole API (strategy: all), with a surface proto that
+# imports every file the SDK covers.
+strategy: all
+
+outputs:
+  - '**'

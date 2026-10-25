@@ -1,0 +1,119 @@
+{{banner}}
+{{- $pkg := .Pkg}}
+// Package {{.Pkg}} is the Go SDK for {{.Title}}{{with .Description}}: {{.}}{{else}}.{{end}}
+//
+// One Client serves every service of the API, each a field:
+//
+//	client, err := {{.Pkg}}.NewClient(ctx)
+//	if err != nil {
+//		return err
+//	}
+//	defer client.Close()
+//
+//	pager := client.{{.ExampleList}}
+//
+// Every request, response and enum of the API is a type of this package,
+// the protobuf message itself; methods take the request message as their
+// params and return the response message. Errors are *Error, matched with
+// errors.Is against the Err… sentinels. The option package configures the
+// client, one service (option.WithService), or one call.
+package {{.Pkg}}
+{{imp "context" "errors" "fmt" "google.golang.org/grpc" (printf "%s/option" .Module) (printf "%s/internal/requestconfig" .Module)}}
+{{- range .Roots}}{{imp .GAPIC.ImportPath}}{{end}}
+// Client is {{.Title}} over gRPC, one field per service. It is safe for
+// concurrent use; Close it when done.
+type Client struct {
+{{- range .Visible}}
+{{comment "\t" .FieldDoc}}	{{.Field}} *{{.Type}}
+{{- end}}
+
+	cfg   *requestconfig.Config
+	conns []*grpc.ClientConn
+{{- range .Roots}}{{if .Node.Hidden}}
+	{{camel .Field}} *{{.Type}}
+{{- end}}{{end}}
+}
+
+// NewClient connects to {{.Title}}: by default to {{.Endpoint}}{{if .TLS}} with TLS{{else}} without TLS{{end}},
+// or to ${{.EnvEndpoint}} (${{.EnvInsecure}}=true for no TLS){{with .AuthEnv}}, authenticating
+// with ${{.}}{{end}}. opts override the defaults; option.WithService
+// overrides them for one service, which then gets a connection of its own
+// if its options change the connection. All other services share one.
+//
+// Connections are opened lazily by gRPC: NewClient does not fail when the
+// server is down; the first call does.
+func NewClient(ctx context.Context, opts ...option.RequestOption) (*Client, error) {
+	cfg, err := requestconfig.New(rawOptions(opts))
+	if err != nil {
+		return nil, fmt.Errorf("{{.Pkg}}: %w", err)
+	}
+	c := &Client{cfg: cfg}
+	var shared *grpc.ClientConn
+	connFor := func(key string) (*requestconfig.Config, *grpc.ClientConn, error) {
+		sc, own, err := cfg.ForService(key)
+		if err != nil {
+			return nil, nil, err
+		}
+		if sc.Conn != nil {
+			return sc, sc.Conn, nil
+		}
+		if own {
+			conn, err := sc.Dial()
+			if err != nil {
+				return nil, nil, err
+			}
+			c.conns = append(c.conns, conn)
+			return sc, conn, nil
+		}
+		if shared == nil {
+			conn, err := cfg.Dial()
+			if err != nil {
+				return nil, nil, err
+			}
+			shared = conn
+			c.conns = append(c.conns, conn)
+		}
+		return sc, shared, nil
+	}
+	fail := func(err error) (*Client, error) {
+		_ = c.Close()
+		return nil, fmt.Errorf("{{.Pkg}}: %w", err)
+	}
+{{- range .Roots}}
+	{
+		sc, conn, err := connFor({{quote .Key}})
+		if err != nil {
+			return fail(err)
+		}
+		gc, err := {{.GAPIC.Name}}.New{{.GAPICClient}}(ctx, gapicOptions(conn)...)
+		if err != nil {
+			return fail(err)
+		}
+		c.{{if .Node.Hidden}}{{camel .Field}}{{else}}{{.Field}}{{end}} = new{{.Type}}(gc, sc)
+	}
+{{- end}}
+{{- range .All}}{{$s := .}}{{range .Nested}}
+	c.{{if $s.Root.Node.Hidden}}{{camel $s.Root.Field}}{{else}}{{$s.Root.Field}}{{end}}{{range $i, $p := $s.Node.Path}}{{if $i}}.{{$p}}{{end}}{{end}}.{{.Field}} = c.{{if .Node.Hidden}}{{camel .Field}}{{else}}{{.Field}}{{end}}
+{{- end}}{{end}}
+	return c, nil
+}
+
+// Close closes the connections the client opened. A connection passed with
+// option.WithGRPCConn stays open.
+func (c *Client) Close() error {
+	var errs []error
+	for _, conn := range c.conns {
+		errs = append(errs, conn.Close())
+	}
+	c.conns = nil
+	return errors.Join(errs...)
+}
+
+// rawOptions converts options to what requestconfig applies.
+func rawOptions(opts []option.RequestOption) []func(*requestconfig.Config) error {
+	out := make([]func(*requestconfig.Config) error, len(opts))
+	for i, o := range opts {
+		out[i] = o
+	}
+	return out
+}

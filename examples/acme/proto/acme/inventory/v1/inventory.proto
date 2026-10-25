@@ -1,0 +1,50 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.inventory.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "example.com/acme/inventory/v1;inventoryv1";
+option java_multiple_files = true;
+option java_outer_classname = "InventoryProto";
+option java_package = "com.example.acme.inventory.v1";
+
+// Inventory counts stock. It has no resources, so its method keeps its name
+// in the SDK.
+service Inventory {
+  option (google.api.default_host) = "shop.acme.example";
+
+  // Counts the stock of a title.
+  rpc CountStock(CountStockRequest) returns (CountStockResponse) {
+    option (google.api.http) = {
+      post: "/v1/inventory:countStock"
+      body: "*"
+    };
+  }
+}
+
+// The request of CountStock.
+message CountStockRequest {
+  // The title to count.
+  string title = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of CountStock.
+message CountStockResponse {
+  // How many copies are in stock.
+  int64 count = 1;
+
+  // The label the title is counted under.
+  Label label = 2;
+}
+
+// A label, as the inventory knows it.
+message Label {
+  // The label's code.
+  string code = 1 [(google.api.field_behavior) = OPTIONAL];
+}

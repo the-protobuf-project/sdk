@@ -1,0 +1,15 @@
+version: v2
+modules:
+  - path: proto
+deps:
+  - buf.build/googleapis/googleapis
+  - buf.build/the-protobuf-project/service
+lint:
+  use: [STANDARD]
+  # AIP (api-linter, scripts/aip.sh) is the standard here; these buf rules
+  # contradict it (standard methods return the resource, AIP-131..135).
+  except:
+    - RPC_REQUEST_RESPONSE_UNIQUE
+    - RPC_RESPONSE_STANDARD_NAME
+    - SERVICE_SUFFIX
+    - ENUM_VALUE_PREFIX # AIP-126: a nested enum's values are not prefixed

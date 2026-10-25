@@ -1,0 +1,33 @@
+{{banner}}// gRPC client stubs, as protoc-gen-go-grpc writes them (client side only).
+
+package {{.Pkg}}
+{{imp "context" "google.golang.org/grpc"}}
+{{- range $s := .Services}}
+
+// {{$s.Name}}Client is the client side of {{$s.FullName}}.
+type {{$s.Name}}Client interface {
+{{- range $s.Methods}}
+	{{.Name}}(ctx context.Context, in *{{typ .Input}}, opts ...grpc.CallOption) (*{{typ .Output}}, error)
+{{- end}}
+}
+
+type {{$s.Lower}}Client struct {
+	cc grpc.ClientConnInterface
+}
+
+// New{{$s.Name}}Client returns a {{$s.Name}}Client calling over cc.
+func New{{$s.Name}}Client(cc grpc.ClientConnInterface) {{$s.Name}}Client {
+	return &{{$s.Lower}}Client{cc: cc}
+}
+{{- range $s.Methods}}
+
+func (c *{{$s.Lower}}Client) {{.Name}}(ctx context.Context, in *{{typ .Input}}, opts ...grpc.CallOption) (*{{typ .Output}}, error) {
+	out := new({{typ .Output}})
+	if err := c.cc.Invoke(ctx, {{quote .Path}}, in, out, opts...); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+{{- end}}
+
+{{- end}}

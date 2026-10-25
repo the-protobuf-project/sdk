@@ -1,0 +1,120 @@
+{{banner}}
+package {{.Pkg}}
+{{imp "context" (printf "%s/option" .Module) (printf "%s/internal/requestconfig" .Module) .S.GAPIC.ImportPath}}
+{{- template "node" .S}}
+{{- define "node"}}{{$s := .}}
+
+
+
+{{comment "" .DocComment}}type {{.Type}} struct {
+	gapic *{{.GAPIC.Name}}.{{.GAPICClient}}
+	cfg   *requestconfig.Config
+{{- range .Children}}
+{{comment "\t" (printf "%s is client.%s." .Field .Access)}}	{{.Field}} *{{.Type}}
+{{- end}}
+{{- range .Nested}}
+	// {{.Field}} is client.{{.Field}}.
+	{{.Field}} *{{.Type}}
+{{- end}}
+}
+
+func new{{.Type}}(gc *{{.GAPIC.Name}}.{{.GAPICClient}}, cfg *requestconfig.Config) *{{.Type}} {
+	return &{{.Type}}{
+		gapic: gc,
+		cfg:   cfg,
+{{- range .Children}}
+		{{.Field}}: new{{.Type}}(gc, cfg),
+{{- end}}
+	}
+}
+
+// WithOptions returns the service with opts applied to every call it makes
+// (its nested services included), before each call's own options.
+// Connection options are refused at the next call.
+func (s *{{.Type}}) WithOptions(opts ...option.RequestOption) *{{.Type}} {
+	cfg, err := s.cfg.WithCall(rawOptions(opts))
+	if err != nil {
+		cfg = s.cfg.Clone()
+		cfg.Defer(err)
+	}
+	n := new{{.Type}}(s.gapic, cfg)
+{{- range .Nested}}
+	n.{{.Field}} = s.{{.Field}}
+{{- end}}
+	return n
+}
+{{- range .Methods}}{{template "method" (list $s .)}}{{end}}
+{{- with .Modify}}{{template "modify" (list $s .)}}{{end}}
+{{- range .Children}}{{template "node" .}}{{end}}
+{{- end}}
+
+{{- define "method"}}{{$s := index . 0}}{{$m := index . 1}}{{$name := printf "%s.%s" $s.Access $m.Name}}
+
+{{comment "" $m.DocComment}}func (s *{{$s.Type}}) {{$m.Name}}(ctx context.Context, params *{{typ $m.Params}}, opts ...option.RequestOption) {{if $m.Result}}(*{{typ $m.Result}}, error){{else}}error{{end}} {
+{{- template "guard" (list $name $m (printf "return %s%%s" (or (and $m.Result "nil, ") "")))}}
+{{- if $m.Paged}}
+	it := s.gapic.{{$m.GAPICMethod}}(cfg.Context(ctx), params, cfg.GAXOptions()...)
+	if _, _, err := it.InternalFetch(int(params.Get{{title $m.M.Pagination.PageSizeField}}()), params.Get{{title $m.M.Pagination.PageTokenField}}()); err != nil {
+		return nil, wrapError(err)
+	}
+	res, _ := it.Response.(*{{typ $m.Result}})
+	return res, nil
+}
+
+// {{$m.Name}}AutoPaging calls {{$m.M.FullName}} page after page,
+// yielding every {{if $m.Item}}{{typ $m.Item}}{{else}}item{{end}}: see AutoPager.
+func (s *{{$s.Type}}) {{$m.Name}}AutoPaging(ctx context.Context, params *{{typ $m.Params}}, opts ...option.RequestOption) *AutoPager[{{if $m.Item}}*{{typ $m.Item}}{{else}}{{$m.ItemGo}}{{end}}] {
+{{- template "guard" (list (printf "%sAutoPaging" $name) $m (printf "return newAutoPager[%s](nil, %%s)" (or (and $m.Item (printf "*%s" (typ $m.Item))) $m.ItemGo)))}}
+	it := s.gapic.{{$m.GAPICMethod}}(cfg.Context(ctx), params, cfg.GAXOptions()...)
+	return newAutoPager(it.Next, nil)
+}
+{{- else if $m.Result}}
+	res, err := s.gapic.{{$m.GAPICMethod}}(cfg.Context(ctx), params, cfg.GAXOptions()...)
+	return res, wrapError(err)
+}
+{{- else}}
+	return wrapError(s.gapic.{{$m.GAPICMethod}}(cfg.Context(ctx), params, cfg.GAXOptions()...))
+}
+{{- end}}
+{{- end}}
+
+{{- define "modify"}}{{$s := index . 0}}{{$x := index . 1}}{{imp "errors" "google.golang.org/protobuf/types/known/fieldmaskpb"}}
+
+// Modify reads the {{lower $s.Field}} named name, lets edit change it and
+// return the paths of the fields it changed, and writes it back with
+// {{$x.Update.Name}}, guarded by the etag it was read with (AIP-154). When another
+// writer changed it in between (ABORTED), Modify starts over from the read,
+// up to three times.
+func (s *{{$s.Type}}) Modify(ctx context.Context, name string, edit func(*{{typ $x.Get.Result}}) ([]string, error), opts ...option.RequestOption) (*{{typ $x.Get.Result}}, error) {
+	for attempt := 1; ; attempt++ {
+		cur, err := s.{{$x.Get.Name}}(ctx, &{{typ $x.Get.Params}}{ {{- $x.NameGo}}: name}, opts...)
+		if err != nil {
+			return nil, err
+		}
+		paths, err := edit(cur)
+		if err != nil {
+			return nil, err
+		}
+		res, err := s.{{$x.Update.Name}}(ctx, &{{typ $x.Update.Params}}{ {{- $x.ResourceGo}}: cur, {{$x.MaskGo}}: &fieldmaskpb.FieldMask{Paths: paths}}, opts...)
+		if err == nil || attempt == 3 || !errors.Is(err, ErrAborted) {
+			return res, err
+		}
+	}
+}
+{{- end}}
+
+
+{{- define "guard"}}{{$name := index . 0}}{{$m := index . 1}}{{$fail := index . 2}}
+	if params == nil {
+		{{printf $fail (printf "nilParams(%q)" $name)}}
+	}
+{{- range $m.Required}}
+	if {{.Check}} {
+		{{printf $fail (printf "missing(%q, %q)" $name .Proto)}}
+	}
+{{- end}}
+	cfg, err := s.cfg.WithCall(rawOptions(opts))
+	if err != nil {
+		{{printf $fail "err"}}
+	}
+{{- end}}

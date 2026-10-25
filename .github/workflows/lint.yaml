@@ -1,0 +1,68 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Lint (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l plugin internal)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::unformatted files (run: gofmt -w plugin internal)"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go vet
+        run: go vet ./...
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: latest
+      - name: sdk.yaml examples match the schema
+        run: |
+          pip install --quiet check-jsonschema
+          check-jsonschema --schemafile schema/sdk.schema.json examples/*/sdk.yaml
+
+  aip:
+    name: Lint (AIP)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install buf
+        uses: bufbuild/buf-setup-action@v1
+        with:
+          version: 1.75.0
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install api-linter
+        run: go install github.com/googleapis/api-linter/v2/cmd/api-linter@v2.3.1
+      - name: api-linter (no rule disabled)
+        run: ./scripts/aip.sh
+      - name: buf lint
+        working-directory: examples/acme
+        run: buf lint
