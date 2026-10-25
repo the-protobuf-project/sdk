@@ -1,0 +1,213 @@
+name: protoc-gen-sdk
+description: >-
+  Regenerate an SDK repository (Go, TypeScript or Python) from its API with
+  protoc-gen-sdk, build and test it, and open a pull request with the result.
+author: The Protobuf Project
+branding:
+  icon: package
+  color: blue
+
+# Runs in an SDK repository that protoc-gen-sdk generated: its api/ holds
+# sdk.yaml and buf.gen.yaml, and scripts/generate.sh regenerates, builds and
+# tests it. The generated regenerate.yaml calls this action on the API's
+# release (repository_dispatch, sent by the-protobuf-project/sdk/dispatch),
+# on a schedule, and by hand.
+#
+#   - uses: actions/checkout@v5
+#   - uses: the-protobuf-project/sdk@v1
+#     with:
+#       language: go
+#       module: ${{ github.event.client_payload.module }}
+#       commit: ${{ github.event.client_payload.commit }}
+#       token: ${{ steps.minerva.outputs.token }}
+#
+# A pull request opened with the workflow's GITHUB_TOKEN does not start the
+# repository's CI. Pass a GitHub App's installation token (Minerva's)
+# (actions/create-github-app-token) as token, so CI runs on it and the bot is
+# the author.
+
+inputs:
+  language:
+    description: The SDK's language, go, typescript or python.
+    required: true
+  version:
+    description: >-
+      The protoc-gen-sdk release to generate with ("1.2.3"). Default: the
+      action's own version when it is used at a release tag, else the build
+      of the action's ref.
+    default: ""
+  gapic-version:
+    description: >-
+      The GAPIC generator's version. Default: what api/sdk.yaml sets
+      (languages.<language>.gapic.version), else protoc-gen-sdk's default.
+    default: ""
+  module:
+    description: >-
+      A buf module just released (buf.build/org/name): every pin of it in
+      api/sdk.yaml and api/buf.gen.yaml moves to commit.
+    default: ""
+  commit:
+    description: The module's released commit or label, with module.
+    default: ""
+  test:
+    description: Build and test the result (scripts/generate.sh does both); "false" only generates.
+    default: "true"
+  pull-request:
+    description: Open (or update) a pull request with the result; "false" leaves it in the working tree.
+    default: "true"
+  token:
+    description: The token the pull request is opened with.
+    default: ${{ github.token }}
+  directory:
+    description: The SDK's directory in the repository, where api/ and scripts/ are.
+    default: "."
+  branch:
+    description: The pull request's branch.
+    default: regenerate/api
+  title:
+    description: The pull request's title and commit message.
+    default: "chore: regenerate from the API"
+
+outputs:
+  pull-request-url:
+    description: The pull request's URL, when one was opened or updated.
+    value: ${{ steps.pr.outputs.pull-request-url }}
+  pull-request-operation:
+    description: created, updated, closed or none.
+    value: ${{ steps.pr.outputs.pull-request-operation }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        LANGUAGE: ${{ inputs.language }}
+        MODULE: ${{ inputs.module }}
+        COMMIT: ${{ inputs.commit }}
+      run: |
+        case "$LANGUAGE" in go|typescript|python) ;; *) echo "::error::language must be go, typescript or python, not '$LANGUAGE'"; exit 1 ;; esac
+        [ -f api/sdk.yaml ] || { echo "::error::no api/sdk.yaml: run this action in a repository protoc-gen-sdk generated"; exit 1; }
+        if [ -n "$MODULE" ]; then
+          [[ "$MODULE" =~ ^buf\.build/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::bad module '$MODULE'"; exit 1; }
+          [[ "$COMMIT" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad commit '$COMMIT'"; exit 1; }
+        fi
+
+    - uses: bufbuild/buf-action@v1
+      with:
+        setup_only: true
+
+    # Go builds protoc-gen-sdk from source when there is no release to
+    # download, and is the Go SDK's toolchain.
+    - uses: actions/setup-go@v6
+      with:
+        go-version: stable
+        cache: false
+    - if: inputs.language == 'typescript'
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: ${{ inputs.directory }}/.nvmrc
+    - if: inputs.language == 'python'
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+
+    - name: Install protoc-gen-sdk
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        ACTION_REF: ${{ github.action_ref }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        bin="$RUNNER_TEMP/protoc-gen-sdk-bin"
+        mkdir -p "$bin"
+        echo "$bin" >> "$GITHUB_PATH"
+        version="${VERSION#v}"
+        if [ -z "$version" ] && [[ "$ACTION_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          version="${ACTION_REF#v}"
+        fi
+        if [ -n "$version" ]; then
+          # The release archive, checked against the release's checksums.
+          arch="$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          archive="protoc-gen-sdk_${version}_${os}_${arch}.tar.gz"
+          dir="$RUNNER_TEMP/protoc-gen-sdk-release"
+          mkdir -p "$dir"
+          gh release download "v$version" --repo the-protobuf-project/sdk --pattern "$archive" --pattern checksums.txt --dir "$dir"
+          (cd "$dir" && grep " $archive\$" checksums.txt | sha256sum -c -)
+          tar -xzf "$dir/$archive" -C "$bin" protoc-gen-sdk
+        else
+          # A branch or commit of the action (or a local "uses: ./"): build
+          # the action's own source, at that ref.
+          go build -C "$GITHUB_ACTION_PATH" -o "$bin/protoc-gen-sdk" ./plugin/cmd/protoc-gen-sdk
+        fi
+        protoc-gen-sdk --version
+
+    - name: Install GAPIC
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        LANGUAGE: ${{ inputs.language }}
+        GAPIC_VERSION: ${{ inputs.gapic-version }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # Default: what api/sdk.yaml sets, else protoc-gen-sdk's default.
+        version="${GAPIC_VERSION:-$(protoc-gen-sdk --gapic-version "$LANGUAGE")}"
+        echo "GAPIC $LANGUAGE $version"
+        case "$LANGUAGE" in
+          go)
+            GOBIN="$RUNNER_TEMP/protoc-gen-sdk-bin" go install "github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v$version"
+            ;;
+          python)
+            pip install "gapic-generator==$version"
+            ;;
+          typescript)
+            # GAPIC TypeScript as the-protobuf-project/gapic releases it.
+            dir="$RUNNER_TEMP/gapic-ts"
+            mkdir -p "$dir"
+            gh release download "ts-v$version" --repo the-protobuf-project/gapic --pattern '*.tar.gz' --dir "$dir"
+            tar -xzf "$dir"/*.tar.gz -C "$dir"
+            plugin="$(find "$dir" -name protoc-plugin.js -path '*typescript/src*' | head -1)"
+            (cd "$(dirname "$plugin")/../../.." && npm install --omit=dev --no-audit --no-fund && npm install --no-save nunjucks)
+            printf '#!/bin/sh\nexec node "%s" "$@"\n' "$plugin" > "$RUNNER_TEMP/protoc-gen-sdk-bin/protoc-gen-typescript_gapic"
+            chmod +x "$RUNNER_TEMP/protoc-gen-sdk-bin/protoc-gen-typescript_gapic"
+            ;;
+        esac
+
+    - name: Move the released module's pin
+      if: inputs.module != ''
+      shell: bash
+      working-directory: ${{ inputs.directory }}/api
+      env:
+        MODULE: ${{ inputs.module }}
+        COMMIT: ${{ inputs.commit }}
+      run: |
+        # Every pin of the module, in sdk.yaml (input and references) and
+        # buf.gen.yaml, moves to the released commit.
+        sed -i -E "s#(${MODULE//./\\.})(:[A-Za-z0-9._-]+)?#\1:${COMMIT}#g" sdk.yaml buf.gen.yaml
+
+    - name: Generate${{ inputs.test == 'true' && ', build and test' || '' }}
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        SDK_SKIP_TESTS: ${{ inputs.test != 'true' && '1' || '' }}
+      run: bash scripts/generate.sh
+
+    - id: pr
+      if: inputs.pull-request == 'true'
+      uses: peter-evans/create-pull-request@v7
+      with:
+        token: ${{ inputs.token }}
+        path: .
+        add-paths: ${{ inputs.directory == '.' && '' || format('{0}/**', inputs.directory) }}
+        branch: ${{ inputs.branch }}
+        commit-message: ${{ inputs.title }}
+        title: ${{ inputs.title }}
+        body: |
+          Regenerated by protoc-gen-sdk from the API pinned in `api/`
+          (trigger: `${{ github.event_name }}`${{ inputs.module != '' && format(', {0} at {1}', inputs.module, inputs.commit) || '' }}).
+
+          CI builds and tests it, and runs the examples against the sandbox
+          server. Review the diff, add a CHANGELOG.md section, merge, and
+          tag the release.

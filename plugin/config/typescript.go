@@ -15,7 +15,7 @@ const (
 	// DefaultTSGAPICVersion is the gapic-generator-typescript release the
 	// generated repository's regenerate workflow installs (the
 	// the-protobuf-project/gapic ts-v<version> release).
-	DefaultTSGAPICVersion = "5.7.0"
+	DefaultTSGAPICVersion = "5.3.0"
 )
 
 func (t *TypeScript) defaults(c *SDK) {

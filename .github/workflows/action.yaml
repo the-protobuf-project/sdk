@@ -1,0 +1,89 @@
+name: Action
+
+# Tests the GitHub Actions in this repository as an SDK repository uses
+# them. For each language it generates an SDK of a published API (freebusy's,
+# from testdata/action/sdk.yaml), then runs the protoc-gen-sdk action on it
+# from this commit (uses: ./), which builds protoc-gen-sdk from this
+# checkout, installs GAPIC, regenerates, builds and tests. No pull request:
+# a test opens none. The dispatch action is checked by a dry run.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    name: Regenerate (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [go, typescript, python]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      - name: Generate the SDK repository once, as its owner would
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          go build -o "$RUNNER_TEMP/protoc-gen-sdk" ./plugin/cmd/protoc-gen-sdk
+          cd testdata/action
+          # The reference images sdk.yaml names.
+          awk '/^    - module:/ { m = $3 } /^      image:/ { print m, $2 }' sdk.yaml | while read -r module image; do
+            buf build "$module" -o "$image"
+          done
+          input="$(awk '/^  input:/ { print $2 }' sdk.yaml)"
+          cat > "$RUNNER_TEMP/buf.gen.yaml" <<YAML
+          version: v2
+          inputs:
+            - module: $input
+          plugins:
+            - local: $RUNNER_TEMP/protoc-gen-sdk
+              out: $GITHUB_WORKSPACE/out/sdk
+              strategy: all
+              opt: [lang=$LANGUAGE, config=sdk.yaml, gapic=off]
+          YAML
+          buf generate --template "$RUNNER_TEMP/buf.gen.yaml"
+          test -f "$GITHUB_WORKSPACE/out/sdk/scripts/generate.sh"
+      - name: The protoc-gen-sdk action, from this commit
+        uses: ./
+        with:
+          language: ${{ matrix.language }}
+          directory: out/sdk
+          pull-request: "false"
+      - name: Something was generated
+        run: git -C out/sdk status --short 2>/dev/null | head -20 || ls out/sdk
+
+  dispatch:
+    name: Dispatch (input checks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # A bad module is refused before anything is sent.
+      - id: bad
+        uses: ./dispatch
+        continue-on-error: true
+        with:
+          repositories: the-protobuf-project/sdk
+          module: not-a-module
+          commit: main
+          token: ${{ github.token }}
+      - name: The bad module was refused
+        env:
+          OUTCOME: ${{ steps.bad.outcome }}
+        run: test "$OUTCOME" = failure

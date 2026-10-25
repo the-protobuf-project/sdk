@@ -440,7 +440,27 @@ func Load(path string) (*SDK, error) {
 		return nil, fmt.Errorf("sdk: %s: %w", path, err)
 	}
 	c.Dir = filepath.Dir(path)
+	// Files sdk.yaml names resolve against its directory, known only here.
+	if sb := c.Publish.Sandbox; sb != nil {
+		if _, err := os.Stat(filepath.Join(c.Dir, sb.Compose)); err != nil {
+			return nil, fmt.Errorf("sdk: %s: publish.sandbox.compose: %w", path, err)
+		}
+	}
 	return c, nil
+}
+
+// GAPICVersion is the GAPIC generator version lang ("go", "typescript",
+// "python") generates with: sdk.yaml's, else the default.
+func (c *SDK) GAPICVersion(lang string) (string, error) {
+	switch {
+	case lang == "go" && c.Languages.Go != nil:
+		return c.Languages.Go.GAPIC.Version, nil
+	case lang == "typescript" && c.Languages.TypeScript != nil:
+		return c.Languages.TypeScript.GAPIC.Version, nil
+	case lang == "python" && c.Languages.Python != nil:
+		return c.Languages.Python.GAPIC.Version, nil
+	}
+	return "", fmt.Errorf("sdk: languages.%s is not configured", lang)
 }
 
 // Parse decodes and validates sdk.yaml's bytes. Unknown keys are errors, so
@@ -548,12 +568,8 @@ func (c *SDK) validate() error {
 	default:
 		add("client.auth.type: %q is not one of none, bearer, api_key", c.Client.Auth.Type)
 	}
-	if sb := c.Publish.Sandbox; sb != nil {
-		if sb.Compose == "" {
-			add("publish.sandbox.compose: required")
-		} else if _, err := os.Stat(filepath.Join(c.Dir, sb.Compose)); err != nil {
-			add("publish.sandbox.compose: %v", err)
-		}
+	if sb := c.Publish.Sandbox; sb != nil && sb.Compose == "" {
+		add("publish.sandbox.compose: required")
 	}
 	seenProto, seenName := map[string]bool{}, map[string]bool{}
 	for i, s := range c.Services {

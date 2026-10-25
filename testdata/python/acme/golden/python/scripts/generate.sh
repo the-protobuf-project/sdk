@@ -11,6 +11,8 @@ rm -rf ../src/acme/_gapic
 buf generate
 cd ..
 pip install -e '.[dev]'
+# SDK_SKIP_TESTS=1 stops after generating (the GitHub Action's test: false).
+if [ -n "${SDK_SKIP_TESTS:-}" ]; then exit 0; fi
 pytest
 ruff check .
 mypy

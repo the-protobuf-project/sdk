@@ -59,7 +59,7 @@ fallback_version = "0.0.0"
 packages = ["src/{{.Module}}"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "examples", "docs", "README.md", "CHANGELOG.md", "LICENSE"{{if .Notice}}, "NOTICE"{{end}}]
+include = ["src", "tests",{{if .HasExamples}} "examples",{{end}} "docs", "README.md", "CHANGELOG.md", "LICENSE"{{if .Notice}}, "NOTICE"{{end}}]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -78,7 +78,7 @@ ignore = ["E501"]
 [tool.mypy]
 python_version = "{{.PythonVersion}}"
 strict = true
-files = ["src/{{.Module}}", "tests", "examples"]
+files = ["src/{{.Module}}", "tests"{{if .HasExamples}}, "examples"{{end}}]
 exclude = ["src/{{.Module}}/_gapic/"]
 
 # GAPIC's output is kept as GAPIC writes it: typed, but not to --strict.

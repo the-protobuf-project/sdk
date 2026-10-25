@@ -10,6 +10,8 @@ cd "$(dirname "$0")/../api"
 buf generate
 cd ..
 npm install --no-audit --no-fund
+# SDK_SKIP_TESTS=1 stops after generating (the GitHub Action's test: false).
+if [ -n "${SDK_SKIP_TESTS:-}" ]; then exit 0; fi
 npm run typecheck
 npm run lint
 npm test

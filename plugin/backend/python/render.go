@@ -387,9 +387,12 @@ type repoView struct {
 	Input                           string
 	References                      []refView
 	CustomDir                       string
-	Examples                        []*svcView
-	ResourceMap                     string
-	Homepage, Organization          string
+	// HasExamples is whether the repository has examples/: generated ones
+	// or custom files'.
+	HasExamples            bool
+	Examples               []*svcView
+	ResourceMap            string
+	Homepage, Organization string
 	// ReadmeTypes are the types the README's snippets use.
 	ReadmeTypes []string
 	// The workflows' parts shared by every language (package pipeline).
@@ -472,6 +475,12 @@ func (g *gen) repo() ([]genFile, error) {
 	if g.pyCfg.ExamplesEnabled() {
 		rv.Examples = v.Visible
 	}
+	rv.HasExamples = len(rv.Examples) > 0
+	if c := g.pyCfg.CustomFiles; c != "" {
+		if _, err := os.Stat(filepath.Join(g.cfg.Dir, c, "examples")); err == nil {
+			rv.HasExamples = true
+		}
+	}
 	rv.ResourceMap = g.resourceDiagram()
 	var snippets []string
 	for _, m := range []*methodView{v.Sample, v.SampleList} {
@@ -486,6 +495,7 @@ func (g *gen) repo() ([]genFile, error) {
           python-version: "`+g.pyCfg.PythonVersion+`"
       - run: pip install -e .
 `, `for f in examples/*.py; do
+  [ -f "$f" ] || continue
   echo "== $f"
   python "$f"
 done`)
@@ -498,6 +508,7 @@ done`)
 	if err != nil {
 		return nil, err
 	}
+	extra[pipeline.RegeneratePath] = pipeline.Regenerate("python", g.in.Version, rv.Event, rv.Schedule)
 	for _, p := range pipeline.Paths(extra) {
 		out = append(out, genFile{path: p, content: extra[p]})
 	}
@@ -508,7 +519,6 @@ done`)
 		{"repo/gitignore.tmpl", ".gitignore"},
 		{"ci/ci.yaml.tmpl", ".github/workflows/ci.yaml"},
 		{"ci/release.yaml.tmpl", ".github/workflows/release.yaml"},
-		{"ci/regenerate.yaml.tmpl", ".github/workflows/regenerate.yaml"},
 		{"ci/dependabot.yaml.tmpl", ".github/dependabot.yaml"},
 		{"ci/buf.gen.yaml.tmpl", "api/buf.gen.yaml"},
 		{"ci/generate.sh.tmpl", "scripts/generate.sh"},

@@ -508,7 +508,7 @@
                 },
                 "version": {
                   "type": "string",
-                  "default": "5.7.0",
+                  "default": "5.3.0",
                   "description": "Release (the-protobuf-project/gapic ts-v<version>) the regenerate workflow installs."
                 },
                 "service_config": {

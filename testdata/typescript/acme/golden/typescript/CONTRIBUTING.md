@@ -25,7 +25,7 @@ npm run build       # dist/: ESM, CommonJS, browser bundle, .d.ts
 ```sh
 brew install bufbuild/buf/buf the-protobuf-project/tap/protoc-gen-typescript-gapic
 go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@latest
-./scripts/generate.sh
+bash scripts/generate.sh
 ```
 
 `scripts/generate.sh` builds the reference images, runs `buf generate` in

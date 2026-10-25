@@ -3,7 +3,8 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      # A version, not the moving major tag (v1) this workflow sets.
+      - 'v*.*.*'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -49,3 +50,14 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/checksums.txt
+      # The GitHub Actions in this repository are used as
+      # the-protobuf-project/sdk@v1: move the major version's tag to this
+      # release (not for a pre-release).
+      - name: Move the major version tag
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          major="${TAG%%.*}"
+          git tag -f "$major" HEAD
+          git push -f origin "refs/tags/$major"

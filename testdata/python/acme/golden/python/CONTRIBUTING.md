@@ -24,7 +24,7 @@ pytest && ruff check . && mypy
 ```sh
 pip install gapic-generator==1.43.1          # protoc-gen-python_gapic
 go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@vtest
-./scripts/generate.sh
+bash scripts/generate.sh
 ```
 
 `scripts/generate.sh` runs `buf generate` in `api/`, then installs the

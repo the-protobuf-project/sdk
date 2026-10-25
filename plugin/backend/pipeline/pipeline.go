@@ -18,6 +18,7 @@ package pipeline
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -277,3 +278,69 @@ func Paths(files map[string][]byte) []string {
 	sort.Strings(out)
 	return out
 }
+
+// RegeneratePath is the regenerate workflow's path in a repository.
+const RegeneratePath = ".github/workflows/regenerate.yaml"
+
+// Regenerate is the workflow that regenerates the repository with the
+// protoc-gen-sdk GitHub Action and opens a pull request: on the API's
+// release (repository_dispatch of type event, which
+// the-protobuf-project/sdk/dispatch sends), on schedule, and by hand.
+// version is the protoc-gen-sdk that generated the repository; a release
+// pins the action to it, a development build to main.
+func Regenerate(language, version, event, schedule string) []byte {
+	ref := "main"
+	if semver.MatchString(version) {
+		ref = "v" + strings.TrimPrefix(version, "v")
+	}
+	return []byte(`name: Regenerate
+
+# Regenerates the repository from the API with the protoc-gen-sdk GitHub
+# Action, builds and tests it, and opens a pull request with the result. On
+# the API's release (repository_dispatch, type ` + event + `, with
+# client_payload {"module": "buf.build/org/name", "commit": "<commit or
+# label>"} moving that module's pins), weekly (a new protoc-gen-sdk or
+# GAPIC), and by hand.
+#
+# The pull request is opened by Minerva, the GitHub App whose ID is the
+# repository variable MINERVA_APP_ID and whose private key is the secret
+# MINERVA_PRIVATE_KEY, so CI runs on it; without them it is opened with
+# GITHUB_TOKEN, and CI has to be started by hand.
+
+on:
+  repository_dispatch:
+    types: [` + event + `]
+  schedule:
+    - cron: '` + schedule + `'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  regenerate:
+    name: Regenerate
+    runs-on: ubuntu-latest
+    steps:
+      - id: minerva
+        if: vars.MINERVA_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.MINERVA_APP_ID }}
+          private-key: ${{ secrets.MINERVA_PRIVATE_KEY }}
+      - uses: actions/checkout@v5
+      - uses: the-protobuf-project/sdk@` + ref + `
+        with:
+          language: ` + language + `
+          module: ${{ github.event.client_payload.module }}
+          commit: ${{ github.event.client_payload.commit }}
+          token: ${{ steps.minerva.outputs.token || github.token }}
+`)
+}
+
+var semver = regexp.MustCompile(`^v?\d+\.\d+\.\d+$`)

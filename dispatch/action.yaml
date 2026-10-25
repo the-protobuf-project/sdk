@@ -1,0 +1,72 @@
+name: protoc-gen-sdk dispatch
+description: >-
+  Tell SDK repositories that the API was released, so each regenerates
+  itself with protoc-gen-sdk and opens a pull request.
+author: The Protobuf Project
+branding:
+  icon: send
+  color: blue
+
+# Runs in the API's repository, after its buf module is pushed:
+#
+#   - uses: the-protobuf-project/sdk/dispatch@v1
+#     with:
+#       module: buf.build/acme/shop
+#       commit: ${{ steps.push.outputs.commit }}
+#       repositories: acme/shop-go acme/shop-node acme/shop-python
+#       token: ${{ steps.minerva.outputs.token }}
+#
+# Each repository gets a repository_dispatch of type event, whose payload
+# names the module and commit; its regenerate workflow moves its pins to
+# that commit. The token needs contents: write on every repository: a
+# GitHub App installed on them (actions/create-github-app-token, with
+# owner and repositories set) is the usual one.
+
+inputs:
+  repositories:
+    description: The SDK repositories, owner/name, separated by spaces or new lines.
+    required: true
+  module:
+    description: The released buf module, buf.build/org/name.
+    required: true
+  commit:
+    description: The module's released commit or label.
+    required: true
+  token:
+    description: A token that may send repository_dispatch to every repository.
+    required: true
+  event:
+    description: The repository_dispatch type the repositories' regenerate workflows listen for.
+    default: api-release
+
+runs:
+  using: composite
+  steps:
+    - name: Dispatch
+      shell: bash
+      env:
+        REPOSITORIES: ${{ inputs.repositories }}
+        MODULE: ${{ inputs.module }}
+        COMMIT: ${{ inputs.commit }}
+        EVENT: ${{ inputs.event }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        [[ "$MODULE" =~ ^buf\.build/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::bad module '$MODULE'"; exit 1; }
+        [[ "$COMMIT" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad commit '$COMMIT'"; exit 1; }
+        failed=0
+        for repo in $REPOSITORIES; do
+          if ! [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error::bad repository '$repo'"
+            failed=1
+            continue
+          fi
+          if gh api "repos/$repo/dispatches" -f event_type="$EVENT" \
+              -f "client_payload[module]=$MODULE" -f "client_payload[commit]=$COMMIT" >/dev/null; then
+            echo "$repo: $EVENT ($MODULE:$COMMIT)"
+            echo "- \`$repo\`: $EVENT for $MODULE:$COMMIT" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::$repo: dispatch failed"
+            failed=1
+          fi
+        done
+        exit "$failed"

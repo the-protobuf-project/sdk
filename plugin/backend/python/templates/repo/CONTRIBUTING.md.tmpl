@@ -28,7 +28,7 @@ pytest && ruff check . && mypy
 ```sh
 pip install gapic-generator=={{.GAPICVersion}}          # protoc-gen-python_gapic
 go install {{.Plugin}}
-./scripts/generate.sh
+bash scripts/generate.sh
 ```
 
 `scripts/generate.sh` runs `buf generate` in `api/`, then installs the

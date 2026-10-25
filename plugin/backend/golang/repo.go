@@ -188,6 +188,7 @@ func (g *gen) repo() ([]genFile, error) {
           go-version-file: go.mod
           cache: true
 `, `for d in examples/*/; do
+  [ -d "$d" ] || continue
   echo "== $d"
   go run "./$d"
 done`)
@@ -200,6 +201,7 @@ done`)
 	if err != nil {
 		return nil, err
 	}
+	extra[pipeline.RegeneratePath] = pipeline.Regenerate("go", g.in.Version, rv.Event, rv.Schedule)
 	for _, p := range pipeline.Paths(extra) {
 		out = append(out, genFile{path: p, content: extra[p]})
 	}
@@ -209,7 +211,6 @@ done`)
 		{"repo/gitignore.tmpl", ".gitignore"},
 		{"ci/ci.yaml.tmpl", ".github/workflows/ci.yaml"},
 		{"ci/release.yaml.tmpl", ".github/workflows/release.yaml"},
-		{"ci/regenerate.yaml.tmpl", ".github/workflows/regenerate.yaml"},
 		{"ci/dependabot.yaml.tmpl", ".github/dependabot.yaml"},
 		{"repo/golangci.yaml.tmpl", ".golangci.yaml"},
 		{"ci/buf.gen.yaml.tmpl", "api/buf.gen.yaml"},

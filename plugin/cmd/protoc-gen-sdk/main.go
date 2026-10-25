@@ -23,6 +23,7 @@ import (
 	"github.com/the-protobuf-project/sdk/plugin/backend/golang"
 	"github.com/the-protobuf-project/sdk/plugin/backend/python"
 	"github.com/the-protobuf-project/sdk/plugin/backend/typescript"
+	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/generator"
 	"github.com/the-protobuf-project/sdk/plugin/version"
 )
@@ -31,6 +32,25 @@ func main() {
 	v := version.Resolve()
 	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
 		fmt.Printf("protoc-gen-sdk %s\n", v)
+		return
+	}
+	// --gapic-version <language> [sdk.yaml]: the GAPIC version that
+	// language generates with (the GitHub Action installs it). The config
+	// defaults to api/sdk.yaml, where generated repositories keep it.
+	if len(os.Args) >= 3 && len(os.Args) <= 4 && os.Args[1] == "--gapic-version" {
+		path := "api/sdk.yaml"
+		if len(os.Args) == 4 {
+			path = os.Args[3]
+		}
+		c, err := config.Load(path)
+		if err != nil {
+			fail(err)
+		}
+		gv, err := c.GAPICVersion(os.Args[2])
+		if err != nil {
+			fail(err)
+		}
+		fmt.Println(gv)
 		return
 	}
 	generator.Register(golang.Backend{})
