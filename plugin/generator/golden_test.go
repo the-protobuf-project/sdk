@@ -126,9 +126,11 @@ func TestDeterminism(t *testing.T) {
 }
 
 // TestNoAliases holds the generated Go to the owner's rule: no import is
-// renamed and no type is an alias. protoc-gen-go spells every import with
-// its package's own name (protoreflect "…/protoreflect"); that is not a
-// rename, so only a name differing from the path's package name fails.
+// renamed. protoc-gen-go spells every import with its package's own name
+// (protoreflect "…/protoreflect"); that is not a rename, so only a name
+// differing from the path's package name fails. Type aliases are allowed,
+// and only where the root package re-declares the service package's names
+// (aliases.go), each an alias of the same name there.
 func TestNoAliases(t *testing.T) {
 	for _, dir := range cases(t) {
 		for _, f := range generate(t, dir, "go", "gapic=off") {
@@ -147,8 +149,20 @@ func TestNoAliases(t *testing.T) {
 				}
 			}
 			ast.Inspect(af, func(n ast.Node) bool {
-				if ts, ok := n.(*ast.TypeSpec); ok && ts.Assign.IsValid() {
-					t.Errorf("%s declares type alias %s", f.Path, ts.Name.Name)
+				ts, ok := n.(*ast.TypeSpec)
+				if !ok || !ts.Assign.IsValid() {
+					return true
+				}
+				target := ts.Type
+				if ix, ok := target.(*ast.IndexExpr); ok {
+					target = ix.X
+				}
+				if ix, ok := target.(*ast.IndexListExpr); ok {
+					target = ix.X
+				}
+				sel, ok := target.(*ast.SelectorExpr)
+				if f.Path != "aliases.go" || !ok || sel.Sel.Name != ts.Name.Name {
+					t.Errorf("%s declares type alias %s outside the root's aliases of package service", f.Path, ts.Name.Name)
 				}
 				return true
 			})

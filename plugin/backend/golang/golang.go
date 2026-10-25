@@ -6,8 +6,11 @@
 //
 // The repository's layout:
 //
-//	<module root>          package <name>: Client, one facade type per
-//	                       service (ShelfService and the rest), Error and its
+//	<module root>          package <name>: the package docs (doc.go) and
+//	                       every exported name of service/ as an alias
+//	                       (aliases.go), so users import only the root
+//	service/               Client, one facade type per service in a file of
+//	                       its own (ShelfService and the rest), Error and its
 //	                       sentinels, AutoPager
 //	pb/<pkg>pb/            the API's messages and enums per proto package
 //	                       (protoc-gen-go output) and the name helpers of its
@@ -20,8 +23,8 @@
 //	api/ (what the repository regenerates itself from)
 //
 // The facade calls the GAPIC clients; the GAPIC clients call the stubs; the
-// stubs carry the pb packages' messages. No type is an alias and no
-// import is renamed.
+// stubs carry the pb packages' messages. No import is renamed; the root's
+// aliases are type, constant and variable aliases.
 package golang
 
 import (

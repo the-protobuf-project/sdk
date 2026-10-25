@@ -1,13 +1,23 @@
 version: 2
+# Daily, so a fixed vulnerability in a dependency arrives within a day.
+# Updates come grouped; CI's checks gate them, dependabot-auto-merge.yaml
+# merges them once they pass, and the release workflow then releases the
+# next patch version when the package's dependencies changed.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     groups:
+      dependencies:
+        dependency-type: production
+        update-types: [minor, patch]
       dev:
         dependency-type: development
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

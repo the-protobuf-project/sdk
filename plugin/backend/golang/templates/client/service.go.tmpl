@@ -1,5 +1,5 @@
 {{banner}}
-package {{.Pkg}}
+package service
 {{imp "context" (printf "%s/option" .Module) (printf "%s/internal/request" .Module) .S.GAPIC.ImportPath}}
 {{- template "node" .S}}
 {{- define "node"}}{{$s := .}}

@@ -1,32 +1,98 @@
 name: Release
 
-# On a version tag: test and build, publish the package to npm with
-# provenance through trusted publishing (OIDC; configure the package's
-# trusted publisher on npmjs.com as this repository's release.yaml, no
-# token), and create the GitHub release with the tag's CHANGELOG.md section
-# as notes, the package tarball, an SPDX SBOM, and SLSA build provenance and
-# SBOM attestations (Sigstore) of the tarball.
+# On a version tag, or after a Dependabot update of the dependencies merged
+# and green on main (released as the next patch version): test and build,
+# publish the package to npm with provenance through trusted publishing
+# (OIDC; configure the package's trusted publisher on npmjs.com as this
+# repository's release.yaml, no token), and create the GitHub release with
+# the release notes -- the tag's CHANGELOG.md section, or the updates'
+# commits -- the package tarball, an SPDX SBOM, and SLSA build provenance
+# and SBOM attestations (Sigstore) of the tarball. The package's version is
+# the tag's.
 
 on:
   push:
     tags: ['v*']
+  # A Dependabot update of the dependencies, merged and green on main, is
+  # released as the next patch version (the version job decides).
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write      # npm trusted publishing and provenance; Sigstore
-  attestations: write
+  contents: read
 
 jobs:
-  release:
-    name: Release
+  version:
+    name: Version
     runs-on: ubuntu-latest
-    environment: npm
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_commit.author.name == 'dependabot[bot]')
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      auto: ${{ steps.version.outputs.auto }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - id: version
+        name: Decide the version
+        env:
+          MANIFESTS: package.json package-lock.json
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "auto=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
+          if [ -z "$last" ]; then
+            echo "No release yet: the first one is tagged by hand."
+            exit 0
+          fi
+          # shellcheck disable=SC2086
+          if git diff --quiet "$last" HEAD -- $MANIFESTS; then
+            echo "No dependency changed since $last: nothing to release."
+            exit 0
+          fi
+          base="${last#v}"
+          base="${base%%-*}"
+          IFS=. read -r major minor patch <<< "$base"
+          next="v$major.$minor.$((patch + 1))"
+          git tag "$next" HEAD
+          git push origin "$next"
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+          echo "auto=true" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Release
+    needs: version
+    if: needs.version.outputs.tag != ''
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      id-token: write      # npm trusted publishing and provenance; Sigstore
+      attestations: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      AUTO: ${{ needs.version.outputs.auto }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -35,21 +101,24 @@ jobs:
       - name: Update npm (trusted publishing needs npm 11.5 or later)
         run: npm install -g npm@latest
       - run: npm ci
-      - name: Version matches the tag
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          actual="$(node -p 'require("./package.json").version')"
-          if [ "$version" != "$actual" ]; then
-            echo "::error::tag $GITHUB_REF_NAME but package.json has $actual"
-            exit 1
-          fi
+      - name: Version from the tag
+        run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
       - name: Test
         run: npm run typecheck && npm run lint && npm test
       - name: Build and pack
         run: npm run build && npm pack
-      - name: Release notes from CHANGELOG.md
+      - name: Release notes
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          if [ "$AUTO" = true ]; then
+            prev="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null || true)"
+            {
+              echo "Dependency updates, released automatically:"
+              echo
+              git log --format='- %s' "${prev:+$prev..}$TAG"
+            } > notes.md
+            exit 0
+          fi
+          version="${TAG#v}"
           awk -v v="$version" '
             /^## / { if (found) exit; if (index($0, "[" v "]")) { found = 1; next } }
             found { print }
@@ -77,13 +146,13 @@ jobs:
       - name: Publish to npm (trusted publishing, with provenance)
         run: |
           tag=latest
-          case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
+          case "$TAG" in *-*) tag=next ;; esac
           npm publish --provenance --access public --tag "$tag" ./*.tgz
       - name: GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           prerelease=""
-          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $prerelease \
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md $prerelease \
             ./*.tgz sbom.spdx.json

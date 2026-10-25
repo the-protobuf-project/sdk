@@ -1,28 +1,10 @@
 {{banner}}
 {{- $pkg := .Pkg}}
-// Package {{.Pkg}} is the Go SDK for {{.Title}}{{with .Description}}: {{.}}{{else}}.{{end}}
-//
-// One Client serves every service of the API, each a field:
-//
-//	client, err := {{.Pkg}}.NewClient(ctx)
-//	if err != nil {
-//		return err
-//	}
-//	defer client.Close()
-//
-//	for item, err := range client.{{.ExampleListDoc}}.All() {
-//		if err != nil {
-//			return err
-//		}
-//		fmt.Println(item)
-//	}
-//
-// Requests, responses and enums are the API's protobuf messages, in the
-// pb/<package>pb packages; methods take the request message as their params
-// and return the response message. Errors are *Error, matched with
-// errors.Is against the Err sentinels. The option package configures the
-// client, one service (option.WithService), or one call.
-package {{.Pkg}}
+// Package service is the implementation of package {{.Pkg}}: the Client,
+// one type per service of the API, errors and paging. Use it through
+// package {{.Pkg}}, which declares every exported name here as an alias:
+// {{.Pkg}}.Client is service.Client, {{.Pkg}}.NewClient is service.NewClient.
+package service
 {{imp "context" "errors" "fmt" "google.golang.org/grpc" (printf "%s/option" .Module) (printf "%s/internal/request" .Module)}}
 {{- range .Roots}}{{imp .GAPIC.ImportPath}}{{end}}
 // Client is {{.Title}} over gRPC, one field per service. It is safe for

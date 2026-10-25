@@ -216,7 +216,7 @@ func (g *gen) buildView() (*sdkView, error) {
 		s := &svcView{Node: n, Field: n.Name, Type: n.TypeName, Key: n.Key, Doc: n.Doc, Parent: parent}
 		if root == nil {
 			root = s
-			s.File = n.Key + "_service.go"
+			s.File = "service/" + n.Key + ".go"
 			s.DocFile = "docs/" + n.Key + ".md"
 		}
 		s.Root = root
@@ -539,10 +539,12 @@ func (g *gen) facade() ([]genFile, error) {
 		return nil, err
 	}
 	type job struct{ tmpl, path, importPath string }
+	impl := g.module + "/service"
 	jobs := []job{
-		{"client/client.go.tmpl", "client.go", g.module},
-		{"client/errors.go.tmpl", "errors.go", g.module},
-		{"client/pagination.go.tmpl", "pagination.go", g.module},
+		{"client/doc.go.tmpl", "doc.go", g.module},
+		{"client/client.go.tmpl", "service/client.go", impl},
+		{"client/errors.go.tmpl", "service/errors.go", impl},
+		{"client/pagination.go.tmpl", "service/pagination.go", impl},
 		{"transport/option.go.tmpl", "option/option.go", g.module + "/option"},
 		{"transport/request.go.tmpl", "internal/request/request.go", g.module + "/internal/request"},
 		{"client/client_test.go.tmpl", "client_test.go", g.module + "_test"},
@@ -556,7 +558,7 @@ func (g *gen) facade() ([]genFile, error) {
 		out = append(out, genFile{path: j.path, content: src})
 	}
 	for _, s := range v.Roots {
-		src, err := g.renderGo("client/service.go.tmpl", g.module, struct {
+		src, err := g.renderGo("client/service.go.tmpl", impl, struct {
 			*sdkView
 			S *svcView
 		}{v, s})
@@ -565,12 +567,16 @@ func (g *gen) facade() ([]genFile, error) {
 		}
 		out = append(out, genFile{path: s.File, content: src})
 	}
-	src, err := g.renderGo("transport/transport.go.tmpl", g.module, v)
+	src, err := g.renderGo("transport/transport.go.tmpl", impl, v)
 	if err != nil {
 		return nil, err
 	}
-	out = append(out, genFile{path: "transport.go", content: src})
-	return out, nil
+	out = append(out, genFile{path: "service/transport.go", content: src})
+	aliases, err := g.aliases(out, impl)
+	if err != nil {
+		return nil, err
+	}
+	return append(out, aliases), nil
 }
 
 func (g *gen) testCases(v *sdkView) {
