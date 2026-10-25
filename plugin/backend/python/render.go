@@ -436,6 +436,9 @@ func (g *gen) repo() ([]genFile, error) {
 		rv.ReadmeTitle = g.cfg.Title + " Python SDK"
 	}
 	for _, r := range g.cfg.Docs.Recipes {
+		if !r.For("python") {
+			continue
+		}
 		rv.Recipes = append(rv.Recipes, recipe{Title: r.Title, Body: strings.TrimSpace(r.Body)})
 	}
 	for _, r := range g.cfg.Source.References {

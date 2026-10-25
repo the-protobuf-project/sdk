@@ -106,11 +106,11 @@ const client = new Acme({ endpoint: 'https://api.example.com' }); // the REST ga
 
 | Option | Environment | Default | |
 |---|---|---|---|
-| `endpoint` | `ACME_ENDPOINT` | `shop.acme.example:443` | `host:port`, or a URL (`https://…`, `http://…`) |
+| `endpoint` | `ACME_ENDPOINT` | `shop.acme.example:443` | `host:port`, or a URL (`https://host`, `http://host:8080`) |
 | `restEndpoint` | `ACME_REST_ENDPOINT` | `endpoint` | the REST gateway, when it is elsewhere |
 | `insecure` | `ACME_INSECURE` | `false` | plaintext gRPC / `http://` |
 | `apiKey` | `ACME_API_KEY` | | sent as `x-api-key` on every call |
-| `transport` | | `'auto'` | `'grpc'`, `'rest'` or `'auto'` (see [Transports](#transports)) |
+| `transport` | `ACME_TRANSPORT` | `'auto'` | `'grpc'`, `'rest'` or `'auto'` (see [Transports](#transports)) |
 | `timeout` | | GAPIC's (60 s) | per attempt, in milliseconds |
 | `maxRetries` | | `2` | retries of `UNAVAILABLE` |
 | `headers` | | `x-sdk: acme-go` | sent with every call (gRPC metadata or HTTP headers) |
@@ -154,7 +154,7 @@ the SDK sends (`content-type`, `x-goog-api-client`, `x-api-key`, `x-sdk`, and an
 | `client.shelves.books` | `ShelfBookService` |  |
 | `client.stock` | `StockService` | Inventory counts stock. |
 
-Methods follow the API's standard methods (AIP-131…135, 164): `create`,
+Methods follow the API's standard methods (AIP-131 to 135, and 164): `create`,
 `get`, `list`, `update`, `delete`, `undelete`, and custom methods by their
 verb. Each takes the request message and per-call options. Every method is documented in [docs/](docs/).
 
@@ -223,7 +223,7 @@ The API's error reasons are constants (`ErrorReasons`) with type guards:
 import { AcmeError, ErrorReasons, isBookLent } from '@acme/shop';
 
 try {
-  // …
+  await client.shelves.create({ shelf: {} });
 } catch (err) {
   if (isBookLent(err)) {
     // The book is lent out.

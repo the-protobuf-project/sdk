@@ -46,8 +46,8 @@ export interface ClientOptions extends ServiceOptions {
   /** The API key, sent as x-api-key. Default $ACME_API_KEY. */
   apiKey?: string | null;
   /**
-   * 'grpc' or 'rest'; default 'auto': gRPC in Node.js, REST everywhere else
-   * (browsers, web workers, edge runtimes).
+   * 'grpc' or 'rest'; default $ACME_TRANSPORT, else 'auto': gRPC in
+   * Node.js, REST everywhere else (browsers, web workers, edge runtimes).
    */
   transport?: Transport | 'auto';
   /** Plaintext: no TLS (a local server). Default $ACME_INSECURE. */
@@ -56,7 +56,7 @@ export interface ClientOptions extends ServiceOptions {
   caCert?: string | Uint8Array;
   /** The fetch the REST transport uses; default globalThis.fetch. */
   fetch?: typeof fetch;
-  /** gRPC channel options ("grpc.keepalive_time_ms": 10000 …). */
+  /** gRPC channel options such as "grpc.keepalive_time_ms": 10000. */
   grpcOptions?: Record<string, string | number>;
   /** Options per service, by service key. */
   services?: {
@@ -151,7 +151,7 @@ export function resolve(client: ClientOptions, key: string, overrides: readonly 
   const restEndpoint = pick('restEndpoint') ?? env('ACME_REST_ENDPOINT');
   const rest = restEndpoint ? parseEndpoint(restEndpoint, !insecure) : grpc;
   let transport: Transport;
-  switch (client.transport ?? 'auto') {
+  switch (client.transport ?? env('ACME_TRANSPORT') ?? 'auto') {
     case 'grpc':
       transport = 'grpc';
       break;

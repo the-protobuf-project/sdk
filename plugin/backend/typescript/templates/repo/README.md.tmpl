@@ -98,13 +98,13 @@ const client = new {{.Client}}({ endpoint: 'https://api.example.com' }); // the 
 
 | Option | Environment | Default | |
 |---|---|---|---|
-| `endpoint` | `{{.EnvPrefix}}_ENDPOINT` | `{{.Endpoint}}` | `host:port`, or a URL (`https://…`, `http://…`) |
+| `endpoint` | `{{.EnvPrefix}}_ENDPOINT` | `{{.Endpoint}}` | `host:port`, or a URL (`https://host`, `http://host:8080`) |
 | `restEndpoint` | `{{.EnvPrefix}}_REST_ENDPOINT` | `endpoint` | the REST gateway, when it is elsewhere |
 | `insecure` | `{{.EnvPrefix}}_INSECURE` | `{{not .TLS}}` | plaintext gRPC / `http://` |
 {{- if .AuthOption}}
 | `{{.AuthOption}}` | `{{.AuthEnv}}` | | sent as `{{.AuthHeader}}` on every call |
 {{- end}}
-| `transport` | | `'auto'` | `'grpc'`, `'rest'` or `'auto'` (see [Transports](#transports)) |
+| `transport` | `{{.EnvPrefix}}_TRANSPORT` | `'auto'` | `'grpc'`, `'rest'` or `'auto'` (see [Transports](#transports)) |
 | `timeout` | | {{if .TimeoutMS}}`{{.TimeoutMS}}`{{else}}GAPIC's (60 s){{end}} | per attempt, in milliseconds |
 | `maxRetries` | | `{{.MaxRetries}}` | retries of `UNAVAILABLE` |
 | `headers` | | {{range $i, $m := .Metadata}}{{if $i}}, {{end}}`{{index $m 0}}: {{index $m 1}}`{{end}} | sent with every call (gRPC metadata or HTTP headers) |
@@ -151,7 +151,7 @@ the SDK sends (`content-type`, `x-goog-api-client`{{if .AuthHeader}}, `{{.AuthHe
 | `client.{{.Access}}` | `{{.Class}}` | {{firstSentence .Doc}} |
 {{- end}}
 
-Methods follow the API's standard methods (AIP-131…135, 164): `create`,
+Methods follow the API's standard methods (AIP-131 to 135, and 164): `create`,
 `get`, `list`, `update`, `delete`, `undelete`, and custom methods by their
 verb. Each takes the request message and per-call options.
 {{- if .DocsPages}} Every method is documented in [docs/](docs/).{{end}}
@@ -211,7 +211,9 @@ The API's error reasons are constants (`ErrorReasons`) with type guards:
 import { {{.ErrorClass}}, ErrorReasons, {{.Reason.Guard}} } from '{{.Package}}';
 
 try {
-  // …
+{{- with .First}}
+  await client.{{.Access}}.{{.M.Name}}({{trim (indent "  " .Request)}});
+{{- end}}
 } catch (err) {
   if ({{.Reason.Guard}}(err)) {
     // {{.Reason.Description}}

@@ -82,6 +82,7 @@ func (g *gen) templates() (*template.Template, error) {
 		"hasPrefix":     strings.HasPrefix,
 		"replace":       strings.ReplaceAll,
 		"indent":        indent,
+		"sample":        func(m *ir.Method) string { return sampleTS(g.api.Sample(m), 0) },
 	}
 	t := template.New("").Funcs(funcs)
 	err := fs.WalkDir(templateFS, "templates", func(p string, d fs.DirEntry, err error) error {

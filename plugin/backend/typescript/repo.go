@@ -86,6 +86,9 @@ func (g *gen) repo() ([]genFile, error) {
 		rv.ReadmeTitle = g.cfg.Title + " TypeScript SDK"
 	}
 	for _, r := range g.cfg.Docs.Recipes {
+		if !r.For("typescript") {
+			continue
+		}
 		rv.Recipes = append(rv.Recipes, config.Recipe{Title: r.Title, Body: strings.TrimSpace(r.Body)})
 	}
 	if v.Repo != "" {

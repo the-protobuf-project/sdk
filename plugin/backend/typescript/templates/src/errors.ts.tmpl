@@ -32,10 +32,16 @@ const statusNames: Record<number, string> = {
 
 /**
  * Every failure of a call. Catch a subclass for one status code
- * (NotFoundError …), or test the reason:
+ * (NotFoundError and the rest), or test the reason:
  *
  *     catch (err) {
- *       if (err instanceof <% .ErrorClass %> && err.reason === '…') { … }
+ *       if (err instanceof NotFoundError) {
+ *         return null;
+ *       }
+ *       if (err instanceof <% .ErrorClass %> && err.reason) {
+ *         console.error(err.reason, err.domain, err.metadata);
+ *       }
+ *       throw err;
  *     }
  */
 export class <% .ErrorClass %> extends Error {

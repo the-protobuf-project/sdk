@@ -566,6 +566,9 @@ func (g *gen) sample(f *ir.Field, m *ir.Method) string {
 					}
 				}
 			}
+			if s, ok := ir.HTTPNames(m)[f.Name]; ok {
+				return strconv.Quote(s)
+			}
 			if f.Name == m.NameField || f.Name == "name" {
 				if r := g.api.Resource(m.Resource); r != nil && len(r.Patterns) > 0 {
 					return strconv.Quote(fillPattern(r.Patterns[0]))

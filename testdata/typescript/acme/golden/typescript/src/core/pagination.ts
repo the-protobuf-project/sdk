@@ -6,7 +6,9 @@
  * One page of a list method's results (AIP-158). A page is also an async
  * iterable over its items and every later page's:
  *
- *     for await (const item of page) { … }
+ *     for await (const item of page) {
+ *       console.log(item);
+ *     }
  */
 export class Page<Item, Response> implements AsyncIterable<Item> {
   /** @internal */

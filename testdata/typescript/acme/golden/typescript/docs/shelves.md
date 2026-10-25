@@ -21,7 +21,10 @@ ShelfService manages the shelves of a shop and the books on them.
 ### shelves.create
 
 ```ts
-const result = await client.shelves.create({ /* CreateShelfRequest */ });
+const result = await client.shelves.create({
+  shelf: {},
+});
+console.log(result);
 ```
 
 Creates a shelf.
@@ -31,7 +34,10 @@ RPC `acme.shop.v1.ShelfService.CreateShelf`; REST `POST /v1/shelves`. Required: 
 ### shelves.get
 
 ```ts
-const result = await client.shelves.get({ /* GetShelfRequest */ });
+const result = await client.shelves.get({
+  name: 'shelves/my-shelve',
+});
+console.log(result);
 ```
 
 Gets a shelf.
@@ -41,7 +47,7 @@ RPC `acme.shop.v1.ShelfService.GetShelf`; REST `GET /v1/{name=shelves/*}`. Requi
 ### shelves.list
 
 ```ts
-for await (const item of client.shelves.list({ /* ListShelvesRequest */ })) {
+for await (const item of client.shelves.list({})) {
   console.log(item);
 }
 ```
@@ -53,7 +59,10 @@ RPC `acme.shop.v1.ShelfService.ListShelves`; REST `GET /v1/shelves`.
 ### shelves.update
 
 ```ts
-const result = await client.shelves.update({ /* UpdateShelfRequest */ });
+const result = await client.shelves.update({
+  shelf: {},
+});
+console.log(result);
 ```
 
 Updates a shelf, guarded by its etag.
@@ -63,7 +72,9 @@ RPC `acme.shop.v1.ShelfService.UpdateShelf`; REST `PATCH /v1/{shelf.name=shelves
 ### shelves.delete
 
 ```ts
-await client.shelves.delete({ /* DeleteShelfRequest */ });
+await client.shelves.delete({
+  name: 'shelves/my-shelve',
+});
 ```
 
 Deletes a shelf.
@@ -82,7 +93,13 @@ RPC `acme.shop.v1.ShelfService.DeleteShelf`; REST `DELETE /v1/{name=shelves/*}`.
 ### shelvesbooks.create
 
 ```ts
-const result = await client.shelves.books.create({ /* CreateBookRequest */ });
+const result = await client.shelves.books.create({
+  parent: 'shelves/my-shelve',
+  book: {
+    title: 'title',
+  },
+});
+console.log(result);
 ```
 
 Puts a book on a shelf.
@@ -92,7 +109,10 @@ RPC `acme.shop.v1.ShelfService.CreateBook`; REST `POST /v1/{parent=shelves/*}/bo
 ### shelvesbooks.get
 
 ```ts
-const result = await client.shelves.books.get({ /* GetBookRequest */ });
+const result = await client.shelves.books.get({
+  name: 'shelves/my-shelve/books/my-book',
+});
+console.log(result);
 ```
 
 Gets a book.
@@ -102,7 +122,9 @@ RPC `acme.shop.v1.ShelfService.GetBook`; REST `GET /v1/{name=shelves/*/books/*}`
 ### shelvesbooks.list
 
 ```ts
-for await (const item of client.shelves.books.list({ /* ListBooksRequest */ })) {
+for await (const item of client.shelves.books.list({
+  parent: 'shelves/my-shelve',
+})) {
   console.log(item);
 }
 ```
@@ -114,7 +136,11 @@ RPC `acme.shop.v1.ShelfService.ListBooks`; REST `GET /v1/{parent=shelves/*}/book
 ### shelvesbooks.lend
 
 ```ts
-const result = await client.shelves.books.lend({ /* LendBookRequest */ });
+const result = await client.shelves.books.lend({
+  name: 'shelves/my-shelve/books/my-book',
+  borrower: 'borrower',
+});
+console.log(result);
 ```
 
 Lends a book out.

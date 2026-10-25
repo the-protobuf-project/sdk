@@ -13,12 +13,17 @@
 //	}
 //	defer client.Close()
 //
-//	pager := client.Shelves.ListAutoPaging(ctx, &shoppb.ListShelvesRequest{…})
+//	for item, err := range client.Shelves.ListAutoPaging(ctx, params).All() {
+//		if err != nil {
+//			return err
+//		}
+//		fmt.Println(item)
+//	}
 //
-// Every request, response and enum of the API is a type of this package,
-// the protobuf message itself; methods take the request message as their
-// params and return the response message. Errors are *Error, matched with
-// errors.Is against the Err… sentinels. The option package configures the
+// Requests, responses and enums are the API's protobuf messages, in the
+// pb/<package>pb packages; methods take the request message as their params
+// and return the response message. Errors are *Error, matched with
+// errors.Is against the Err sentinels. The option package configures the
 // client, one service (option.WithService), or one call.
 package acme
 
@@ -29,7 +34,7 @@ import (
 
 	"example.com/acme-go/internal/gapic/inventory"
 	"example.com/acme-go/internal/gapic/shop"
-	"example.com/acme-go/internal/requestconfig"
+	"example.com/acme-go/internal/request"
 	"example.com/acme-go/option"
 	"google.golang.org/grpc"
 )
@@ -42,7 +47,7 @@ type Client struct {
 	// Stock counts stock.
 	Stock *StockService
 
-	cfg   *requestconfig.Config
+	cfg   *request.Config
 	conns []*grpc.ClientConn
 }
 
@@ -55,13 +60,13 @@ type Client struct {
 // Connections are opened lazily by gRPC: NewClient does not fail when the
 // server is down; the first call does.
 func NewClient(ctx context.Context, opts ...option.RequestOption) (*Client, error) {
-	cfg, err := requestconfig.New(rawOptions(opts))
+	cfg, err := request.New(rawOptions(opts))
 	if err != nil {
 		return nil, fmt.Errorf("acme: %w", err)
 	}
 	c := &Client{cfg: cfg}
 	var shared *grpc.ClientConn
-	connFor := func(key string) (*requestconfig.Config, *grpc.ClientConn, error) {
+	connFor := func(key string) (*request.Config, *grpc.ClientConn, error) {
 		sc, own, err := cfg.ForService(key)
 		if err != nil {
 			return nil, nil, err
@@ -127,9 +132,9 @@ func (c *Client) Close() error {
 	return errors.Join(errs...)
 }
 
-// rawOptions converts options to what requestconfig applies.
-func rawOptions(opts []option.RequestOption) []func(*requestconfig.Config) error {
-	out := make([]func(*requestconfig.Config) error, len(opts))
+// rawOptions converts options to what internal/request applies.
+func rawOptions(opts []option.RequestOption) []func(*request.Config) error {
+	out := make([]func(*request.Config) error, len(opts))
 	for i, o := range opts {
 		out[i] = o
 	}

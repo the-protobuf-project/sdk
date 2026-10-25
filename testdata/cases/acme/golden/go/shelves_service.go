@@ -10,7 +10,7 @@ import (
 	"errors"
 
 	"example.com/acme-go/internal/gapic/shop"
-	"example.com/acme-go/internal/requestconfig"
+	"example.com/acme-go/internal/request"
 	"example.com/acme-go/option"
 	"example.com/acme-go/pb/shoppb"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -21,12 +21,12 @@ import (
 // ShelfService manages the shelves of a shop and the books on them.
 type ShelfService struct {
 	gapic *shop.ShelfClient
-	cfg   *requestconfig.Config
+	cfg   *request.Config
 	// Books is client.Shelves.Books.
 	Books *ShelfBookService
 }
 
-func newShelfService(gc *shop.ShelfClient, cfg *requestconfig.Config) *ShelfService {
+func newShelfService(gc *shop.ShelfClient, cfg *request.Config) *ShelfService {
 	return &ShelfService{
 		gapic: gc,
 		cfg:   cfg,
@@ -186,10 +186,10 @@ func (s *ShelfService) Modify(ctx context.Context, name string, edit func(*shopp
 // ShelfBookService is client.Shelves.Books, the shop.acme.example/Book methods of acme.shop.v1.ShelfService.
 type ShelfBookService struct {
 	gapic *shop.ShelfClient
-	cfg   *requestconfig.Config
+	cfg   *request.Config
 }
 
-func newShelfBookService(gc *shop.ShelfClient, cfg *requestconfig.Config) *ShelfBookService {
+func newShelfBookService(gc *shop.ShelfClient, cfg *request.Config) *ShelfBookService {
 	return &ShelfBookService{
 		gapic: gc,
 		cfg:   cfg,

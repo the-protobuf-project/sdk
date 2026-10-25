@@ -19,9 +19,10 @@
 ### {{replace .Svc.Access "." ""}}.{{.Name}}
 
 ```ts
-{{if .Paged}}for await (const item of client.{{.Svc.Access}}.{{.Name}}({ /* {{.Params}} */ })) {
+{{if .Paged}}for await (const item of client.{{.Svc.Access}}.{{.Name}}({{sample .M}})) {
   console.log(item);
-}{{else if .Result}}const result = await client.{{.Svc.Access}}.{{.Name}}({ /* {{.Params}} */ });{{else}}await client.{{.Svc.Access}}.{{.Name}}({ /* {{.Params}} */ });{{end}}
+}{{else if .Result}}const result = await client.{{.Svc.Access}}.{{.Name}}({{sample .M}});
+console.log(result);{{else}}await client.{{.Svc.Access}}.{{.Name}}({{sample .M}});{{end}}
 ```
 
 {{with .Doc}}{{.}}

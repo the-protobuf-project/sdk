@@ -266,6 +266,22 @@ func (d Docs) ResourcesEnabled() bool { return d.Resources == nil || *d.Resource
 type Recipe struct {
 	Title string `yaml:"title" json:"title"`
 	Body  string `yaml:"body" json:"body"`
+	// Languages are the languages whose README gets it ("go", "typescript",
+	// "python"); empty is every language.
+	Languages []string `yaml:"languages" json:"languages,omitempty"`
+}
+
+// For reports whether the recipe belongs in lang's README.
+func (r Recipe) For(lang string) bool {
+	if len(r.Languages) == 0 {
+		return true
+	}
+	for _, l := range r.Languages {
+		if l == lang {
+			return true
+		}
+	}
+	return false
 }
 
 // Publish configures the generated CI/CD.
@@ -274,6 +290,23 @@ type Publish struct {
 	Regenerate Regenerate `yaml:"regenerate" json:"regenerate"`
 	// Changelog seeds CHANGELOG.md; default true.
 	Changelog *bool `yaml:"changelog" json:"changelog,omitempty"`
+	// Sandbox is the API server CI runs the examples against; none when
+	// unset.
+	Sandbox *Sandbox `yaml:"sandbox" json:"sandbox,omitempty"`
+}
+
+// Sandbox is the API server each SDK repository's CI starts and runs its
+// examples against. Its compose file pins the server's release; Dependabot
+// opens a pull request for each new one, so every release is tested.
+type Sandbox struct {
+	// Compose is a Docker Compose file, relative to sdk.yaml, copied to
+	// sandbox/compose.yaml in each repository.
+	Compose string `yaml:"compose" json:"compose"`
+	// Ready is a URL polled until it answers 2xx before the examples run.
+	Ready string `yaml:"ready" json:"ready,omitempty"`
+	// Env is the examples' environment: the endpoint, plaintext, and
+	// whatever else they read.
+	Env map[string]string `yaml:"env" json:"env,omitempty"`
 }
 
 // Regenerate is the regenerate workflow's triggers.
@@ -515,6 +548,13 @@ func (c *SDK) validate() error {
 	default:
 		add("client.auth.type: %q is not one of none, bearer, api_key", c.Client.Auth.Type)
 	}
+	if sb := c.Publish.Sandbox; sb != nil {
+		if sb.Compose == "" {
+			add("publish.sandbox.compose: required")
+		} else if _, err := os.Stat(filepath.Join(c.Dir, sb.Compose)); err != nil {
+			add("publish.sandbox.compose: %v", err)
+		}
+	}
 	seenProto, seenName := map[string]bool{}, map[string]bool{}
 	for i, s := range c.Services {
 		if !protoName.MatchString(s.Proto) {
@@ -600,4 +640,12 @@ func (c *SDK) ServiceByProto(full string) (Service, bool) {
 		}
 	}
 	return Service{}, false
+}
+
+// SandboxCompose is the sandbox's compose file, or nil without a sandbox.
+func (c *SDK) SandboxCompose() ([]byte, error) {
+	if c.Publish.Sandbox == nil {
+		return nil, nil
+	}
+	return os.ReadFile(filepath.Join(c.Dir, c.Publish.Sandbox.Compose))
 }

@@ -9,7 +9,7 @@ import (
 	"context"
 
 	"example.com/acme-go/internal/gapic/inventory"
-	"example.com/acme-go/internal/requestconfig"
+	"example.com/acme-go/internal/request"
 	"example.com/acme-go/option"
 	"example.com/acme-go/pb/inventorypb"
 )
@@ -20,10 +20,10 @@ import (
 // in the SDK.
 type StockService struct {
 	gapic *inventory.Client
-	cfg   *requestconfig.Config
+	cfg   *request.Config
 }
 
-func newStockService(gc *inventory.Client, cfg *requestconfig.Config) *StockService {
+func newStockService(gc *inventory.Client, cfg *request.Config) *StockService {
 	return &StockService{
 		gapic: gc,
 		cfg:   cfg,

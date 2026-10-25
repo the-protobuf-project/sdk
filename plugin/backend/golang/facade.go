@@ -8,6 +8,7 @@ package golang
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -40,7 +41,13 @@ type sdkView struct {
 	Reasons       []reasonView
 	Example       string // a reason sentinel's stem, for docs
 	ExampleReason string
-	ExampleList   string // "Holds.ListAutoPaging(ctx, &acme.ListShelvesRequest{…})"
+	ExampleList   string // "Holds.ListAutoPaging(ctx, &acme.ListShelvesRequest{Parent: \"shelves/my-shelf\"})"
+	// QuickStart is the README's first call, its required fields set, and
+	// QuickImports the packages it needs besides the root package.
+	QuickStart string
+	// ExampleListDoc is ExampleList on one line, for doc comments.
+	ExampleListDoc string
+	QuickImports   []string
 
 	GoVersion string
 	Repo      string
@@ -275,18 +282,77 @@ func (g *gen) buildView() (*sdkView, error) {
 		for _, m := range s.Methods {
 			if m.Paged && v.ExampleList == "" {
 				t, _ := g.goName(m.Params)
-				v.ExampleList = fmt.Sprintf("%s.%sAutoPaging(ctx, &%s{…})", s.Access(), m.Name, t)
+				v.ExampleList = fmt.Sprintf("%s.%sAutoPaging(ctx, &%s%s)", s.Access(), m.Name, t, g.literal(g.message(m.Params), m.Fill, 0, httpNames(m.M)))
+				v.ExampleListDoc = fmt.Sprintf("%s.%sAutoPaging(ctx, params)", s.Access(), m.Name)
 			}
 		}
 	}
 	if v.ExampleList == "" {
 		v.ExampleList = "<Service>.ListAutoPaging(ctx, params)"
+		v.ExampleListDoc = v.ExampleList
 	}
 	if len(v.Reasons) > 0 {
 		v.TestCode, v.TestDomain = v.Reasons[0].GoCode, v.Reasons[0].Domain
 	}
 	g.testCases(v)
+	if f := v.First; f != nil {
+		t, _ := g.goName(f.Params)
+		var names map[string]string
+		for _, s := range v.All {
+			for _, m := range s.Methods {
+				if s.Access() == f.Access && m.Name == f.Method {
+					names = httpNames(m.M)
+				}
+			}
+		}
+		v.QuickStart = fmt.Sprintf("res, err := client.%s.%s(ctx, &%s%s)", f.Access, f.Method, t, g.literal(g.message(f.Params), f.Fill, 1, names))
+		v.QuickImports = g.snippetImports(v.QuickStart)
+	}
 	return v, nil
+}
+
+// snippetPackages are the packages snippet values may use, by name.
+var snippetPackages = map[string]string{
+	"timestamppb": "google.golang.org/protobuf/types/known/timestamppb",
+	"durationpb":  "google.golang.org/protobuf/types/known/durationpb",
+	"structpb":    "google.golang.org/protobuf/types/known/structpb",
+	"fieldmaskpb": "google.golang.org/protobuf/types/known/fieldmaskpb",
+	"interval":    "google.golang.org/genproto/googleapis/type/interval",
+	"date":        "google.golang.org/genproto/googleapis/type/date",
+	"datetime":    "google.golang.org/genproto/googleapis/type/datetime",
+	"time":        "time",
+}
+
+var snippetQualifier = regexp.MustCompile(`\b([a-z][a-z0-9]*)\.[A-Z]`)
+
+// snippetImports are the import paths code needs besides the root package:
+// the SDK's type packages and the packages of snippetPackages it names.
+func (g *gen) snippetImports(code string) []string {
+	byName := map[string]string{}
+	for path, name := range g.types.pkgName {
+		if strings.HasPrefix(path, g.module+"/") {
+			byName[name] = path
+		}
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, m := range snippetQualifier.FindAllStringSubmatch(code, -1) {
+		path, ok := byName[m[1]]
+		if !ok {
+			path, ok = snippetPackages[m[1]]
+		}
+		if ok && !seen[path] {
+			seen[path] = true
+			out = append(out, path)
+		}
+	}
+	if strings.Contains(code, "time.Minute") || strings.Contains(code, "time.Now") {
+		if !seen["time"] {
+			out = append(out, "time")
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // goName is a type's Go name as the root package spells it:
@@ -466,7 +532,7 @@ func (g *gen) modifyView(s *svcView) *modifyView {
 }
 
 // facade renders the root package's hand-shaped code, the option package,
-// requestconfig, and the tests.
+// internal/request, and the tests.
 func (g *gen) facade() ([]genFile, error) {
 	v, err := g.view()
 	if err != nil {
@@ -478,7 +544,7 @@ func (g *gen) facade() ([]genFile, error) {
 		{"client/errors.go.tmpl", "errors.go", g.module},
 		{"client/pagination.go.tmpl", "pagination.go", g.module},
 		{"transport/option.go.tmpl", "option/option.go", g.module + "/option"},
-		{"transport/requestconfig.go.tmpl", "internal/requestconfig/requestconfig.go", g.module + "/internal/requestconfig"},
+		{"transport/request.go.tmpl", "internal/request/request.go", g.module + "/internal/request"},
 		{"client/client_test.go.tmpl", "client_test.go", g.module + "_test"},
 	}
 	var out []genFile

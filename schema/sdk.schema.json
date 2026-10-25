@@ -327,6 +327,17 @@
               },
               "body": {
                 "type": "string"
+              },
+              "languages": {
+                "description": "The languages whose README gets it; empty is every language.",
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "go",
+                    "typescript",
+                    "python"
+                  ]
+                }
               }
             },
             "required": [
@@ -362,6 +373,31 @@
         "changelog": {
           "type": "boolean",
           "description": "Seed CHANGELOG.md (default true)."
+        },
+        "sandbox": {
+          "description": "The API server each SDK repository's CI starts and runs its examples against. Its compose file pins the server's release; Dependabot opens a pull request for each new one.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "compose": {
+              "description": "A Docker Compose file, relative to sdk.yaml, copied to sandbox/compose.yaml in each repository.",
+              "type": "string"
+            },
+            "ready": {
+              "description": "A URL polled until it answers 2xx before the examples run.",
+              "type": "string"
+            },
+            "env": {
+              "description": "The examples' environment variables.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "compose"
+          ]
         }
       }
     },

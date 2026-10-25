@@ -219,18 +219,19 @@ from {{.Module}} import {{.ErrorBase}}, ErrorReason, NotFoundError{{range .Readm
 
 try:
 {{- with .Sample}}
-    {{.S.Access}}.{{.Name}}({{.SampleArgs}})
+    result = {{.S.Access}}.{{.Name}}({{.SampleArgs}})
 {{- else}}
-    ...
+    result = None
 {{- end}}
 except NotFoundError:
-    ...
+    result = None  # nothing there: carry on without it
 except {{.ErrorBase}} as err:
 {{- with .Reasons}}
     if err.is_reason(ErrorReason.{{(index . 0).Const}}):
-        ...
+        raise ValueError(f"fix the request: {err.violations}") from err
 {{- end}}
     print(err.code, err.reason, err.domain, err.metadata, err.violations)
+    raise
 ```
 
 | Class | Status |

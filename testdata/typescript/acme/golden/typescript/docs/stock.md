@@ -19,7 +19,10 @@ in the SDK.
 ### stock.countStock
 
 ```ts
-const result = await client.stock.countStock({ /* CountStockRequest */ });
+const result = await client.stock.countStock({
+  title: 'title',
+});
+console.log(result);
 ```
 
 Counts the stock of a title.

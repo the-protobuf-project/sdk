@@ -39,7 +39,7 @@ call.
 
 ## How it fits together
 
-You use package `{{.Pkg}}` (the client and its services) and the `pb/…pb`
+You use package `{{.Pkg}}` (the client and its services) and the `pb/<package>pb`
 packages (the API's request and response messages). Underneath, Google's
 GAPIC clients (`internal/gapic`, not importable) call the gRPC stubs:
 
@@ -52,7 +52,7 @@ GAPIC clients (`internal/gapic`, not importable) call the gRPC stubs:
 | `option/` | client, service and call options | protoc-gen-sdk |
 | `pb/<name>pb/` | the API's messages and enums (`*.pb.go`), gRPC client stubs (`*_grpc.pb.go`) | protoc-gen-go, protoc-gen-sdk |
 | `internal/gapic/<name>/` | GAPIC clients, as GAPIC writes them | protoc-gen-go_gapic |
-| `internal/requestconfig/` | what options build up | protoc-gen-sdk |
+| `internal/request/` | what options build up | protoc-gen-sdk |
 
 The API's resources, and the client field that manages each:
 
@@ -75,8 +75,12 @@ package main
 import (
 	"context"
 	"log"
+{{- range .QuickImports}}{{if eq . "time"}}
+	"time"{{end}}{{end}}
 
 	"{{.Module}}"
+{{- range .QuickImports}}{{if ne . "time"}}
+	"{{.}}"{{end}}{{end}}
 )
 
 func main() {
@@ -86,9 +90,9 @@ func main() {
 		log.Fatal(err)
 	}
 	defer client.Close()
-{{- with .First}}
+{{- with .QuickStart}}
 
-	res, err := client.{{.Access}}.{{.Method}}(ctx, &{{goName .Params}}{ /* … */ })
+	{{.}}
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -131,7 +135,7 @@ Options, from package `{{.Module}}/option`:
 {{- if eq .Auth "api_key"}}
 | `WithAPIKey(key)` | client, service, call | The API key, sent as `{{.AuthHeader}}`. |
 {{- else if eq .Auth "bearer"}}
-| `WithBearerToken(token)` | client, service, call | The token, sent as `authorization: Bearer …`. |
+| `WithBearerToken(token)` | client, service, call | The token, sent as `authorization: Bearer <token>`. |
 {{- end}}
 | `WithMetadata(key, value)` | client, service, call | gRPC metadata sent with calls. |
 | `WithTimeout(d)` | client, service, call | A bound on each call, retries included. |
@@ -197,7 +201,7 @@ case err != nil:
 ```
 
 Every status code has a sentinel (`ErrInvalidArgument`, `ErrNotFound`,
-`ErrAlreadyExists`, `ErrFailedPrecondition`, `ErrAborted`, `ErrUnavailable`, …).
+`ErrAlreadyExists`, `ErrFailedPrecondition`, `ErrAborted`, `ErrUnavailable` and the rest).
 {{- if .Reasons}} The
 API's error reasons have their own, matching on reason and domain:
 
@@ -211,21 +215,16 @@ API's error reasons have their own, matching on reason and domain:
 ## Pagination
 
 A list method returns one page, the response message with its
-`next_page_token`; its `…AutoPaging` twin walks every item, fetching pages
+`next_page_token`; its `AutoPaging` twin walks every item, fetching pages
 as it goes:
 
 ```go
-pager := client.{{.ExampleList}}
-for pager.Next() {
-	item := pager.Current()
-	_ = item
+for item, err := range client.{{.ExampleList}}.All() {
+	if err != nil {
+		return err
+	}
+	fmt.Println(item)
 }
-if err := pager.Err(); err != nil {
-	return err
-}
-
-// or
-for item, err := range pager.All() { … }
 ```
 {{- if .HasModify}}
 
@@ -237,8 +236,8 @@ sends the etag it read and starts over when another writer got there first:
 ```go
 {{- range .All}}{{if .Modify}}
 updated, err := client.{{.Access}}.Modify(ctx, name, func(r *{{goName .Modify.Get.Result}}) ([]string, error) {
-	// change r, and return the paths of the fields you changed
-	return []string{"…"}, nil
+	r.DisplayName = "Renamed"
+	return []string{"display_name"}, nil
 })
 {{- break}}{{end}}{{end}}
 ```

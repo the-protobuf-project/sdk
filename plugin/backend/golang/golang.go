@@ -7,18 +7,20 @@
 // The repository's layout:
 //
 //	<module root>          package <name>: Client, one facade type per
-//	                       service (ShelfService …), every API message and enum
-//	                       (protoc-gen-go output, *.pb.go), Error and its
+//	                       service (ShelfService and the rest), Error and its
 //	                       sentinels, AutoPager
+//	pb/<pkg>pb/            the API's messages and enums per proto package
+//	                       (protoc-gen-go output) and the name helpers of its
+//	                       resources (resource_names.go)
 //	option/                RequestOption and its constructors
-//	internal/requestconfig the configuration options build up
+//	internal/request       the configuration options build up
 //	internal/gapic/<pkg>   GAPIC's clients per proto package, and the gRPC
 //	                       stubs they call
 //	examples/, docs/, README.md, CHANGELOG.md, LICENSE, NOTICE, .github/,
 //	api/ (what the repository regenerates itself from)
 //
 // The facade calls the GAPIC clients; the GAPIC clients call the stubs; the
-// stubs carry the root package's messages. No type is an alias and no
+// stubs carry the pb packages' messages. No type is an alias and no
 // import is renamed.
 package golang
 
@@ -117,6 +119,11 @@ func (Backend) Generate(in *backend.Input) ([]backend.File, error) {
 	if err != nil {
 		return nil, err
 	}
+	names, err := ts.resourceNames(g.api)
+	if err != nil {
+		return nil, err
+	}
+	pb = append(pb, names...)
 	if h := g.licenseHeader("//"); h != "" {
 		for i := range pb {
 			pb[i].content = append([]byte(h+"\n"), pb[i].content...)

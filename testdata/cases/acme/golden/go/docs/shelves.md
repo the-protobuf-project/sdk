@@ -44,11 +44,12 @@ Creates a shelf.
 
 ```go
 shelf, err := client.Shelves.New(ctx, &shoppb.CreateShelfRequest{
-	Shelf: &shoppb.Shelf{ /* … */ },
+	Shelf: &shoppb.Shelf{},
 })
 if err != nil {
 	return err
 }
+fmt.Println(shelf.String())
 ```
 
 ## Get
@@ -67,11 +68,12 @@ Gets a shelf.
 
 ```go
 shelf, err := client.Shelves.Get(ctx, &shoppb.GetShelfRequest{
-	Name: "shelves/{shelf}",
+	Name: "shelves/my-shelve",
 })
 if err != nil {
 	return err
 }
+fmt.Println(shelf.String())
 ```
 
 ## List
@@ -93,13 +95,11 @@ Lists shelves.
 | `PageToken` | `string` |  | // A page token from a previous ListShelves. |
 
 ```go
-pager := client.Shelves.ListAutoPaging(ctx, &shoppb.ListShelvesRequest{})
-for pager.Next() {
-	item := pager.Current()
-	_ = item
-}
-if err := pager.Err(); err != nil {
-	return err
+for shelf, err := range client.Shelves.ListAutoPaging(ctx, &shoppb.ListShelvesRequest{}).All() {
+	if err != nil {
+		return err
+	}
+	fmt.Println(shelf.String())
 }
 ```
 
@@ -120,11 +120,12 @@ Updates a shelf, guarded by its etag.
 
 ```go
 shelf, err := client.Shelves.Update(ctx, &shoppb.UpdateShelfRequest{
-	Shelf: &shoppb.Shelf{ /* … */ },
+	Shelf: &shoppb.Shelf{},
 })
 if err != nil {
 	return err
 }
+fmt.Println(shelf.String())
 ```
 
 ## Delete
@@ -145,7 +146,7 @@ Deletes a shelf.
 
 ```go
 if err := client.Shelves.Delete(ctx, &shoppb.DeleteShelfRequest{
-	Name: "shelves/{shelf}",
+	Name: "shelves/my-shelve",
 }); err != nil {
 	return err
 }
@@ -174,12 +175,15 @@ Puts a book on a shelf.
 
 ```go
 book, err := client.Shelves.Books.New(ctx, &shoppb.CreateBookRequest{
-	Parent: "shelves/{shelf}",
-	Book: &shoppb.Book{ /* … */ },
+	Parent: "shelves/my-shelve",
+	Book: &shoppb.Book{
+		Title: "title",
+	},
 })
 if err != nil {
 	return err
 }
+fmt.Println(book.String())
 ```
 
 ## Get
@@ -198,11 +202,12 @@ Gets a book.
 
 ```go
 book, err := client.Shelves.Books.Get(ctx, &shoppb.GetBookRequest{
-	Name: "shelves/{shelf}/books/{book}",
+	Name: "shelves/my-shelve/books/my-book",
 })
 if err != nil {
 	return err
 }
+fmt.Println(book.String())
 ```
 
 ## List
@@ -225,15 +230,13 @@ Lists the books on a shelf.
 | `PageToken` | `string` |  | // A page token from a previous ListBooks. |
 
 ```go
-pager := client.Shelves.Books.ListAutoPaging(ctx, &shoppb.ListBooksRequest{
-	Parent: "shelves/{shelf}",
-})
-for pager.Next() {
-	item := pager.Current()
-	_ = item
-}
-if err := pager.Err(); err != nil {
-	return err
+for book, err := range client.Shelves.Books.ListAutoPaging(ctx, &shoppb.ListBooksRequest{
+	Parent: "shelves/my-shelve",
+}).All() {
+	if err != nil {
+		return err
+	}
+	fmt.Println(book.String())
 }
 ```
 
@@ -254,10 +257,11 @@ Lends a book out.
 
 ```go
 book, err := client.Shelves.Books.Lend(ctx, &shoppb.LendBookRequest{
-	Name: "shelves/{shelf}/books/{book}",
-	Borrower: "…",
+	Name: "shelves/my-shelve/books/my-book",
+	Borrower: "borrower",
 })
 if err != nil {
 	return err
 }
+fmt.Println(book.String())
 ```

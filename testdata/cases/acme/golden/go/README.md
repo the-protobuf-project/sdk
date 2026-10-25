@@ -29,7 +29,7 @@ call.
 
 ## How it fits together
 
-You use package `acme` (the client and its services) and the `pb/…pb`
+You use package `acme` (the client and its services) and the `pb/<package>pb`
 packages (the API's request and response messages). Underneath, Google's
 GAPIC clients (`internal/gapic`, not importable) call the gRPC stubs:
 
@@ -64,7 +64,7 @@ flowchart LR
 | `option/` | client, service and call options | protoc-gen-sdk |
 | `pb/<name>pb/` | the API's messages and enums (`*.pb.go`), gRPC client stubs (`*_grpc.pb.go`) | protoc-gen-go, protoc-gen-sdk |
 | `internal/gapic/<name>/` | GAPIC clients, as GAPIC writes them | protoc-gen-go_gapic |
-| `internal/requestconfig/` | what options build up | protoc-gen-sdk |
+| `internal/request/` | what options build up | protoc-gen-sdk |
 
 The API's resources, and the client field that manages each:
 
@@ -93,6 +93,7 @@ import (
 	"log"
 
 	"example.com/acme-go"
+	"example.com/acme-go/pb/shoppb"
 )
 
 func main() {
@@ -103,7 +104,9 @@ func main() {
 	}
 	defer client.Close()
 
-	res, err := client.Shelves.New(ctx, &shoppb.CreateShelfRequest{ /* … */ })
+	res, err := client.Shelves.New(ctx, &shoppb.CreateShelfRequest{
+		Shelf: &shoppb.Shelf{},
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -190,11 +193,12 @@ ShelfService manages the shelves of a shop and the books on them. `client.Shelve
 
 ```go
 shelf, err := client.Shelves.New(ctx, &shoppb.CreateShelfRequest{
-	Shelf: &shoppb.Shelf{ /* … */ },
+	Shelf: &shoppb.Shelf{},
 })
 if err != nil {
 	return err
 }
+fmt.Println(shelf.String())
 ```
 
 ### Shelves.Books
@@ -210,12 +214,15 @@ if err != nil {
 
 ```go
 book, err := client.Shelves.Books.New(ctx, &shoppb.CreateBookRequest{
-	Parent: "shelves/{shelf}",
-	Book: &shoppb.Book{ /* … */ },
+	Parent: "shelves/my-shelve",
+	Book: &shoppb.Book{
+		Title: "title",
+	},
 })
 if err != nil {
 	return err
 }
+fmt.Println(book.String())
 ```
 
 ### Stock
@@ -228,11 +235,12 @@ Inventory counts stock. `client.Stock` is a `StockService`; reference: [docs/sto
 
 ```go
 countStockResponse, err := client.Stock.CountStock(ctx, &inventorypb.CountStockRequest{
-	Title: "…",
+	Title: "title",
 })
 if err != nil {
 	return err
 }
+fmt.Println(countStockResponse.String())
 ```
 
 ## Errors
@@ -257,7 +265,7 @@ case err != nil:
 ```
 
 Every status code has a sentinel (`ErrInvalidArgument`, `ErrNotFound`,
-`ErrAlreadyExists`, `ErrFailedPrecondition`, `ErrAborted`, `ErrUnavailable`, …). The
+`ErrAlreadyExists`, `ErrFailedPrecondition`, `ErrAborted`, `ErrUnavailable` and the rest). The
 API's error reasons have their own, matching on reason and domain:
 
 | Sentinel | Reason | Code | What to do |
@@ -268,21 +276,16 @@ API's error reasons have their own, matching on reason and domain:
 ## Pagination
 
 A list method returns one page, the response message with its
-`next_page_token`; its `…AutoPaging` twin walks every item, fetching pages
+`next_page_token`; its `AutoPaging` twin walks every item, fetching pages
 as it goes:
 
 ```go
-pager := client.Shelves.ListAutoPaging(ctx, &shoppb.ListShelvesRequest{…})
-for pager.Next() {
-	item := pager.Current()
-	_ = item
+for item, err := range client.Shelves.ListAutoPaging(ctx, &shoppb.ListShelvesRequest{}).All() {
+	if err != nil {
+		return err
+	}
+	fmt.Println(item)
 }
-if err := pager.Err(); err != nil {
-	return err
-}
-
-// or
-for item, err := range pager.All() { … }
 ```
 
 ## Concurrency control (etags)
@@ -292,8 +295,8 @@ sends the etag it read and starts over when another writer got there first:
 
 ```go
 updated, err := client.Shelves.Modify(ctx, name, func(r *shoppb.Shelf) ([]string, error) {
-	// change r, and return the paths of the fields you changed
-	return []string{"…"}, nil
+	r.DisplayName = "Renamed"
+	return []string{"display_name"}, nil
 })
 ```
 

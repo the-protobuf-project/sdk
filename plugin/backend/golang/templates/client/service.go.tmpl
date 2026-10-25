@@ -1,6 +1,6 @@
 {{banner}}
 package {{.Pkg}}
-{{imp "context" (printf "%s/option" .Module) (printf "%s/internal/requestconfig" .Module) .S.GAPIC.ImportPath}}
+{{imp "context" (printf "%s/option" .Module) (printf "%s/internal/request" .Module) .S.GAPIC.ImportPath}}
 {{- template "node" .S}}
 {{- define "node"}}{{$s := .}}
 
@@ -8,7 +8,7 @@ package {{.Pkg}}
 
 {{comment "" .DocComment}}type {{.Type}} struct {
 	gapic *{{.GAPIC.Name}}.{{.GAPICClient}}
-	cfg   *requestconfig.Config
+	cfg   *request.Config
 {{- range .Children}}
 {{comment "\t" (printf "%s is client.%s." .Field .Access)}}	{{.Field}} *{{.Type}}
 {{- end}}
@@ -18,7 +18,7 @@ package {{.Pkg}}
 {{- end}}
 }
 
-func new{{.Type}}(gc *{{.GAPIC.Name}}.{{.GAPICClient}}, cfg *requestconfig.Config) *{{.Type}} {
+func new{{.Type}}(gc *{{.GAPIC.Name}}.{{.GAPICClient}}, cfg *request.Config) *{{.Type}} {
 	return &{{.Type}}{
 		gapic: gc,
 		cfg:   cfg,

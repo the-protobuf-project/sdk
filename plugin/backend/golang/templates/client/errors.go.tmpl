@@ -7,10 +7,16 @@ package {{.Pkg}}
 //
 // Branch on it with errors.Is and the sentinels below, never on Message:
 //
-//	if errors.Is(err, {{.Pkg}}.ErrNotFound) { … }
+//	switch {
+//	case errors.Is(err, {{.Pkg}}.ErrNotFound):
+//		return nil // already gone
 {{- with .Example}}
-//	if errors.Is(err, {{$.Pkg}}.Err{{.}}) { … }
+//	case errors.Is(err, {{$.Pkg}}.Err{{.}}):
+//		return fmt.Errorf("try again later: %w", err)
 {{- end}}
+//	case err != nil:
+//		return err
+//	}
 //
 // or unpack it with errors.As (or AsError) for the details.
 type Error struct {
@@ -157,7 +163,7 @@ const (
 {{- end}}
 )
 
-// Sentinels for the error reasons: errors.Is(err, Err…) matches an *Error
+// Sentinels for the error reasons: errors.Is(err, Err<Reason>) style sentinels match an *Error
 // with that reason and domain.
 var (
 {{- range .Reasons}}

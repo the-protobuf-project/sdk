@@ -21,8 +21,14 @@ import (
 //
 // Branch on it with errors.Is and the sentinels below, never on Message:
 //
-//	if errors.Is(err, acme.ErrNotFound) { … }
-//	if errors.Is(err, acme.ErrBookLent) { … }
+//	switch {
+//	case errors.Is(err, acme.ErrNotFound):
+//		return nil // already gone
+//	case errors.Is(err, acme.ErrBookLent):
+//		return fmt.Errorf("try again later: %w", err)
+//	case err != nil:
+//		return err
+//	}
 //
 // or unpack it with errors.As (or AsError) for the details.
 type Error struct {
@@ -197,7 +203,7 @@ const (
 	ReasonShelfFull = "SHELF_FULL"
 )
 
-// Sentinels for the error reasons: errors.Is(err, Err…) matches an *Error
+// Sentinels for the error reasons: errors.Is(err, Err<Reason>) style sentinels match an *Error
 // with that reason and domain.
 var (
 	// ErrBookLent is BOOK_LENT (FAILED_PRECONDITION). Wait until it is returned.

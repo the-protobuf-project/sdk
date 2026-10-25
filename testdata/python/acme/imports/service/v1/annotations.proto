@@ -1,35 +1,61 @@
 // A copy of the two service.v1 extensions protoc-gen-sdk reads
 // (buf.build/the-protobuf-project/service), so the test API compiles
-// without the BSR. Field numbers are the real ones.
+// without the BSR. Field numbers, options and comments are the real ones.
 syntax = "proto3";
 
 package service.v1;
 
 import "google/protobuf/descriptor.proto";
 
+option java_multiple_files = true;
+option java_outer_classname = "AnnotationsProto";
+option java_package = "com.service.v1";
+
 extend google.protobuf.EnumOptions {
+  // error_domain declares an enum to be a service's error reasons.
   ErrorDomainOptions error_domain = 53004;
 }
 
 extend google.protobuf.EnumValueOptions {
+  // error_reason describes a value of an error_domain enum.
   ErrorReasonOptions error_reason = 53005;
 }
 
+// ErrorDomainOptions declares an enum to be a service's error reasons
+// (AIP-193): each value is a google.rpc.ErrorInfo reason in this domain.
 message ErrorDomainOptions {
+  // The ErrorInfo domain, e.g. "freebusy.dev".
   string domain = 1;
 }
 
+// ErrorReasonOptions describes one error reason.
 message ErrorReasonOptions {
+  // The detail a reason's errors carry beside the ErrorInfo.
   enum DetailKind {
+    // No detail beyond the ErrorInfo.
     DETAIL_KIND_UNSPECIFIED = 0;
+    // A google.rpc.BadRequest naming the request field at fault.
     DETAIL_KIND_BAD_REQUEST = 1;
+    // A google.rpc.ResourceInfo naming the resource missing or in the way.
     DETAIL_KIND_RESOURCE_INFO = 2;
+    // A google.rpc.PreconditionFailure naming the resource whose state
+    // forbids the call.
     DETAIL_KIND_PRECONDITION_FAILURE = 3;
   }
+
+  // The status code the reason is returned with, by its google.rpc.Code
+  // name: "FAILED_PRECONDITION".
   string code = 1;
+  // What the reason means, for the error reference.
   string description = 2;
+  // What a caller does about it, for the error reference and the default
+  // fix of the generated constructor.
   string fix = 3;
+  // The detail the reason's errors carry.
   DetailKind detail = 4;
+  // Whether retrying the same request can succeed.
   bool retryable = 5;
+  // Whether the reason gets a sentinel error of its own, bound to its code:
+  // errors wrapping it map to this reason without naming it.
   bool sentinel = 6;
 }

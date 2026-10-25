@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"unicode"
@@ -20,6 +21,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/the-protobuf-project/sdk/plugin/config"
+	"github.com/the-protobuf-project/sdk/plugin/backend/pipeline"
 	"github.com/the-protobuf-project/sdk/plugin/ir"
 	"github.com/the-protobuf-project/sdk/plugin/license"
 )
@@ -27,6 +29,7 @@ import (
 // defaultDeps are go.mod's requirements; go mod tidy settles the rest.
 var defaultDeps = map[string]string{
 	"github.com/googleapis/gax-go/v2":           "v2.27.0",
+	resourceNamesModule:                         "v0.0.0-20260616190751-3e187a5d3da5",
 	"google.golang.org/api":                     "v0.308.0",
 	"google.golang.org/genproto/googleapis/rpc": "v0.0.0-20261019180522-ce908d29299b",
 	"google.golang.org/grpc":                    "v1.84.0",
@@ -62,6 +65,8 @@ type repoView struct {
 	Layers         string
 	ResourceMap    string
 	Services       []*serviceDoc
+	// The workflows' parts shared by every language (package pipeline).
+	SandboxJob, SandboxDependabot, VersionJob, Triggers, NotesStep string
 }
 
 type docsView struct{ Resources bool }
@@ -116,6 +121,9 @@ func (g *gen) repo() ([]genFile, error) {
 		rv.ReadmeTitle = g.cfg.Title + " Go SDK"
 	}
 	for _, r := range g.cfg.Docs.Recipes {
+		if !r.For("go") {
+			continue
+		}
 		rv.Recipes = append(rv.Recipes, recipeView{Title: r.Title, Body: strings.TrimSpace(r.Body)})
 	}
 	rv.Plugin = g.cfg.Source.Plugin
@@ -175,7 +183,26 @@ func (g *gen) repo() ([]genFile, error) {
 		rv.Examples = kept
 	}
 
+	rv.SandboxJob = pipeline.Sandbox(g.cfg.Publish.Sandbox, `      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+`, `for d in examples/*/; do
+  echo "== $d"
+  go run "./$d"
+done`)
+	rv.SandboxDependabot = pipeline.Dependabot(g.cfg.Publish.Sandbox)
+	rv.VersionJob = pipeline.Version([]string{"go.mod", "go.sum"})
+	rv.Triggers, rv.NotesStep = pipeline.Triggers, pipeline.Notes
+
 	var out []genFile
+	extra, err := pipeline.Files(g.cfg)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range pipeline.Paths(extra) {
+		out = append(out, genFile{path: p, content: extra[p]})
+	}
 	text := []struct{ tmpl, path string }{
 		{"repo/go.mod.tmpl", "go.mod"},
 		{"repo/README.md.tmpl", "README.md"},
@@ -313,90 +340,245 @@ func (g *gen) serviceDoc(s *svcView) (*serviceDoc, error) {
 	return sd, nil
 }
 
-// snippet is a short call of m for the README.
+// snippet is a short call of m for the README: every required field set
+// to a value of its type, the error handled.
 func (g *gen) snippet(s *svcView, m *methodView) string {
 	params, _ := g.goName(m.Params)
-	in := g.message(m.Params)
-	var lines []string
-	if in != nil {
-		for _, name := range m.Fill {
-			f := fieldByName(in, name)
-			if f == nil {
-				continue
-			}
-			lines = append(lines, fmt.Sprintf("\t%s: %s,", f.GoName, g.placeholder(f)))
-		}
-	}
-	body := "{}"
-	if len(lines) > 0 {
-		body = "{\n" + strings.Join(lines, "\n") + "\n}"
-	}
+	body := g.literal(g.message(m.Params), m.Fill, 0, httpNames(m.M))
 	call := fmt.Sprintf("client.%s.%s(ctx, &%s%s)", s.Access(), m.Name, params, body)
 	switch {
 	case m.Paged:
 		item := "item"
-		return fmt.Sprintf("pager := client.%s.%sAutoPaging(ctx, &%s%s)\nfor pager.Next() {\n\t%s := pager.Current()\n\t_ = %s\n}\nif err := pager.Err(); err != nil {\n\treturn err\n}", s.Access(), m.Name, params, body, item, item)
+		if m.Item != "" {
+			if t, ok := g.goName(m.Item); ok {
+				item = lowerFirst(t[strings.LastIndex(t, ".")+1:])
+			}
+		}
+		return fmt.Sprintf("for %s, err := range client.%s.%sAutoPaging(ctx, &%s%s).All() {\n\tif err != nil {\n\t\treturn err\n\t}\n\tfmt.Println(%s.String())\n}",
+			item, s.Access(), m.Name, params, body, item)
 	case m.Result == "":
 		return "if err := " + call + "; err != nil {\n\treturn err\n}"
 	default:
 		r, _ := g.goName(m.Result)
-		return lowerFirst(r[strings.LastIndex(r, ".")+1:]) + ", err := " + call + "\nif err != nil {\n\treturn err\n}"
+		v := lowerFirst(r[strings.LastIndex(r, ".")+1:])
+		return v + ", err := " + call + "\nif err != nil {\n\treturn err\n}\nfmt.Println(" + v + ".String())"
 	}
 }
 
-// placeholder is an example value of a field for snippets.
-func (g *gen) placeholder(f *protogen.Field) string {
-	switch {
-	case f.Desc.IsList():
-		return g.fieldGoType(f) + "{ /* … */ }"
-	case f.Desc.IsMap():
-		return g.fieldGoType(f) + "{ /* … */ }"
+// literal is the body of a composite literal of msg setting fields (or,
+// when fields is nil, msg's own REQUIRED fields), indented for depth. names
+// are example values of string fields, by field name.
+func (g *gen) literal(msg *protogen.Message, fields []string, depth int, names map[string]string) string {
+	if msg == nil {
+		return "{}"
 	}
+	if fields == nil {
+		if im := g.api.Message(string(msg.Desc.FullName())); im != nil {
+			for _, f := range im.Fields {
+				if hasBehavior(f, "REQUIRED") && !hasBehavior(f, "OUTPUT_ONLY") {
+					fields = append(fields, f.Name)
+				}
+			}
+		}
+	}
+	ind := strings.Repeat("\t", depth+1)
+	var lines []string
+	for _, name := range fields {
+		f := fieldByName(msg, name)
+		if f == nil {
+			continue
+		}
+		v, ok := names[name]
+		if ok && f.Desc.Kind() == protoreflect.StringKind && !f.Desc.IsList() {
+			v = `"` + v + `"`
+		} else {
+			v = g.placeholder(f, depth+1)
+		}
+		lines = append(lines, fmt.Sprintf("%s%s: %s,", ind, f.GoName, v))
+	}
+	if len(lines) == 0 {
+		return "{}"
+	}
+	return "{\n" + strings.Join(lines, "\n") + "\n" + strings.Repeat("\t", depth) + "}"
+}
+
+func hasBehavior(f *ir.Field, b string) bool {
+	for _, x := range f.Behaviors {
+		if x == b {
+			return true
+		}
+	}
+	return false
+}
+
+// wellKnown are values for the well-known and common Google types.
+var wellKnown = map[string]string{
+	"google.protobuf.Timestamp": "timestamppb.Now()",
+	"google.protobuf.Duration":  "durationpb.New(30 * time.Minute)",
+	"google.protobuf.Struct":    `structpb.NewStringValue("value").GetStructValue()`,
+	"google.protobuf.Value":     `structpb.NewStringValue("value")`,
+	"google.type.Interval":      "&interval.Interval{StartTime: timestamppb.Now(), EndTime: timestamppb.New(time.Now().Add(time.Hour))}",
+	"google.type.Date":          "&date.Date{Year: 2026, Month: 1, Day: 31}",
+	"google.type.TimeZone":      `&datetime.TimeZone{Id: "Europe/London"}`,
+}
+
+// placeholder is an example value of a field for snippets.
+func (g *gen) placeholder(f *protogen.Field, depth int) string {
+	switch {
+	case f.Desc.IsMap():
+		k, v := f.Message.Fields[0], f.Message.Fields[1]
+		return g.fieldGoType(f) + "{" + g.scalar(k, "key") + ": " + g.elem(v, depth) + "}"
+	case f.Desc.IsList():
+		if f.Desc.Kind() == protoreflect.MessageKind {
+			return g.fieldGoType(f) + "{" + strings.TrimPrefix(g.elem(f, depth), "&"+strings.TrimPrefix(strings.TrimPrefix(g.fieldGoType(f), "[]"), "*")) + "}"
+		}
+		return g.fieldGoType(f) + "{" + g.elem(f, depth) + "}"
+	}
+	return g.elem(f, depth)
+}
+
+// elem is a value of one element of f.
+func (g *gen) elem(f *protogen.Field, depth int) string {
+	switch f.Desc.Kind() {
+	case protoreflect.MessageKind, protoreflect.GroupKind:
+		if v, ok := wellKnown[string(f.Message.Desc.FullName())]; ok {
+			return v
+		}
+		if f.Message.Desc.FullName() == "google.protobuf.FieldMask" {
+			return `&fieldmaskpb.FieldMask{Paths: []string{"display_name"}}`
+		}
+		t := "&" + g.qualified(f.Message.GoIdent)
+		if depth > 2 {
+			return t + "{}"
+		}
+		return t + g.literal(f.Message, nil, depth, nil)
+	case protoreflect.EnumKind:
+		for _, v := range f.Enum.Values {
+			if v.Desc.Number() != 0 {
+				return g.qualified(v.GoIdent)
+			}
+		}
+		return g.qualified(f.Enum.Values[0].GoIdent)
+	}
+	return g.scalar(f, kebab(string(f.Desc.Name())))
+}
+
+// scalar is a value of a scalar field; text is what a string holds when the
+// field names no resource.
+func (g *gen) scalar(f *protogen.Field, text string) string {
 	switch f.Desc.Kind() {
 	case protoreflect.StringKind:
-		switch string(f.Desc.Name()) {
-		case "name", "parent":
-			return `"` + g.examplePattern(f) + `"`
+		if p := g.examplePattern(f); p != "" {
+			return `"` + p + `"`
 		}
-		return `"…"`
-	case protoreflect.MessageKind:
-		return "&" + strings.TrimPrefix(g.fieldGoType(f), "*") + "{ /* … */ }"
+		return `"` + text + `"`
 	case protoreflect.BoolKind:
 		return "true"
-	case protoreflect.EnumKind:
-		return g.qualified(f.Enum.Values[len(f.Enum.Values)-1].GoIdent)
 	case protoreflect.BytesKind:
-		return "[]byte(\"…\")"
+		return `[]byte("` + text + `")`
+	case protoreflect.FloatKind, protoreflect.DoubleKind:
+		return "1.5"
 	}
 	return "1"
 }
 
-// examplePattern is a name's resource pattern, from its resource reference.
-func (g *gen) examplePattern(f *protogen.Field) string {
-	for _, m := range g.api.Messages {
-		if m.FullName != string(f.Parent.Desc.FullName()) {
-			continue
+// kebab is a proto field name as example text: "display_name" is
+// "display-name", "hold_id" is "my-hold".
+func kebab(name string) string {
+	if strings.HasSuffix(name, "_id") {
+		return "my-" + strings.ReplaceAll(strings.TrimSuffix(name, "_id"), "_", "-")
+	}
+	return strings.ReplaceAll(name, "_", "-")
+}
+
+var pathVariable = regexp.MustCompile(`\{([a-z0-9_.]+)=([^}]+)\}`)
+
+// httpNames are example values of the fields m's HTTP binding captures,
+// from the binding's patterns: {parent=organizationalUnits/*} is
+// "organizationalUnits/my-organizational-unit".
+func httpNames(m *ir.Method) map[string]string {
+	if m == nil || m.HTTP == nil {
+		return nil
+	}
+	out := map[string]string{}
+	for _, v := range pathVariable.FindAllStringSubmatch(m.HTTP.Path, -1) {
+		segs := strings.Split(v[2], "/")
+		for i, s := range segs {
+			switch {
+			case s == "**":
+				segs[i] = "my-path"
+			case s == "*" && i > 0:
+				segs[i] = "my-" + singularKebab(segs[i-1])
+			case s == "*":
+				segs[i] = "my-" + strings.ReplaceAll(v[1], "_", "-")
+			}
 		}
-		if fd := m.Field(string(f.Desc.Name())); fd != nil && fd.Reference != nil {
-			t := fd.Reference.Type
-			if t == "" {
-				t = fd.Reference.ChildType
+		out[v[1]] = strings.Join(segs, "/")
+	}
+	return out
+}
+
+// singularKebab is a collection segment as one item's example name:
+// "organizationalUnits" is "organizational-unit".
+func singularKebab(collection string) string {
+	var b strings.Builder
+	for i, r := range strings.TrimSuffix(collection, "s") {
+		if r >= 'A' && r <= 'Z' {
+			if i > 0 {
+				b.WriteByte('-')
 			}
-			if t == "*" {
-				return "…"
-			}
-			if r := g.api.Resource(t); r != nil && len(r.Patterns) > 0 {
-				p := r.Patterns[0]
-				if fd.Reference.Type == "" { // a parent: the child's pattern without its last segment pair
-					if segs := strings.Split(p, "/"); len(segs) > 2 {
-						p = strings.Join(segs[:len(segs)-2], "/")
-					}
-				}
-				return p
-			}
+			r += 'a' - 'A'
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// examplePattern is an example name for a field referring to a resource:
+// its pattern with each variable filled in ("organizationalUnits/{site}" is
+// "organizationalUnits/my-site"), or "" when the field refers to none.
+func (g *gen) examplePattern(f *protogen.Field) string {
+	parent := f.Parent
+	if parent == nil {
+		return ""
+	}
+	im := g.api.Message(string(parent.Desc.FullName()))
+	if im == nil {
+		return ""
+	}
+	fd := im.Field(string(f.Desc.Name()))
+	if fd == nil {
+		return ""
+	}
+	var ref string
+	child := false
+	switch {
+	case fd.Reference != nil && fd.Reference.Type != "":
+		ref = fd.Reference.Type
+	case fd.Reference != nil:
+		ref, child = fd.Reference.ChildType, true
+	case fd.Name == "name" && im.Resource != "":
+		ref = im.Resource
+	default:
+		return ""
+	}
+	r := g.api.Resource(ref)
+	if ref == "*" || r == nil || len(r.Patterns) == 0 {
+		return ""
+	}
+	p := r.Patterns[0]
+	if child { // a parent: the child's pattern without its last segment pair
+		if segs := strings.Split(p, "/"); len(segs) > 2 {
+			p = strings.Join(segs[:len(segs)-2], "/")
 		}
 	}
-	return "…"
+	segs := strings.Split(p, "/")
+	for i, s := range segs {
+		if strings.HasPrefix(s, "{") && strings.HasSuffix(s, "}") {
+			segs[i] = "my-" + strings.ReplaceAll(strings.Trim(s, "{}"), "_", "-")
+		}
+	}
+	return strings.Join(segs, "/")
 }
 
 // fieldGoType is a field's Go type as the root package spells it.
@@ -538,7 +720,10 @@ func (g *gen) baseFiles() ([]genFile, error) {
 		Module: g.module, Title: g.cfg.Title, Description: g.cfg.Description, Version: g.in.Version,
 		GoVersion: g.goCfg.GoVersion, Output: g.goCfg.Output, SPDX: g.cfg.License.SPDX, Copyright: g.cfg.License.Copyright,
 	}
-	deps := map[string]string{"google.golang.org/protobuf": defaultDeps["google.golang.org/protobuf"]}
+	deps := map[string]string{
+		"google.golang.org/protobuf": defaultDeps["google.golang.org/protobuf"],
+		resourceNamesModule:          defaultDeps[resourceNamesModule],
+	}
 	if g.goCfg.Output != "types" {
 		deps["google.golang.org/grpc"] = defaultDeps["google.golang.org/grpc"]
 	}

@@ -30,9 +30,10 @@ Counts the stock of a title.
 
 ```go
 countStockResponse, err := client.Stock.CountStock(ctx, &inventorypb.CountStockRequest{
-	Title: "…",
+	Title: "title",
 })
 if err != nil {
 	return err
 }
+fmt.Println(countStockResponse.String())
 ```

@@ -48,8 +48,8 @@ export interface ClientOptions extends ServiceOptions {
   authToken?: string | null;
 <%- end %>
   /**
-   * 'grpc' or 'rest'; default 'auto': gRPC in Node.js, REST everywhere else
-   * (browsers, web workers, edge runtimes).
+   * 'grpc' or 'rest'; default $<% .EnvPrefix %>_TRANSPORT, else 'auto': gRPC in
+   * Node.js, REST everywhere else (browsers, web workers, edge runtimes).
    */
   transport?: Transport | 'auto';
   /** Plaintext: no TLS (a local server). Default $<% .EnvPrefix %>_INSECURE<% if not .TLS %>, else true<% end %>. */
@@ -58,7 +58,7 @@ export interface ClientOptions extends ServiceOptions {
   caCert?: string | Uint8Array;
   /** The fetch the REST transport uses; default globalThis.fetch. */
   fetch?: typeof fetch;
-  /** gRPC channel options ("grpc.keepalive_time_ms": 10000 …). */
+  /** gRPC channel options such as "grpc.keepalive_time_ms": 10000. */
   grpcOptions?: Record<string, string | number>;
   /** Options per service, by service key. */
   services?: {
@@ -156,7 +156,7 @@ export function resolve(client: ClientOptions, key: string, overrides: readonly 
   const restEndpoint = pick('restEndpoint') ?? env('<% .EnvPrefix %>_REST_ENDPOINT');
   const rest = restEndpoint ? parseEndpoint(restEndpoint, !insecure) : grpc;
   let transport: Transport;
-  switch (client.transport ?? 'auto') {
+  switch (client.transport ?? env('<% .EnvPrefix %>_TRANSPORT') ?? 'auto') {
     case 'grpc':
       transport = 'grpc';
       break;

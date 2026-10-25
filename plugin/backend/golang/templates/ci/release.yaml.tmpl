@@ -1,31 +1,40 @@
 name: Release
 
-# On a version tag: test, publish the tag's CHANGELOG.md section as the
+# On a version tag, or after a Dependabot update of go.mod merged and green
+# on main (released as the next patch version): test, publish the release
+# notes -- the tag's CHANGELOG.md section, or the updates' commits -- as the
 # GitHub release with an SPDX SBOM of the module and a source archive, both
 # with SLSA build provenance (GitHub artifact attestations, Sigstore), and
 # have the Go module proxy and pkg.go.dev fetch the version (a Go module is
 # published by its tag; the fetch makes it visible at once).
 
 on:
-  push:
-    tags: ['v*']
-
+[[.Triggers]]
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write      # Sigstore, for the attestations
-  attestations: write
+  contents: read
 
 jobs:
+[[.VersionJob]]
   release:
     name: Release
+    needs: version
+    if: needs.version.outputs.tag != ''
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write      # Sigstore, for the attestations
+      attestations: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      AUTO: ${{ needs.version.outputs.auto }}
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.version.outputs.tag }}
           fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
@@ -33,19 +42,8 @@ jobs:
           cache: true
       - name: Test
         run: go build ./... && go vet ./... && go test ./...
-      - name: Release notes from CHANGELOG.md
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '
-            /^## / { if (found) exit; if (index($0, "[" v "]")) { found = 1; next } }
-            found { print }
-          ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then
-            echo "::error::CHANGELOG.md has no '## [$version]' section"
-            exit 1
-          fi
-      - name: Source archive, as the module proxy serves it
-        run: git archive --format=zip --prefix="[[.Name]]-go-${GITHUB_REF_NAME}/" -o "source-${GITHUB_REF_NAME}.zip" "$GITHUB_REF_NAME"
+[[.NotesStep]]      - name: Source archive, as the module proxy serves it
+        run: git archive --format=zip --prefix="[[.Name]]-go-${TAG}/" -o "source-${TAG}.zip" "$TAG"
       - name: SBOM (SPDX)
         uses: anchore/sbom-action@v0
         with:
@@ -67,10 +65,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           prerelease=""
-          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $prerelease \
-            "source-${GITHUB_REF_NAME}.zip" sbom.spdx.json
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md $prerelease \
+            "source-${TAG}.zip" sbom.spdx.json
       - name: Publish to the Go module proxy and pkg.go.dev
         run: |
-          curl -fsS "https://proxy.golang.org/[[.ProxyPath]]/@v/${GITHUB_REF_NAME}.info"
-          curl -fsS -X POST "https://pkg.go.dev/fetch/[[.Module]]@${GITHUB_REF_NAME}" || true
+          curl -fsS "https://proxy.golang.org/[[.ProxyPath]]/@v/${TAG}.info"
+          curl -fsS -X POST "https://pkg.go.dev/fetch/[[.Module]]@${TAG}" || true

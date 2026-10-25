@@ -10,15 +10,20 @@
 //	}
 //	defer client.Close()
 //
-//	pager := client.{{.ExampleList}}
+//	for item, err := range client.{{.ExampleListDoc}}.All() {
+//		if err != nil {
+//			return err
+//		}
+//		fmt.Println(item)
+//	}
 //
-// Every request, response and enum of the API is a type of this package,
-// the protobuf message itself; methods take the request message as their
-// params and return the response message. Errors are *Error, matched with
-// errors.Is against the Err… sentinels. The option package configures the
+// Requests, responses and enums are the API's protobuf messages, in the
+// pb/<package>pb packages; methods take the request message as their params
+// and return the response message. Errors are *Error, matched with
+// errors.Is against the Err sentinels. The option package configures the
 // client, one service (option.WithService), or one call.
 package {{.Pkg}}
-{{imp "context" "errors" "fmt" "google.golang.org/grpc" (printf "%s/option" .Module) (printf "%s/internal/requestconfig" .Module)}}
+{{imp "context" "errors" "fmt" "google.golang.org/grpc" (printf "%s/option" .Module) (printf "%s/internal/request" .Module)}}
 {{- range .Roots}}{{imp .GAPIC.ImportPath}}{{end}}
 // Client is {{.Title}} over gRPC, one field per service. It is safe for
 // concurrent use; Close it when done.
@@ -27,7 +32,7 @@ type Client struct {
 {{comment "\t" .FieldDoc}}	{{.Field}} *{{.Type}}
 {{- end}}
 
-	cfg   *requestconfig.Config
+	cfg   *request.Config
 	conns []*grpc.ClientConn
 {{- range .Roots}}{{if .Node.Hidden}}
 	{{camel .Field}} *{{.Type}}
@@ -43,13 +48,13 @@ type Client struct {
 // Connections are opened lazily by gRPC: NewClient does not fail when the
 // server is down; the first call does.
 func NewClient(ctx context.Context, opts ...option.RequestOption) (*Client, error) {
-	cfg, err := requestconfig.New(rawOptions(opts))
+	cfg, err := request.New(rawOptions(opts))
 	if err != nil {
 		return nil, fmt.Errorf("{{.Pkg}}: %w", err)
 	}
 	c := &Client{cfg: cfg}
 	var shared *grpc.ClientConn
-	connFor := func(key string) (*requestconfig.Config, *grpc.ClientConn, error) {
+	connFor := func(key string) (*request.Config, *grpc.ClientConn, error) {
 		sc, own, err := cfg.ForService(key)
 		if err != nil {
 			return nil, nil, err
@@ -109,9 +114,9 @@ func (c *Client) Close() error {
 	return errors.Join(errs...)
 }
 
-// rawOptions converts options to what requestconfig applies.
-func rawOptions(opts []option.RequestOption) []func(*requestconfig.Config) error {
-	out := make([]func(*requestconfig.Config) error, len(opts))
+// rawOptions converts options to what internal/request applies.
+func rawOptions(opts []option.RequestOption) []func(*request.Config) error {
+	out := make([]func(*request.Config) error, len(opts))
 	for i, o := range opts {
 		out[i] = o
 	}

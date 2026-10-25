@@ -186,13 +186,14 @@ carrying the `google.rpc.ErrorInfo` reason, domain and metadata and the
 from acme import AcmeError, ErrorReason, NotFoundError, Shelf
 
 try:
-    client.shelves.create(shelf=Shelf())
+    result = client.shelves.create(shelf=Shelf())
 except NotFoundError:
-    ...
+    result = None  # nothing there: carry on without it
 except AcmeError as err:
     if err.is_reason(ErrorReason.BOOK_LENT):
-        ...
+        raise ValueError(f"fix the request: {err.violations}") from err
     print(err.code, err.reason, err.domain, err.metadata, err.violations)
+    raise
 ```
 
 | Class | Status |
