@@ -160,7 +160,9 @@ runs:
             GOBIN="$RUNNER_TEMP/protoc-gen-sdk-bin" go install "github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v$version"
             ;;
           python)
-            pip install "gapic-generator==$version"
+            # GAPIC renders proto comments as RST through pypandoc, which
+            # needs a pandoc binary; pypandoc_binary's wheels bundle one.
+            pip install "gapic-generator==$version" pypandoc_binary
             ;;
           typescript)
             # GAPIC TypeScript as the-protobuf-project/gapic releases it.

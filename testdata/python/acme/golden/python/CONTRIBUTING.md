@@ -22,7 +22,7 @@ pytest && ruff check . && mypy
 ## Regenerate locally
 
 ```sh
-pip install gapic-generator==1.43.1          # protoc-gen-python_gapic
+pip install gapic-generator==1.43.1 pypandoc_binary  # protoc-gen-python_gapic (and pandoc)
 go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@vtest
 bash scripts/generate.sh
 ```

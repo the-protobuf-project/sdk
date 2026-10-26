@@ -26,7 +26,7 @@ pytest && ruff check . && mypy
 ## Regenerate locally
 
 ```sh
-pip install gapic-generator=={{.GAPICVersion}}          # protoc-gen-python_gapic
+pip install gapic-generator=={{.GAPICVersion}} pypandoc_binary  # protoc-gen-python_gapic (and pandoc)
 go install {{.Plugin}}
 bash scripts/generate.sh
 ```

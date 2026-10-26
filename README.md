@@ -90,7 +90,7 @@ flowchart LR
 ```sh
 brew install the-protobuf-project/tap/protoc-gen-sdk
 brew install the-protobuf-project/tap/protoc-gen-go-gapic   # the Go engine
-brew install the-protobuf-project/tap/protoc-gen-python-gapic   # the Python engine (or: pip install gapic-generator==1.43.1)
+brew install the-protobuf-project/tap/protoc-gen-python-gapic   # the Python engine (or: pip install gapic-generator==1.43.1 pypandoc_binary)
 brew install the-protobuf-project/tap/protoc-gen-typescript-gapic   # the TypeScript engine (needs Node.js)
 # or
 go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@latest
