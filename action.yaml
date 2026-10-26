@@ -142,7 +142,7 @@ runs:
           # the action's own source, at that ref.
           go build -C "$GITHUB_ACTION_PATH" -o "$bin/protoc-gen-sdk" ./plugin/cmd/protoc-gen-sdk
         fi
-        protoc-gen-sdk --version
+        "$bin/protoc-gen-sdk" --version
 
     - name: Install GAPIC
       shell: bash
