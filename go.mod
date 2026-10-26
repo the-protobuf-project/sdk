@@ -7,10 +7,10 @@ go 1.26.5
 
 require (
 	github.com/bufbuild/protocompile v0.14.1
-	github.com/the-protobuf-project/protokit v1.3.5
+	github.com/the-protobuf-project/protokit v1.3.6
 	google.golang.org/genproto/googleapis/api v0.0.0-20261019180522-ce908d29299b
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
 )
 
-require golang.org/x/sync v0.21.0 // indirect
+require golang.org/x/sync v0.24.0 // indirect
