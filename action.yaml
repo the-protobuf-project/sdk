@@ -109,7 +109,7 @@ runs:
       with:
         node-version-file: ${{ inputs.directory }}/.nvmrc
     - if: inputs.language == 'python'
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: "3.13"
 
