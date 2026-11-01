@@ -100,7 +100,7 @@ runs:
 
     # Go builds protoc-gen-sdk from source when there is no release to
     # download, and is the Go SDK's toolchain.
-    - uses: actions/setup-go@v6
+    - uses: actions/setup-go@v7
       with:
         go-version: stable
         cache: false
