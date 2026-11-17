@@ -257,7 +257,7 @@ Lends a book out.
 
 ```go
 book, err := client.Shelves.Books.Lend(ctx, &shoppb.LendBookRequest{
-	Name: "shelves/my-shelve/books/my-book",
+	Name:     "shelves/my-shelve/books/my-book",
 	Borrower: "borrower",
 })
 if err != nil {

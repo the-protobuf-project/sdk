@@ -11,7 +11,15 @@ page).
 ## client.shelves.create
 
 ```python
-client.shelves.create(request=None, *, shelf_id, shelf, timeout, max_retries, metadata) -> Shelf
+def create(
+    request=None,
+    *,
+    shelf_id,
+    shelf,
+    timeout,
+    max_retries,
+    metadata,
+) -> Shelf: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.CreateShelf` (`POST /v1/shelves`).
@@ -30,7 +38,7 @@ result = client.shelves.create(shelf=Shelf())
 ## client.shelves.get
 
 ```python
-client.shelves.get(request=None, *, name, timeout, max_retries, metadata) -> Shelf
+def get(request=None, *, name, timeout, max_retries, metadata) -> Shelf: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.GetShelf` (`GET /v1/{name=shelves/*}`).
@@ -48,7 +56,15 @@ result = client.shelves.get(name="shelves/shelf-1")
 ## client.shelves.list
 
 ```python
-client.shelves.list(request=None, *, page_size, page_token, timeout, max_retries, metadata) -> SyncPage[Shelf]
+def list(
+    request=None,
+    *,
+    page_size,
+    page_token,
+    timeout,
+    max_retries,
+    metadata,
+) -> SyncPage[Shelf]: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.ListShelves` (`GET /v1/shelves`).
@@ -68,7 +84,15 @@ for item in client.shelves.list():
 ## client.shelves.update
 
 ```python
-client.shelves.update(request=None, *, shelf, update_mask, timeout, max_retries, metadata) -> Shelf
+def update(
+    request=None,
+    *,
+    shelf,
+    update_mask,
+    timeout,
+    max_retries,
+    metadata,
+) -> Shelf: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.UpdateShelf` (`PATCH /v1/{shelf.name=shelves/*}`).
@@ -87,7 +111,16 @@ result = client.shelves.update(shelf=Shelf())
 ## client.shelves.delete
 
 ```python
-client.shelves.delete(request=None, *, name, etag, force, timeout, max_retries, metadata) -> None
+def delete(
+    request=None,
+    *,
+    name,
+    etag,
+    force,
+    timeout,
+    max_retries,
+    metadata,
+) -> None: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.DeleteShelf` (`DELETE /v1/{name=shelves/*}`).
@@ -107,7 +140,16 @@ client.shelves.delete(name="shelves/shelf-1")
 ## client.shelves.books.create
 
 ```python
-client.shelves.books.create(request=None, *, parent, book_id, book, timeout, max_retries, metadata) -> Book
+def create(
+    request=None,
+    *,
+    parent,
+    book_id,
+    book,
+    timeout,
+    max_retries,
+    metadata,
+) -> Book: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.CreateBook` (`POST /v1/{parent=shelves/*}/books`).
@@ -127,7 +169,7 @@ result = client.shelves.books.create(parent="shelves/shelf-1", book=Book())
 ## client.shelves.books.get
 
 ```python
-client.shelves.books.get(request=None, *, name, timeout, max_retries, metadata) -> Book
+def get(request=None, *, name, timeout, max_retries, metadata) -> Book: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.GetBook` (`GET /v1/{name=shelves/*/books/*}`).
@@ -145,7 +187,16 @@ result = client.shelves.books.get(name="shelves/shelf-1/books/book-1")
 ## client.shelves.books.list
 
 ```python
-client.shelves.books.list(request=None, *, parent, page_size, page_token, timeout, max_retries, metadata) -> SyncPage[Book]
+def list(
+    request=None,
+    *,
+    parent,
+    page_size,
+    page_token,
+    timeout,
+    max_retries,
+    metadata,
+) -> SyncPage[Book]: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.ListBooks` (`GET /v1/{parent=shelves/*}/books`).
@@ -166,7 +217,7 @@ for item in client.shelves.books.list(parent="shelves/shelf-1"):
 ## client.shelves.books.lend
 
 ```python
-client.shelves.books.lend(request=None, *, name, borrower, timeout, max_retries, metadata) -> Book
+def lend(request=None, *, name, borrower, timeout, max_retries, metadata) -> Book: ...
 ```
 
 Calls `acme.shop.v1.ShelfService.LendBook` (`POST /v1/{name=shelves/*/books/*}:lend`).

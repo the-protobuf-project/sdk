@@ -12,7 +12,14 @@ page).
 ## client.stock.count_stock
 
 ```python
-client.stock.count_stock(request=None, *, title, timeout, max_retries, metadata) -> CountStockResponse
+def count_stock(
+    request=None,
+    *,
+    title,
+    timeout,
+    max_retries,
+    metadata,
+) -> CountStockResponse: ...
 ```
 
 Calls `acme.inventory.v1.Inventory.CountStock` (`POST /v1/inventory:countStock`).

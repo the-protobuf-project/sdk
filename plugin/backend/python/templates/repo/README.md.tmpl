@@ -52,11 +52,11 @@ from {{.Module}} import {{.Client}}{{range .ReadmeTypes}}, {{.}}{{end}}
 
 with {{.Client}}() as client:
 {{- with .SampleList}}
-    for item in {{.S.Access}}.{{.Name}}({{.SampleArgs}}):
+    {{pycall 4 (printf "for item in %s.%s" .S.Access .Name) .SampleArgList ":"}}
         print(item)
 {{- end}}
 {{- with .Sample}}
-    result = {{.S.Access}}.{{.Name}}({{.SampleArgs}})
+    {{pycall 4 (printf "result = %s.%s" .S.Access .Name) .SampleArgList ""}}
     print(result)
 {{- end}}
 ```
@@ -72,11 +72,11 @@ from {{.Module}} import {{.AsyncClient}}{{range .ReadmeTypes}}, {{.}}{{end}}
 async def main() -> None:
     async with {{.AsyncClient}}() as client:
 {{- with .SampleList}}
-        async for item in {{.S.Access}}.{{.Name}}({{.SampleArgs}}):
+        {{pycall 8 (printf "async for item in %s.%s" .S.Access .Name) .SampleArgList ":"}}
             print(item)
 {{- end}}
 {{- with .Sample}}
-        result = await {{.S.Access}}.{{.Name}}({{.SampleArgs}})
+        {{pycall 8 (printf "result = await %s.%s" .S.Access .Name) .SampleArgList ""}}
         print(result)
 {{- end}}
 
@@ -114,10 +114,10 @@ client = {{.Client}}(
     services={ {{- with index .Roots 0}}"{{.Key}}"{{end}}: {"timeout": 2.0, "max_retries": 0}},
 )
 {{- with index .Roots 0}}
-fast = {{.Access}}.with_options(timeout=1.0, metadata={"x-request-id": "42"})
+{{pycall 0 (printf "fast = %s.with_options" .Access) (args nil "timeout=1.0" `metadata={"x-request-id": "42"}`) ""}}
 {{- end}}
 {{- with .Sample}}
-{{.S.Access}}.{{.Name}}({{with .SampleArgs}}{{.}}, {{end}}timeout=5.0, max_retries=3, metadata={"x-trace": "1"})
+{{pycall 0 (printf "%s.%s" .S.Access .Name) (args .SampleArgList "timeout=5.0" "max_retries=3" `metadata={"x-trace": "1"}`) ""}}
 {{- end}}
 quiet = client.with_options(max_retries=0)  # shares the channel
 ```
@@ -170,7 +170,7 @@ with `==`; nested types are attributes of their parent.
 ```python
 from {{$.Module}} import {{.Request}}
 
-request = {{.Request}}({{.SampleArgs}})
+{{pycall 0 (printf "request = %s" .Request) .SampleArgList ""}}
 {{.S.Access}}.{{.Name}}(request)
 ```
 {{- end}}
@@ -186,10 +186,10 @@ protobuf message.
 every item of every page; the next page is fetched when one runs out:
 
 ```python
-for item in {{.S.Access}}.{{.Name}}({{.SampleArgs}}):
+{{pycall 0 (printf "for item in %s.%s" .S.Access .Name) .SampleArgList ":"}}
     print(item)
 
-page = {{.S.Access}}.{{.Name}}({{with .SampleArgs}}{{.}}, {{end}}page_size=10)
+{{pycall 0 (printf "page = %s.%s" .S.Access .Name) (args .SampleArgList "page_size=10") ""}}
 print(page.items, page.next_page_token)
 while page.has_next_page():
     page = page.get_next_page()
@@ -198,10 +198,10 @@ while page.has_next_page():
 With asyncio, `async for` over the call, or `await` it for the first page:
 
 ```python
-async for item in {{.S.Access}}.{{.Name}}({{.SampleArgs}}):
+{{pycall 0 (printf "async for item in %s.%s" .S.Access .Name) .SampleArgList ":"}}
     print(item)
 
-page = await {{.S.Access}}.{{.Name}}({{.SampleArgs}})
+{{pycall 0 (printf "page = await %s.%s" .S.Access .Name) .SampleArgList ""}}
 ```
 {{- else}}
 
@@ -219,7 +219,7 @@ from {{.Module}} import {{.ErrorBase}}, ErrorReason, NotFoundError{{range .Readm
 
 try:
 {{- with .Sample}}
-    result = {{.S.Access}}.{{.Name}}({{.SampleArgs}})
+    {{pycall 4 (printf "result = %s.%s" .S.Access .Name) .SampleArgList ""}}
 {{- else}}
     result = None
 {{- end}}

@@ -133,6 +133,8 @@ type methodView struct {
 	// SampleArgs are the REQUIRED keyword arguments with sample values
 	// ("shelf=Shelf()"); ItemSample a sample page item.
 	SampleArgs, ItemSample string
+	// SampleArgList are SampleArgs one by one, for pycall.
+	SampleArgList []string
 }
 
 // paramView is one keyword argument: one request field.
@@ -409,6 +411,7 @@ func (g *gen) methodView(sv *svcView, m *ir.Method) (*methodView, error) {
 		}
 	}
 	mv.SampleArgs = strings.Join(sargs, ", ")
+	mv.SampleArgList = sargs
 	if p := m.Pagination; p != nil {
 		mv.Paged = true
 		mv.ItemsAttr = fieldAttr(p.ItemsField)
