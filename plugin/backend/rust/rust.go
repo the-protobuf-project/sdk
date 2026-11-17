@@ -75,6 +75,9 @@ type gen struct {
 	v         *view
 	// gapicDeps are the workspace dependencies librarian's crates use.
 	gapicDeps map[string]bool
+	// pkgOf maps every message and enum full name of the request to its
+	// proto package.
+	pkgOf map[string]string
 }
 
 // Generate implements backend.Backend.

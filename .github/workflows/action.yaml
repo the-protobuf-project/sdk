@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [go, typescript, python]
+        language: [go, typescript, python, rust]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

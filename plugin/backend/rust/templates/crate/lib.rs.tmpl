@@ -48,6 +48,11 @@ pub use std::time::Duration;
 /// The protobuf well-known types (`Timestamp`, `Duration`, `FieldMask`, ...)
 /// the API's messages use.
 pub use wkt;
+{{- range .GoogleCrates}}
+
+/// The `{{.Proto}}` types the API's messages use.
+pub use {{.Lib}};
+{{- end}}
 {{- range .TypeGroups}}
 
 pub use {{.Lib}}::model::{

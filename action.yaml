@@ -190,7 +190,7 @@ runs:
             mkdir -p "$dir"
             gh release download "rs-v$version" --repo the-protobuf-project/gapic --pattern "$archive" --pattern checksums.txt --dir "$dir"
             (cd "$dir" && grep " $archive\$" checksums.txt | sha256sum -c -)
-            tar -xzf "$dir/$archive" -C "$bin" librarian
+            tar -xzf "$dir/$archive" -C "$bin" ./librarian
             case "$arch" in
               amd64) taplo=taplo-linux-x86_64.gz sum=8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156 ;;
               arm64) taplo=taplo-linux-aarch64.gz sum=033681d01eec8376c3fd38fa3703c79316f5e14bb013d859943b60a07bccdcc3 ;;

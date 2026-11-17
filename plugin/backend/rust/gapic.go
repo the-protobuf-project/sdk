@@ -17,7 +17,8 @@ package rust
 //     YAML per package (its title and default host);
 //   - bin/protoc: protoc-gen-sdk itself, which answers librarian's (and
 //     prost-build's) protoc calls from the CodeGeneratorRequest (protoc.go);
-//   - librarian.yaml: one library per package, gRPC transport, the Google
+//   - librarian.yaml: one library per package, gRPC transport (methods
+//     without an HTTP binding included), the Google
 //     packages mapped to the published google-cloud-* crates and the API's
 //     own packages to their sibling GAPIC crates; packages of no crate
 //     (annotations only, such as service.v1) are left unmapped;
@@ -83,7 +84,7 @@ func (g *gen) runLibrarian() ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	if err := g.workspace(tmp); err != nil {
 		return nil, err
 	}
@@ -260,7 +261,7 @@ func (g *gen) librarianYAML(dir string) []byte {
 	b.WriteString("    generate_setter_samples: \"false\"\n    generate_rpc_samples: \"false\"\n")
 	b.WriteString("libraries:\n")
 	for _, p := range g.v.Packages {
-		fmt.Fprintf(&b, "  - name: %s\n    version: 0.0.0\n    copyright_year: \"2026\"\n    output: gapic/%s\n    rust:\n      default_transport: grpc\n    apis:\n      - path: %s\n", p.Crate, p.Crate, p.APIPath)
+		fmt.Fprintf(&b, "  - name: %s\n    version: 0.0.0\n    copyright_year: \"2026\"\n    output: gapic/%s\n    rust:\n      default_transport: grpc\n      include_grpc_only_methods: true\n    apis:\n      - path: %s\n", p.Crate, p.Crate, p.APIPath)
 	}
 	return []byte(b.String())
 }
@@ -284,6 +285,16 @@ func (g *gen) rewriteGAPIC(rel string, b []byte) []byte {
 		if !strings.HasPrefix(s, "//") {
 			s = strings.TrimLeft(s, "\n")
 		}
+		if rel == "src/convert.rs" {
+			s = foreignMatchArms(s)
+		}
+		if rel == "src/lib.rs" {
+			// A service without google.api.default_host leaves librarian's
+			// default host empty, a URI the GAPIC client refuses even when
+			// given an endpoint: the client's host instead.
+			s = strings.Replace(s, `const DEFAULT_HOST: &str = "https:///";`,
+				fmt.Sprintf(`const DEFAULT_HOST: &str = "https://%s/";`, g.api.Client.Host), 1)
+		}
 	case rel == "Cargo.toml":
 		s = gapicTomlHeader.ReplaceAllLiteralString(s, strings.TrimSuffix(g.licenseHeader("#"), "\n")+"\n")
 		s = tomlVersion.ReplaceAllLiteralString(s, "version.workspace = true")
@@ -293,6 +304,62 @@ func (g *gen) rewriteGAPIC(rel string, b []byte) []byte {
 		}
 	}
 	return []byte(s)
+}
+
+// foreignImpl is the header of a ToProto impl for a type of another crate
+// (not crate:: or super::), up to its opening brace.
+var foreignImpl = regexp.MustCompile(`(?m)^impl gaxi::prost::ToProto<[^{]*?>\s+for ([a-z_][\w:]*)\s*\{`)
+
+// foreignMatchArms adds a wildcard arm to every match on a type of another
+// crate in librarian's prost conversions. librarian matches such a oneof
+// (google.type.DateTime's time_offset) exhaustively, but the other crate
+// marks it #[non_exhaustive], which needs a wildcard arm across crates.
+func foreignMatchArms(s string) string {
+	var out strings.Builder
+	for {
+		loc := foreignImpl.FindStringSubmatchIndex(s)
+		if loc == nil {
+			out.WriteString(s)
+			return out.String()
+		}
+		typ := s[loc[2]:loc[3]]
+		bodyEnd := matchingBrace(s, loc[1]-1)
+		if bodyEnd < 0 {
+			out.WriteString(s)
+			return out.String()
+		}
+		body := s[loc[1]:bodyEnd]
+		if !strings.HasPrefix(typ, "crate::") && !strings.HasPrefix(typ, "super::") {
+			if i := strings.Index(body, "match self {"); i >= 0 {
+				open := i + len("match self {") - 1
+				end := matchingBrace(body, open)
+				line := body[strings.LastIndex(body[:end], "\n")+1 : end]
+				indent := line[:len(line)-len(strings.TrimLeft(line, " "))]
+				arm := indent + "    #[allow(unreachable_patterns)]\n" + indent + "    _ => Err(gaxi::prost::ConvertError::Unimplemented),\n"
+				lineStart := strings.LastIndex(body[:end], "\n") + 1
+				body = body[:lineStart] + arm + body[lineStart:]
+			}
+		}
+		out.WriteString(s[:loc[1]] + body)
+		s = s[bodyEnd:]
+	}
+}
+
+// matchingBrace is the index of the brace closing the one at open.
+func matchingBrace(s string, open int) int {
+	depth := 0
+	for i := open; i < len(s); i++ {
+		switch s[i] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 // checkGAPIC requires librarian's output to have the clients the facade
@@ -312,7 +379,7 @@ func (g *gen) checkGAPIC(files []genFile) error {
 			return fmt.Errorf("sdk: rust: librarian's %s has no client %s; is librarian %s installed?", s.Pkg.Crate, s.GAPIC, g.rCfg.GAPIC.Version)
 		}
 		for _, m := range s.Methods {
-			if !strings.Contains(client, "pub fn "+m.GAPICName+"(&self)") {
+			if !regexp.MustCompile(`pub fn ` + regexp.QuoteMeta(m.GAPICName) + `\(\s*&self`).MatchString(client) {
 				return fmt.Errorf("sdk: rust: librarian's %s has no method %s for %s", s.GAPIC, m.GAPICName, m.M.FullName)
 			}
 		}

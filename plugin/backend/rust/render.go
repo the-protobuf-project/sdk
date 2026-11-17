@@ -482,6 +482,16 @@ var facadeDeps = map[string]bool{
 	"prost-types": true, "tokio": true, "wkt": true,
 }
 
+// googleDep reports whether the SDK crate re-exports the crate.
+func googleDep(v *view, name string) bool {
+	for _, c := range v.GoogleCrates {
+		if c.Crate == name {
+			return true
+		}
+	}
+	return false
+}
+
 // workspaceVersion is the version in Cargo.toml; the release workflow sets
 // the tag's (as the other SDKs' take theirs from the tag).
 const workspaceVersion = "0.0.0"
@@ -509,6 +519,9 @@ func (g *gen) workspaceToml(members []string, facade bool) []byte {
 			"http.workspace = true", "wkt.workspace = true"}
 		for _, p := range v.Packages {
 			deps = append(deps, p.Crate+".workspace = true")
+		}
+		for _, c := range v.GoogleCrates {
+			deps = append(deps, c.Crate+".workspace = true")
 		}
 		sort.Strings(deps)
 		b.WriteString(strings.Join(deps, "\n") + "\n\n[dev-dependencies]\n")
@@ -554,7 +567,7 @@ func (g *gen) workspaceToml(members []string, facade bool) []byte {
 	for _, d := range deps {
 		// The final workspace lists what its crates use (cargo warns of the
 		// rest); librarian's gets every one its crates might.
-		if facade && !facadeDeps[d[0]] && !g.gapicDeps[d[0]] && !strings.HasPrefix(d[0], g.rCfg.Crate+"-gapic-") {
+		if facade && !facadeDeps[d[0]] && !g.gapicDeps[d[0]] && !strings.HasPrefix(d[0], g.rCfg.Crate+"-gapic-") && !googleDep(v, d[0]) {
 			continue
 		}
 		fmt.Fprintf(&b, "%s = %s\n", d[0], d[1])

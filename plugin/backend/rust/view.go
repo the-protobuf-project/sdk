@@ -18,6 +18,7 @@ import (
 	"unicode"
 
 	"github.com/iancoleman/strcase"
+	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/ir"
@@ -53,10 +54,19 @@ type view struct {
 	// Sample is the method the README, examples and tests lead with;
 	// SampleList a paged method, if any.
 	Sample, SampleList *methodView
+	// GoogleCrates are the published google-cloud-* crates of the Google
+	// packages the API's messages use (google.type ...), re-exported from
+	// the crate root like wkt.
+	GoogleCrates []*googleCrate
 	// RequiredSample is a method with a REQUIRED field, for the tests.
 	RequiredSample *methodView
 	// ReadmeTypes are the crate root's names the samples use.
 	ReadmeTypes []string
+}
+
+// googleCrate is a published crate of a Google proto package.
+type googleCrate struct {
+	Package, Crate, Lib, Proto string
 }
 
 var identRE = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
@@ -65,6 +75,9 @@ var identRE = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
 // Rust expressions refer to, sorted: what a snippet imports.
 func (v *view) uses(exprs ...string) []string {
 	names := map[string]bool{"wkt": true}
+	for _, c := range v.GoogleCrates {
+		names[c.Lib] = true
+	}
 	for _, t := range v.Types {
 		names[t.Name] = true
 		if t.SDKModule != "" {
@@ -280,6 +293,25 @@ func (g *gen) view() (*view, error) {
 			}
 		}
 	}
+
+	// The Google packages the API's messages use, by their crates.
+	g.pkgOf = map[string]string{}
+	for _, f := range g.in.Request.GetProtoFile() {
+		g.indexPackage(f.GetPackage(), f.GetPackage(), f.GetMessageType(), f.GetEnumType())
+	}
+	usedGoogle := map[string]bool{}
+	for _, m := range g.api.Messages {
+		for _, f := range m.Fields {
+			for _, t := range []string{f.TypeName, f.MapValue} {
+				if c := googleCrateOf(g.pkgOf[t]); c != nil && !usedGoogle[c.Crate] {
+					usedGoogle[c.Crate] = true
+					v.GoogleCrates = append(v.GoogleCrates, c)
+				}
+			}
+		}
+	}
+	sort.Slice(v.GoogleCrates, func(i, j int) bool { return v.GoogleCrates[i].Crate < v.GoogleCrates[j].Crate })
+	g.v = v
 
 	// Types.
 	nested := map[string]bool{}
@@ -580,6 +612,9 @@ func (g *gen) sample(f *ir.Field, m *ir.Method) string {
 			if strings.HasPrefix(f.TypeName, "google.protobuf.") {
 				return "wkt::" + rustPascal(strings.TrimPrefix(f.TypeName, "google.protobuf.")) + "::default()"
 			}
+			if pkg := g.pkgOf[f.TypeName]; googleCrateOf(pkg) != nil {
+				return googleCrateOf(pkg).Lib + "::model::" + modelPath(strings.TrimPrefix(f.TypeName, pkg+".")) + "::default()"
+			}
 			return "Default::default()"
 		}
 		return "1"
@@ -591,6 +626,40 @@ func (g *gen) sample(f *ir.Field, m *ir.Method) string {
 		return "[" + one() + "]"
 	}
 	return one()
+}
+
+// indexPackage records the package of a file's messages and enums.
+func (g *gen) indexPackage(pkg, prefix string, msgs []*descriptorpb.DescriptorProto, enums []*descriptorpb.EnumDescriptorProto) {
+	for _, e := range enums {
+		g.pkgOf[prefix+"."+e.GetName()] = pkg
+	}
+	for _, m := range msgs {
+		full := prefix + "." + m.GetName()
+		g.pkgOf[full] = pkg
+		g.indexPackage(pkg, full, m.GetNestedType(), m.GetEnumType())
+	}
+}
+
+// googleCrateOf is the published crate of a Google proto package other than
+// google.protobuf (wkt), or nil.
+func googleCrateOf(pkg string) *googleCrate {
+	for _, c := range googleCrates {
+		if pkg != "" && c.source == pkg && pkg != "google.protobuf" {
+			return &googleCrate{Package: pkg, Crate: c.pkg, Lib: strings.ReplaceAll(c.pkg, "-", "_"), Proto: pkg}
+		}
+	}
+	return nil
+}
+
+// modelPath is a type's path in a librarian model module: "Interval", or
+// "date_time::TimeOffset" for a nested one.
+func modelPath(rel string) string {
+	parts := strings.Split(rel, ".")
+	for i := range parts[:len(parts)-1] {
+		parts[i] = rustSnake(parts[i])
+	}
+	parts[len(parts)-1] = rustPascal(parts[len(parts)-1])
+	return strings.Join(parts, "::")
 }
 
 // fillPattern turns "shelves/{shelf}/books/{book}" into

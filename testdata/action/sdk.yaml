@@ -98,3 +98,7 @@ languages:
     module: freebusy
     repository: shokki-engineering/freebusy-python
     examples: false
+  rust:
+    crate: shokki-freebusy
+    repository: shokki-engineering/freebusy-rust
+    examples: false
