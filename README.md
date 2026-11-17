@@ -510,7 +510,9 @@ verb its snake_case (`lend`), a child resource a nested service,
 `REQUIRED` fields are checked before the call (`Code::InvalidArgument`),
 `Empty` returns `()`. Every method takes the request message, built with
 `new()` and the `set_*` methods. Streaming and long-running methods are
-refused with the `sdk.yaml` key that leaves them out, as is `services.nest`.
+refused with the `sdk.yaml` key that leaves them out. The Google packages
+the API's messages use (`google.type`, ...) are re-exported as their
+published crates (`google_cloud_type`), like the well-known types (`wkt`).
 
 ## The IR
 
