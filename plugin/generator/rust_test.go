@@ -62,6 +62,44 @@ func TestRustDeterminism(t *testing.T) {
 	}
 }
 
+// TestRustDependencyOverride checks that languages.rust.dependencies moves
+// a workspace dependency's version and keeps its features.
+func TestRustDependencyOverride(t *testing.T) {
+	rustCases(t)
+	dir := t.TempDir()
+	src := filepath.Join("..", "..", "testdata", "rust", "acme")
+	b, err := os.ReadFile(filepath.Join(src, "sdk.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := strings.Replace(string(b), "    crate: acme-shop\n", "    crate: acme-shop\n    dependencies: {base64: \"0.99\"}\n", 1)
+	if err := os.WriteFile(filepath.Join(dir, "sdk.yaml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// source names the example relative to the repository root.
+	source, err := os.ReadFile(filepath.Join(src, "source"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "source"), source, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.CopyFS(filepath.Join(dir, "imports"), os.DirFS(filepath.Join(src, "imports"))); err != nil {
+		t.Fatal(err)
+	}
+	files := generate(t, dir, "rust", "gapic=off")
+	for _, f := range files {
+		if f.Path == "Cargo.toml" {
+			want := `base64 = { default-features = false, version = "0.99", features = ["std"] }`
+			if !strings.Contains(string(f.Content), want) {
+				t.Fatalf("Cargo.toml lacks %s", want)
+			}
+			return
+		}
+	}
+	t.Fatal("no Cargo.toml")
+}
+
 // TestIntegrationRustSDK generates acme's Rust SDK with librarian, then
 // runs cargo fmt --check, cargo test, clippy and rustdoc on it. It needs
 // librarian, cargo, rustfmt and taplo on PATH and the crates.io index; it
