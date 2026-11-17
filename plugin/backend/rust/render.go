@@ -445,7 +445,7 @@ done`)
 var workspaceDeps = [][2]string{
 	{"anyhow", `{ default-features = false, version = "1.0.102", features = ["std"] }`},
 	{"async-trait", `{ default-features = false, version = "0.1.85" }`},
-	{"base64", `{ default-features = false, version = "0.22", features = ["std"] }`},
+	{"base64", `{ default-features = false, version = "0.23", features = ["std"] }`},
 	{"bytes", `{ default-features = false, version = "1.10", features = ["serde"] }`},
 	{"futures", `{ default-features = false, version = "0.3", features = ["std"] }`},
 	{"gaxi", `{ default-features = false, version = "0.7.22", package = "google-cloud-gax-internal" }`},
@@ -492,6 +492,8 @@ func googleDep(v *view, name string) bool {
 	}
 	return false
 }
+
+var depVersion = regexp.MustCompile(`version = "[^"]*"`)
 
 // workspaceVersion is the version in Cargo.toml; the release workflow sets
 // the tag's (as the other SDKs' take theirs from the tag).
@@ -557,10 +559,11 @@ func (g *gen) workspaceToml(members []string, facade bool) []byte {
 	for _, p := range v.Packages {
 		deps = append(deps, [2]string{p.Crate, fmt.Sprintf(`{ default-features = false, version = %q, path = %q }`, workspaceVersion, p.Dir)})
 	}
+	// languages.rust.dependencies moves a version; the features stay.
 	for name, ver := range g.rCfg.Dependencies {
 		for i := range deps {
 			if deps[i][0] == name {
-				deps[i][1] = fmt.Sprintf(`{ default-features = false, version = %q }`, ver)
+				deps[i][1] = depVersion.ReplaceAllLiteralString(deps[i][1], fmt.Sprintf(`version = %q`, ver))
 			}
 		}
 	}
