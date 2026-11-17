@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"embed"
 	"fmt"
+	"go/format"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -108,7 +109,36 @@ func (g *gen) renderText(name string, data any) ([]byte, error) {
 	if err := t.ExecuteTemplate(&b, name, data); err != nil {
 		return nil, fmt.Errorf("sdk: go: template %s: %w", name, err)
 	}
+	if strings.HasSuffix(name, ".md.tmpl") {
+		return formatSnippets(b.Bytes()), nil
+	}
 	return b.Bytes(), nil
+}
+
+// formatSnippets gofmts every go block of Markdown (files, declarations or
+// statement lists), so the snippets read as gofmt writes code; a block
+// gofmt cannot parse is left as it is.
+func formatSnippets(md []byte) []byte {
+	lines := strings.SplitAfter(string(md), "\n")
+	var out strings.Builder
+	for i := 0; i < len(lines); i++ {
+		out.WriteString(lines[i])
+		if strings.TrimSpace(lines[i]) != "```go" {
+			continue
+		}
+		var block strings.Builder
+		j := i + 1
+		for ; j < len(lines) && strings.TrimSpace(lines[j]) != "```"; j++ {
+			block.WriteString(lines[j])
+		}
+		if formatted, err := format.Source([]byte(block.String())); err == nil {
+			out.Write(formatted)
+		} else {
+			out.WriteString(block.String())
+		}
+		i = j - 1
+	}
+	return []byte(out.String())
 }
 
 func (g *gen) templates(fi *fileImports) (*template.Template, error) {

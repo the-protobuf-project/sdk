@@ -13,4 +13,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1
 )
 
-require golang.org/x/sync v0.24.0 // indirect
+require (
+	github.com/iancoleman/strcase v0.3.0 // indirect
+	golang.org/x/sync v0.24.0 // indirect
+)

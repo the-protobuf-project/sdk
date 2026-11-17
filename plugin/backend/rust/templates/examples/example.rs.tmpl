@@ -1,0 +1,33 @@
+{{banner}}
+//! {{.S.Access}}: a runnable starting point, configured by the environment
+//! ({{.EnvEndpoint}}, {{.EnvInsecure}}{{with .AuthEnv}}, {{.}}{{end}}).
+{{- $m := exampleMethod .S}}
+{{- if $m}}
+
+{{useLine .Lib .Client (usesOf $m.Sample)}}
+
+#[tokio::main]
+async fn main() -> {{.Lib}}::Result<()> {
+    let client = {{.Client}}::new().await?;
+    let request = {{$m.Sample}};
+{{- if $m.Paged}}
+    let mut items = {{$m.S.Access}}.{{$m.Name}}_auto_paging(request);
+    while let Some(item) = items.next().await {
+        println!("{:?}", item?);
+    }
+{{- else}}
+    let result = {{$m.S.Access}}.{{$m.Name}}(request).await?;
+    println!("{result:?}");
+{{- end}}
+    Ok(())
+}
+{{- else}}
+
+use {{.Lib}}::{{.Client}};
+
+#[tokio::main]
+async fn main() -> {{.Lib}}::Result<()> {
+    let _client = {{.Client}}::new().await?;
+    Ok(())
+}
+{{- end}}

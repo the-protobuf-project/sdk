@@ -18,7 +18,7 @@ page).
 ## {{$s.Access}}.{{.Name}}
 
 ```python
-{{$s.Access}}.{{.Name}}(request=None, *{{range .Params}}, {{.Arg}}{{end}}, timeout, max_retries, metadata) -> {{if .Paged}}SyncPage[{{.Item}}]{{else if .Result}}{{.Result}}{{else}}None{{end}}
+{{pycall 0 (printf "def %s" .Name) (params .) (printf " -> %s: ..." (or (and .Paged (printf "SyncPage[%s]" .Item)) .Result "None"))}}
 ```
 
 Calls `{{.M.FullName}}`{{with .HTTP}} (`{{.}}`){{end}}.
@@ -34,8 +34,8 @@ Calls `{{.M.FullName}}`{{with .HTTP}} (`{{.}}`){{end}}.
 {{- end}}
 
 ```python
-{{if .Paged}}for item in {{$s.Access}}.{{.Name}}({{.SampleArgs}}):
-    print(item){{else if .Result}}result = {{$s.Access}}.{{.Name}}({{.SampleArgs}}){{else}}{{$s.Access}}.{{.Name}}({{.SampleArgs}}){{end}}
+{{if .Paged}}{{pycall 0 (printf "for item in %s.%s" $s.Access .Name) .SampleArgList ":"}}
+    print(item){{else if .Result}}{{pycall 0 (printf "result = %s.%s" $s.Access .Name) .SampleArgList ""}}{{else}}{{pycall 0 (printf "%s.%s" $s.Access .Name) .SampleArgList ""}}{{end}}
 ```
 {{- end}}
 {{- range $s.Children}}{{template "svcdoc" (dict "R" $r "S" .)}}{{end}}

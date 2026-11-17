@@ -266,7 +266,7 @@ func (d Docs) ResourcesEnabled() bool { return d.Resources == nil || *d.Resource
 type Recipe struct {
 	Title string `yaml:"title" json:"title"`
 	Body  string `yaml:"body" json:"body"`
-	// Languages are the languages whose README gets it ("go", "typescript",
+	// Languages are the languages whose README gets it ("go", "typescript", "rust",
 	// "python"); empty is every language.
 	Languages []string `yaml:"languages" json:"languages,omitempty"`
 }
@@ -323,6 +323,7 @@ type Languages struct {
 	Go         *Go         `yaml:"go" json:"go,omitempty"`
 	TypeScript *TypeScript `yaml:"typescript" json:"typescript,omitempty"`
 	Python     *Python     `yaml:"python" json:"python,omitempty"`
+	Rust       *Rust       `yaml:"rust" json:"rust,omitempty"`
 }
 
 // The levels of languages.go.output.
@@ -426,6 +427,28 @@ type Python struct {
 	Examples *bool `yaml:"examples" json:"examples,omitempty"`
 }
 
+// Rust is the Rust SDK's settings (see rust.go for its defaults).
+type Rust struct {
+	// Crate is the facade crate on crates.io: "acme-shop".
+	Crate      string `yaml:"crate" json:"crate"`
+	Repository string `yaml:"repository" json:"repository,omitempty"`
+	// Client is the client type's name ("Acme"); its error type is
+	// <Client>Error. Default: the SDK name in PascalCase.
+	Client      string `yaml:"client" json:"client,omitempty"`
+	CustomFiles string `yaml:"custom_files" json:"custom_files,omitempty"`
+	// RustVersion is Cargo.toml's rust-version (the MSRV) and the toolchain
+	// CI pins; default "1.91".
+	RustVersion string `yaml:"rust_version" json:"rust_version,omitempty"`
+	// GAPIC configures librarian, the Rust GAPIC generator: Plugin is the
+	// librarian executable, Version the release
+	// (the-protobuf-project/gapic rs-v<Version>) CI installs.
+	GAPIC GAPIC `yaml:"gapic" json:"gapic"`
+	// Dependencies overrides Cargo.toml versions by crate name.
+	Dependencies map[string]string `yaml:"dependencies" json:"dependencies,omitempty"`
+	// Examples writes examples/<service>.rs; default true.
+	Examples *bool `yaml:"examples" json:"examples,omitempty"`
+}
+
 // Load reads and validates sdk.yaml at path.
 func Load(path string) (*SDK, error) {
 	if path == "" {
@@ -449,7 +472,7 @@ func Load(path string) (*SDK, error) {
 	return c, nil
 }
 
-// GAPICVersion is the GAPIC generator version lang ("go", "typescript",
+// GAPICVersion is the GAPIC generator version lang ("go", "typescript", "rust",
 // "python") generates with: sdk.yaml's, else the default.
 func (c *SDK) GAPICVersion(lang string) (string, error) {
 	switch {
@@ -459,6 +482,8 @@ func (c *SDK) GAPICVersion(lang string) (string, error) {
 		return c.Languages.TypeScript.GAPIC.Version, nil
 	case lang == "python" && c.Languages.Python != nil:
 		return c.Languages.Python.GAPIC.Version, nil
+	case lang == "rust" && c.Languages.Rust != nil:
+		return c.Languages.Rust.GAPIC.Version, nil
 	}
 	return "", fmt.Errorf("sdk: languages.%s is not configured", lang)
 }
@@ -544,6 +569,9 @@ func (c *SDK) defaults() {
 	}
 	if t := c.Languages.TypeScript; t != nil {
 		t.defaults(c)
+	}
+	if r := c.Languages.Rust; r != nil {
+		r.defaults(c)
 	}
 }
 
@@ -635,6 +663,9 @@ func (c *SDK) validate() error {
 	}
 	if t := c.Languages.TypeScript; t != nil {
 		t.validate(add)
+	}
+	if r := c.Languages.Rust; r != nil {
+		r.validate(add)
 	}
 	if c.Client.Timeout != "" {
 		if _, err := parseDuration(c.Client.Timeout); err != nil {

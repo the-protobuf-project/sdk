@@ -1,0 +1,108 @@
+{{banner}}
+{{- $root := .Root}}
+//! [`{{$root.Type}}`]{{if gt (len .Nodes) 1}} and the services under it{{end}}: `{{$root.Node.Proto}}`.
+
+use std::time::Duration;
+{{- if .AnyPaged}}
+
+use futures::StreamExt;
+use google_cloud_gax::paginator::ItemPaginator;
+{{- end}}
+
+use crate::client::Gapic;
+{{- if .AnyRequired}}
+use crate::error::{require, Result};
+{{- else}}
+use crate::error::Result;
+{{- end}}
+use crate::options::CallOptions;
+{{- if .AnyPaged}}
+use crate::pager::Pager;
+{{- end}}
+{{- with .Uses}}
+{{useLine "crate" (index . 0) (slice . 1)}}
+{{- end}}
+{{- range .Nodes}}
+{{- $s := .}}
+{{- $gapic := gapicField .Node.Proto}}
+
+{{doc "/// " (or .Doc (printf "The %s service." .Node.ProtoName))}}///
+/// `{{.Access}}`; calls `{{.Node.Proto}}`.
+#[derive(Clone, Debug)]
+pub struct {{.Type}} {
+    gapic: Gapic,
+    options: CallOptions,
+}
+
+impl {{.Type}} {
+    pub(crate) fn new(gapic: Gapic, options: CallOptions) -> Self {
+        Self { gapic, options }
+    }
+
+    /// This service with a timeout of its own on each attempt of a call.
+    pub fn with_timeout(&self, timeout: Duration) -> Self {
+        let mut service = self.clone();
+        service.options.timeout = Some(timeout);
+        service
+    }
+
+    /// This service with its own number of retries of `UNAVAILABLE`.
+    pub fn with_max_retries(&self, max_retries: u32) -> Self {
+        let mut service = self.clone();
+        service.options.max_retries = max_retries;
+        service
+    }
+{{- range .Children}}
+
+{{doc "    /// " (or (firstSentence .Doc) (printf "The %s." .Node.Name))}}    pub fn {{.Field}}(&self) -> {{.Type}} {
+        {{.Type}}::new(self.gapic.clone(), self.options.clone())
+    }
+{{- end}}
+{{- range .Nested}}
+
+    /// The same as [`{{.Access}}`](crate::{{.Module}}::{{.Type}}).
+    pub fn {{.Field}}(&self) -> crate::{{.Module}}::{{.Type}} {
+        crate::{{.Module}}::{{.Type}}::new(self.gapic.clone(), self.options.clone())
+    }
+{{- end}}
+{{- range .Methods}}
+{{- $m := .}}
+
+{{with .Doc}}{{doc "    /// " .}}    ///
+{{end}}    /// Calls `{{.M.FullName}}`{{with .HTTP}} (`{{.}}`){{end}}.
+{{- if .Required}}
+    /// Fails with `InvalidArgument` before the call when {{range $i, $r := .Required}}{{if $i}}, {{end}}`{{$r.Proto}}`{{end}} {{if gt (len .Required) 1}}are{{else}}is{{end}} unset.
+{{- end}}
+{{- if .Paged}}
+    /// One page; [`{{.Name}}_auto_paging`](Self::{{.Name}}_auto_paging) iterates every
+    /// item of every page.
+{{- end}}
+    pub async fn {{.Name}}(&self, request: {{.Request}}) -> Result<{{.Result}}> {
+{{- range .Required}}
+        require(&request.{{.Field}}, {{str $m.M.FullName}}, {{str .Proto}})?;
+{{- end}}
+        let builder = self.gapic.{{$gapic}}.{{.GAPICName}}().with_request(request);
+        Ok(self.options.apply(builder).send().await?)
+    }
+{{- if .Paged}}
+
+    /// Every item of every page of [`{{.Name}}`](Self::{{.Name}}), fetching the next
+    /// page when one runs out.
+    pub fn {{.Name}}_auto_paging(&self, request: {{.Request}}) -> Pager<{{.Item}}> {
+{{- range .Required}}
+        if let Err(err) = require(&request.{{.Field}}, {{str $m.M.FullName}}, {{str .Proto}}) {
+            return Pager::new(futures::stream::once(async { Err(err) }).boxed());
+        }
+{{- end}}
+        let builder = self.gapic.{{$gapic}}.{{.GAPICName}}().with_request(request);
+        let items = self.options.apply(builder).by_item();
+        let items = futures::stream::unfold(items, |mut items| async move {
+            let item = items.next().await?;
+            Some((item.map_err(Into::into), items))
+        });
+        Pager::new(items.boxed())
+    }
+{{- end}}
+{{- end}}
+}
+{{- end}}

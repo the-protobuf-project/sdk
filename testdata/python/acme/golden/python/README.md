@@ -95,7 +95,9 @@ client = Acme(
     services={"shelves": {"timeout": 2.0, "max_retries": 0}},
 )
 fast = client.shelves.with_options(timeout=1.0, metadata={"x-request-id": "42"})
-client.shelves.create(shelf=Shelf(), timeout=5.0, max_retries=3, metadata={"x-trace": "1"})
+client.shelves.create(
+    shelf=Shelf(), timeout=5.0, max_retries=3, metadata={"x-trace": "1"}
+)
 quiet = client.with_options(max_retries=0)  # shares the channel
 ```
 

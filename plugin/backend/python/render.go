@@ -81,6 +81,15 @@ func (g *gen) templates() (*template.Template, error) {
 			return "(" + strings.Join(q, ", ") + ")"
 		},
 		"exampleMethod": exampleMethod,
+		"pycall":        pycall,
+		"args":          func(xs []string, more ...string) []string { return append(append([]string(nil), xs...), more...) },
+		"params": func(m *methodView) []string {
+			out := []string{"request=None", "*"}
+			for _, p := range m.Params {
+				out = append(out, p.Arg)
+			}
+			return append(out, "timeout", "max_retries", "metadata")
+		},
 		"exampleImports": func(_ any, m *methodView) []string {
 			imps, _ := g.imports([]string{m.SampleArgs})
 			return imps
@@ -145,6 +154,31 @@ func tidyPython(b []byte) []byte {
 	}
 	s := blankRuns.ReplaceAllString(strings.Join(lines, "\n"), "\n\n\n")
 	return []byte(strings.TrimRight(s, "\n") + "\n")
+}
+
+// pycall lays out a call (or def) as ruff format (black style, line length
+// 88) does: on one line when it fits; else its arguments on one indented
+// line; else one argument per line, with a trailing comma. indent is the
+// column it starts at; head is what precedes the parenthesis
+// ("result = client.shelves.create"), tail what follows it (":").
+func pycall(indent int, head string, args []string, tail string) string {
+	const width = 88
+	pad := strings.Repeat(" ", indent)
+	one := head + "(" + strings.Join(args, ", ") + ")" + tail
+	if indent+len(one) <= width || len(args) == 0 {
+		return one
+	}
+	inner := pad + "    " + strings.Join(args, ", ")
+	if len(inner) <= width && !strings.Contains(strings.Join(args, ""), "*") {
+		return head + "(\n" + inner + "\n" + pad + ")" + tail
+	}
+	var b strings.Builder
+	b.WriteString(head + "(\n")
+	for _, a := range args {
+		b.WriteString(pad + "    " + a + ",\n")
+	}
+	b.WriteString(pad + ")" + tail)
+	return b.String()
 }
 
 // pyString is a Python string literal.

@@ -13,6 +13,7 @@ package generator_test
 import (
 	"bytes"
 	"flag"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -26,6 +27,7 @@ import (
 	"github.com/the-protobuf-project/sdk/internal/testproto"
 	"github.com/the-protobuf-project/sdk/plugin/backend"
 	"github.com/the-protobuf-project/sdk/plugin/backend/golang"
+	"github.com/the-protobuf-project/sdk/plugin/backend/rust"
 	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/generator"
 )
@@ -33,6 +35,14 @@ import (
 var update = flag.Bool("update", false, "rewrite the golden files")
 
 func TestMain(m *testing.M) {
+	// The Rust backend runs this binary as librarian's protoc.
+	if rust.IsProtoc(os.Args[0]) {
+		if err := rust.RunProtoc(os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	generator.Register(golang.Backend{})
 	os.Exit(m.Run())
 }

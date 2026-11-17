@@ -1,0 +1,148 @@
+{{banner}}
+//! Every method against an in-process fake gRPC server: the call reaches
+//! the right RPC with the client's headers; REQUIRED fields, errors and
+//! their reasons, retries and timeouts.
+
+mod common;
+
+use std::time::Duration;
+
+use common::{Fake, Reply};
+use {{.Lib}}::*;
+
+async fn client(fake: &Fake) -> {{.Client}} {
+    {{.Client}}::builder()
+        .with_endpoint(fake.endpoint())
+{{- if .AuthMethod}}
+        .{{.AuthMethod}}("test-credential")
+{{- end}}
+        .with_header("x-test", "1")
+        .build()
+        .await
+        .expect("client")
+}
+{{- range .All}}
+{{- $s := .}}
+{{- range .Methods}}
+
+#[tokio::test]
+async fn {{.TestName}}() {
+    let fake = Fake::start().await;
+    let client = client(&fake).await;
+    let result = {{$s.Access}}.{{.Name}}({{.Sample}}).await;
+    assert!(result.is_ok(), "{result:?}");
+    let calls = fake.calls();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].path, {{str .M.GRPCPath}});
+    assert_eq!(calls[0].headers["x-test"], "1");
+{{- if eq $.Auth "api_key"}}
+    assert_eq!(calls[0].headers[{{str $.AuthHeader}}], "test-credential");
+{{- else if eq $.Auth "bearer"}}
+    assert_eq!(calls[0].headers["authorization"], "Bearer test-credential");
+{{- end}}
+{{- range $.Metadata}}
+    assert_eq!(calls[0].headers[{{str (index . 0)}}], {{str (index . 1)}});
+{{- end}}
+}
+{{- if .Paged}}
+
+#[tokio::test]
+async fn {{.TestName}}_auto_paging() {
+    let fake = Fake::start().await;
+    let client = client(&fake).await;
+    let items = {{$s.Access}}.{{.Name}}_auto_paging({{.Sample}});
+    let items = items.collect().await.expect("items");
+    assert!(items.is_empty());
+    assert_eq!(fake.calls().len(), 1);
+}
+{{- end}}
+{{- end}}
+{{- end}}
+{{- with .RequiredSample}}
+
+#[tokio::test]
+async fn required_field_is_checked_before_the_call() {
+    let fake = Fake::start().await;
+    let client = client(&fake).await;
+    let err = {{.S.Access}}.{{.Name}}({{.Request}}::new()).await.unwrap_err();
+    assert_eq!(err.code(), Code::InvalidArgument);
+    assert_eq!(err.required_field(), Some({{str (index .Required 0).Proto}}));
+    assert!(fake.calls().is_empty());
+}
+{{- end}}
+{{- with .Sample}}
+
+#[tokio::test]
+async fn error_carries_code_and_reason() {
+    let fake = Fake::start().await;
+    let client = client(&fake).await;
+{{- with $.Reasons}}
+{{- with index . 0}}
+    fake.push(Reply::Status {
+        code: Code::{{.Code}} as i32,
+        message: "no".to_string(),
+        reason: Some(({{str .Reason}}.to_string(), {{str .Domain}}.to_string())),
+    });
+{{- end}}
+{{- else}}
+    fake.push(Reply::Status {
+        code: Code::NotFound as i32,
+        message: "no".to_string(),
+        reason: Some(("TEST".to_string(), "test.example".to_string())),
+    });
+{{- end}}
+    let err = {{.S.Access}}.{{.Name}}({{.Sample}}).await.unwrap_err();
+{{- with $.Reasons}}
+{{- with index . 0}}
+    assert_eq!(err.code(), Code::{{.Code}});
+    assert!(err.is_reason(ErrorReason::{{.Variant}}));
+    assert_eq!(err.reason(), Some({{str .Reason}}));
+    assert_eq!(err.domain(), Some({{str .Domain}}));
+{{- end}}
+{{- else}}
+    assert_eq!(err.code(), Code::NotFound);
+    assert_eq!(err.reason(), Some("TEST"));
+{{- end}}
+}
+
+#[tokio::test]
+async fn unavailable_is_retried() {
+    let fake = Fake::start().await;
+    let client = client(&fake).await;
+    fake.push(Reply::Status {
+        code: Code::Unavailable as i32,
+        message: "later".to_string(),
+        reason: None,
+    });
+    let result = {{.S.Access}}.{{.Name}}({{.Sample}}).await;
+    assert!(result.is_ok(), "{result:?}");
+    assert_eq!(fake.calls().len(), 2);
+}
+
+#[tokio::test]
+async fn no_retries_when_disabled() {
+    let fake = Fake::start().await;
+    let client = client(&fake).await;
+    fake.push(Reply::Status {
+        code: Code::Unavailable as i32,
+        message: "later".to_string(),
+        reason: None,
+    });
+    let service = {{.S.Access}}.with_max_retries(0);
+    let err = service.{{.Name}}({{.Sample}}).await.unwrap_err();
+    assert_eq!(err.code(), Code::Unavailable);
+    assert_eq!(fake.calls().len(), 1);
+}
+
+#[tokio::test]
+async fn timeout_is_deadline_exceeded() {
+    let fake = Fake::start().await;
+    let client = client(&fake).await;
+    fake.push(Reply::Delay(Duration::from_secs(2)));
+    let service = {{.S.Access}}
+        .with_timeout(Duration::from_millis(100))
+        .with_max_retries(0);
+    let err = service.{{.Name}}({{.Sample}}).await.unwrap_err();
+    assert_eq!(err.code(), Code::DeadlineExceeded);
+}
+{{- end}}

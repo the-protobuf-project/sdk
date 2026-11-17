@@ -1,0 +1,70 @@
+{{banner}}
+{{- with .Description}}
+{{doc "//! " .}}//!
+{{- end}}
+//! One client for every service of the {{.Title}} API, over gRPC. Requests
+//! and responses are the API's own messages, re-exported from this crate;
+//! errors carry the gRPC status code and the API's error reasons; list
+//! methods page automatically.
+//!
+//! ```no_run
+//! # async fn sample() -> {{.Lib}}::Result<()> {
+//! {{useLine .Lib .Client .ReadmeTypes}}
+//!
+//! let client = {{.Client}}::new().await?;
+{{- with .SampleList}}
+//! let request = {{.Sample}};
+//! let mut items = {{.S.Access}}.{{.Name}}_auto_paging(request);
+//! while let Some(item) = items.next().await {
+//!     println!("{:?}", item?);
+//! }
+{{- end}}
+{{- with .Sample}}
+//! let request = {{.Sample}};
+//! let result = {{.S.Access}}.{{.Name}}(request).await?;
+//! println!("{result:?}");
+{{- end}}
+//! # Ok(())
+//! # }
+//! ```
+
+mod client;
+mod credentials;
+mod error;
+mod options;
+mod pager;
+{{- range .Roots}}
+pub mod {{.Module}};
+{{- end}}
+
+pub use client::{ {{- .Client}}, ClientBuilder};
+pub use error::{Code, Error, ErrorReason, Result};
+pub use pager::Pager;
+{{- range .Roots}}
+pub use {{.Module}}::{{if eq (len .Tree) 1}}{{.Type}}{{else}}{ {{- range $i, $n := .Tree}}{{if $i}}, {{end}}{{$n.Type}}{{end}}}{{end}};
+{{- end}}
+pub use std::time::Duration;
+
+/// The protobuf well-known types (`Timestamp`, `Duration`, `FieldMask`, ...)
+/// the API's messages use.
+pub use wkt;
+{{- range .GoogleCrates}}
+
+/// The `{{.Proto}}` types the API's messages use.
+pub use {{.Lib}};
+{{- end}}
+{{- range .TypeGroups}}
+
+pub use {{.Lib}}::model::{
+{{- range .Types}}
+    {{if ne .Class .Name}}{{.Class}} as {{.Name}}{{else}}{{.Name}}{{end}},
+{{- end}}
+};
+{{- end}}
+{{- range .Types}}
+{{- if .Module}}
+
+/// The types nested in [`{{.Name}}`].
+pub use {{.Lib}}::model::{{.Module}}{{if ne .Module .SDKModule}} as {{.SDKModule}}{{end}};
+{{- end}}
+{{- end}}
