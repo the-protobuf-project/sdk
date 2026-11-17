@@ -186,11 +186,11 @@ func useLine(root string, first string, rest []string) string {
 }
 
 // rustfmtLess orders use-list names as rustfmt (style edition 2024) does:
-// lowercase (modules) before uppercase, then by name.
+// uppercase (types) before lowercase (modules), then by name.
 func rustfmtLess(a, b string) bool {
 	la, lb := a != "" && a[0] >= 'a' && a[0] <= 'z', b != "" && b[0] >= 'a' && b[0] <= 'z'
 	if la != lb {
-		return la
+		return lb
 	}
 	return a < b
 }
