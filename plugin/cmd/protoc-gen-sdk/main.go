@@ -22,6 +22,7 @@ import (
 
 	"github.com/the-protobuf-project/sdk/plugin/backend/golang"
 	"github.com/the-protobuf-project/sdk/plugin/backend/python"
+	"github.com/the-protobuf-project/sdk/plugin/backend/rust"
 	"github.com/the-protobuf-project/sdk/plugin/backend/typescript"
 	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/generator"
@@ -29,6 +30,14 @@ import (
 )
 
 func main() {
+	// Run as protoc by the Rust backend's librarian: answer from the
+	// descriptors buf compiled (plugin/backend/rust/protoc.go).
+	if rust.IsProtoc(os.Args[0]) {
+		if err := rust.RunProtoc(os.Args[1:]); err != nil {
+			fail(err)
+		}
+		return
+	}
 	v := version.Resolve()
 	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
 		fmt.Printf("protoc-gen-sdk %s\n", v)
@@ -56,6 +65,7 @@ func main() {
 	generator.Register(golang.Backend{})
 	generator.Register(python.Backend{})
 	generator.Register(typescript.Backend{})
+	generator.Register(rust.Backend{})
 	in, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		fail(err)

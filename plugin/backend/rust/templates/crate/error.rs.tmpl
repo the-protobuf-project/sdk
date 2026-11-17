@@ -1,0 +1,217 @@
+{{banner}}
+use google_cloud_gax::error::rpc::StatusDetails;
+
+/// The gRPC status code of an [`Error`].
+pub use google_cloud_gax::error::rpc::Code;
+
+/// The result of every call.
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// Why a call failed: the gRPC status code, its message, and the
+/// `google.rpc.ErrorInfo` reason and domain the server attached.
+///
+/// ```no_run
+/// # fn sample(err: {{.Lib}}::Error) {
+/// use {{.Lib}}::Code;
+///
+/// match err.code() {
+///     Code::NotFound => println!("nothing there"),
+///     Code::Unavailable => println!("try again later"),
+///     code => println!("{code:?}: {err}"),
+/// }
+/// # }
+/// ```
+#[derive(Debug)]
+pub struct Error {
+    kind: Kind,
+}
+
+#[derive(Debug)]
+enum Kind {
+    /// The server, or the transport, failed the call.
+    Api(google_cloud_gax::error::Error),
+    /// A REQUIRED field was left unset; the call was not made.
+    Required {
+        method: &'static str,
+        field: &'static str,
+    },
+    /// The client's configuration is invalid.
+    Config(String),
+    /// The client could not be created.
+    Connect(google_cloud_gax::client_builder::Error),
+}
+
+impl Error {
+    pub(crate) fn required(method: &'static str, field: &'static str) -> Self {
+        Self {
+            kind: Kind::Required { method, field },
+        }
+    }
+
+    pub(crate) fn config(message: String) -> Self {
+        Self {
+            kind: Kind::Config(message),
+        }
+    }
+
+    pub(crate) fn connect(err: google_cloud_gax::client_builder::Error) -> Self {
+        Self {
+            kind: Kind::Connect(err),
+        }
+    }
+
+    /// The gRPC status code: the server's, `DeadlineExceeded` for a
+    /// timeout, `InvalidArgument` for a REQUIRED field left unset.
+    pub fn code(&self) -> Code {
+        match &self.kind {
+            Kind::Api(err) => match err.status() {
+                Some(status) => status.code,
+                None if err.is_timeout() => Code::DeadlineExceeded,
+                None if err.is_connect() || err.is_io() => Code::Unavailable,
+                None if err.is_authentication() => Code::Unauthenticated,
+                None => Code::Unknown,
+            },
+            Kind::Required { .. } | Kind::Config(_) => Code::InvalidArgument,
+            Kind::Connect(_) => Code::Unavailable,
+        }
+    }
+
+    /// The `google.rpc.ErrorInfo` reason, if the server sent one.
+    pub fn reason(&self) -> Option<&str> {
+        self.error_info().map(|(reason, _)| reason)
+    }
+
+    /// The `google.rpc.ErrorInfo` domain, if the server sent one.
+    pub fn domain(&self) -> Option<&str> {
+        self.error_info().map(|(_, domain)| domain)
+    }
+
+    /// Whether the error carries the reason (in its domain).
+    pub fn is_reason(&self, reason: ErrorReason) -> bool {
+        self.error_info() == Some((reason.as_str(), reason.domain()))
+    }
+
+    /// The field a call left unset, when it failed before reaching the
+    /// server.
+    pub fn required_field(&self) -> Option<&str> {
+        match &self.kind {
+            Kind::Required { field, .. } => Some(*field),
+            _ => None,
+        }
+    }
+
+    /// The underlying GAPIC error, for what this type does not expose.
+    pub fn as_gapic(&self) -> Option<&google_cloud_gax::error::Error> {
+        match &self.kind {
+            Kind::Api(err) => Some(err),
+            _ => None,
+        }
+    }
+
+    fn error_info(&self) -> Option<(&str, &str)> {
+        let Kind::Api(err) = &self.kind else {
+            return None;
+        };
+        err.status()?.details.iter().find_map(|d| match d {
+            StatusDetails::ErrorInfo(info) => Some((info.reason.as_str(), info.domain.as_str())),
+            _ => None,
+        })
+    }
+}
+
+/// Fails when a REQUIRED field is unset (its default), before the call.
+pub(crate) fn require<T: Default + PartialEq>(
+    value: &T,
+    method: &'static str,
+    field: &'static str,
+) -> Result<()> {
+    if *value == T::default() {
+        return Err(Error::required(method, field));
+    }
+    Ok(())
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.kind {
+            Kind::Api(err) => match err.status() {
+                Some(status) => write!(f, "{:?}: {}", status.code, status.message),
+                None => write!(f, "{err}"),
+            },
+            Kind::Required { method, field } => {
+                write!(f, "InvalidArgument: {method}: {field} is required")
+            }
+            Kind::Config(message) => write!(f, "invalid configuration: {message}"),
+            Kind::Connect(err) => write!(f, "cannot create the client: {err}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match &self.kind {
+            Kind::Api(err) => Some(err),
+            Kind::Connect(err) => Some(err),
+            _ => None,
+        }
+    }
+}
+
+impl From<google_cloud_gax::error::Error> for Error {
+    fn from(err: google_cloud_gax::error::Error) -> Self {
+        Self {
+            kind: Kind::Api(err),
+        }
+    }
+}
+
+/// The API's error reasons: what [`Error::is_reason`] checks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ErrorReason {
+{{- range .Reasons}}
+{{doc "    /// " (or .Description .Reason)}}{{with .Fix}}    ///
+{{doc "    /// " .}}{{end}}    {{.Variant}},
+{{- end}}
+}
+
+impl ErrorReason {
+    /// The reason, as the server sends it.
+    pub const fn as_str(&self) -> &'static str {
+{{- if .Reasons}}
+        match self {
+{{- range .Reasons}}
+            Self::{{.Variant}} => {{str .Reason}},
+{{- end}}
+        }
+{{- else}}
+        match *self {}
+{{- end}}
+    }
+
+    /// The reason's domain.
+    pub const fn domain(&self) -> &'static str {
+{{- if .Reasons}}
+        match self {
+{{- range .Reasons}}
+            Self::{{.Variant}} => {{str .Domain}},
+{{- end}}
+        }
+{{- else}}
+        match *self {}
+{{- end}}
+    }
+
+    /// The status code the server fails with for the reason.
+    pub const fn code(&self) -> Code {
+{{- if .Reasons}}
+        match self {
+{{- range .Reasons}}
+            Self::{{.Variant}} => Code::{{.Code}},
+{{- end}}
+        }
+{{- else}}
+        match *self {}
+{{- end}}
+    }
+}

@@ -1,6 +1,6 @@
 name: protoc-gen-sdk
 description: >-
-  Regenerate an SDK repository (Go, TypeScript or Python) from its API with
+  Regenerate an SDK repository (Go, TypeScript, Python or Rust) from its API with
   protoc-gen-sdk, build and test it, and open a pull request with the result.
 author: The Protobuf Project
 branding:
@@ -28,7 +28,7 @@ branding:
 
 inputs:
   language:
-    description: The SDK's language, go, typescript or python.
+    description: The SDK's language, go, typescript, python or rust.
     required: true
   version:
     description: >-
@@ -87,7 +87,7 @@ runs:
         MODULE: ${{ inputs.module }}
         COMMIT: ${{ inputs.commit }}
       run: |
-        case "$LANGUAGE" in go|typescript|python) ;; *) echo "::error::language must be go, typescript or python, not '$LANGUAGE'"; exit 1 ;; esac
+        case "$LANGUAGE" in go|typescript|python|rust) ;; *) echo "::error::language must be go, typescript, python or rust, not '$LANGUAGE'"; exit 1 ;; esac
         [ -f api/sdk.yaml ] || { echo "::error::no api/sdk.yaml: run this action in a repository protoc-gen-sdk generated"; exit 1; }
         if [ -n "$MODULE" ]; then
           [[ "$MODULE" =~ ^buf\.build/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::bad module '$MODULE'"; exit 1; }
@@ -112,6 +112,10 @@ runs:
       uses: actions/setup-python@v7
       with:
         python-version: "3.13"
+    - if: inputs.language == 'rust'
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        components: rustfmt, clippy
 
     - name: Install protoc-gen-sdk
       shell: bash
@@ -174,6 +178,27 @@ runs:
             (cd "$(dirname "$plugin")/../../.." && npm install --omit=dev --no-audit --no-fund && npm install --no-save nunjucks)
             printf '#!/bin/sh\nexec node "%s" "$@"\n' "$plugin" > "$RUNNER_TEMP/protoc-gen-sdk-bin/protoc-gen-typescript_gapic"
             chmod +x "$RUNNER_TEMP/protoc-gen-sdk-bin/protoc-gen-typescript_gapic"
+            ;;
+          rust)
+            # librarian as the-protobuf-project/gapic releases it, checked
+            # against the release's checksums; taplo (librarian formats
+            # Cargo.toml with it) pinned by digest.
+            bin="$RUNNER_TEMP/protoc-gen-sdk-bin"
+            arch="$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
+            archive="librarian_${version}_linux_${arch}.tar.gz"
+            dir="$RUNNER_TEMP/librarian"
+            mkdir -p "$dir"
+            gh release download "rs-v$version" --repo the-protobuf-project/gapic --pattern "$archive" --pattern checksums.txt --dir "$dir"
+            (cd "$dir" && grep " $archive\$" checksums.txt | sha256sum -c -)
+            tar -xzf "$dir/$archive" -C "$bin" librarian
+            case "$arch" in
+              amd64) taplo=taplo-linux-x86_64.gz sum=8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156 ;;
+              arm64) taplo=taplo-linux-aarch64.gz sum=033681d01eec8376c3fd38fa3703c79316f5e14bb013d859943b60a07bccdcc3 ;;
+            esac
+            curl -fsSL -o "$dir/$taplo" "https://github.com/tamasfe/taplo/releases/download/0.10.0/$taplo"
+            echo "$sum  $dir/$taplo" | sha256sum -c -
+            gunzip -c "$dir/$taplo" > "$bin/taplo"
+            chmod +x "$bin/taplo"
             ;;
         esac
 

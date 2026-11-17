@@ -21,6 +21,7 @@ permissions:
 
 env:
   GAPIC_VERSION: 0.65.0
+  LIBRARIAN_VERSION: 0.53.0
 
 jobs:
   test:
@@ -36,8 +37,50 @@ jobs:
           cache: true
       - name: Install protoc-gen-go_gapic
         run: go install "github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v${GAPIC_VERSION}"
+      # The formatters the README snippet check runs (rustfmt comes with the
+      # runner's Rust toolchain; the Rust goldens are formatted with it).
+      - name: Install ruff and prettier
+        run: |
+          pipx install ruff==0.17.5
+          npm install -g prettier@3.6.2
       - name: Test
         run: go test -race ./...
+
+  rust:
+    name: Test (Rust SDK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install librarian and taplo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # librarian as the-protobuf-project/gapic releases it, checked
+          # against its checksums; taplo pinned by digest.
+          bin="$HOME/.local/bin"
+          mkdir -p "$bin"
+          archive="librarian_${LIBRARIAN_VERSION}_linux_amd64.tar.gz"
+          gh release download "rs-v${LIBRARIAN_VERSION}" --repo the-protobuf-project/gapic --pattern "$archive" --pattern checksums.txt
+          grep " $archive\$" checksums.txt | sha256sum -c -
+          tar -xzf "$archive" -C "$bin" librarian
+          curl -fsSL -o taplo.gz https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz
+          echo "8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156  taplo.gz" | sha256sum -c -
+          gunzip -c taplo.gz > "$bin/taplo"
+          chmod +x "$bin/taplo"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Test
+        env:
+          SDK_CARGO_TARGET: ${{ runner.temp }}/rust-target
+        run: go test ./plugin/generator -run 'Rust' -count=1 -v
 
   vuln:
     name: Vulnerabilities (govulncheck)

@@ -335,7 +335,8 @@
                   "enum": [
                     "go",
                     "typescript",
-                    "python"
+                    "python",
+                    "rust"
                   ]
                 }
               }
@@ -601,6 +602,63 @@
           },
           "required": [
             "package"
+          ]
+        },
+        "rust": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "crate": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*$",
+              "description": "The SDK crate on crates.io (\"acme-shop\"); its GAPIC crates are <crate>-gapic-<package>."
+            },
+            "repository": {
+              "type": "string",
+              "description": "owner/name on GitHub; default <organization>/<name>-rust."
+            },
+            "client": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]*$",
+              "description": "Client type name. Default: name in PascalCase."
+            },
+            "custom_files": {
+              "type": "string",
+              "description": "Directory copied verbatim; wins over a generated file of the same path."
+            },
+            "rust_version": {
+              "type": "string",
+              "pattern": "^1\\.[0-9]+(\\.[0-9]+)?$",
+              "description": "Cargo.toml rust-version (MSRV), 1.91 or later; default 1.91."
+            },
+            "gapic": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "plugin": {
+                  "type": "string",
+                  "description": "librarian executable."
+                },
+                "version": {
+                  "type": "string",
+                  "description": "librarian release (the-protobuf-project/gapic rs-v<version>) CI installs; default 0.53.0."
+                }
+              }
+            },
+            "dependencies": {
+              "type": "object",
+              "description": "Cargo.toml workspace dependency versions by crate.",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "examples": {
+              "type": "boolean",
+              "description": "examples/<service>.rs; default true."
+            }
+          },
+          "required": [
+            "crate"
           ]
         }
       }
