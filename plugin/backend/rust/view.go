@@ -132,6 +132,9 @@ type svcView struct {
 	GAPIC    string
 	Methods  []*methodView
 	Children []*svcView
+	// Nested are other top-level services reachable from this one
+	// (sdk.yaml nest).
+	Nested []*svcView
 	// Tree is a root and every node under it, depth first.
 	Tree    []*svcView
 	Doc     string
@@ -395,6 +398,17 @@ func (g *gen) view() (*view, error) {
 		v.Roots = append(v.Roots, sv)
 		if !s.Hidden {
 			v.Visible = append(v.Visible, sv)
+		}
+	}
+	byName := map[string]*svcView{}
+	for _, r := range v.Roots {
+		byName[r.Node.Name] = r
+	}
+	for _, sv := range v.All {
+		for _, n := range sv.Node.Nested {
+			if nv := byName[n]; nv != nil {
+				sv.Nested = append(sv.Nested, nv)
+			}
 		}
 	}
 	for _, sv := range v.All {

@@ -71,6 +71,7 @@ func (g *gen) templates() (*template.Template, error) {
 		"exampleMethod": exampleMethod,
 		"gapicField":    gapicField,
 		"useLine":       useLine,
+		"trimDocs":      func(p string) string { return strings.TrimPrefix(p, "docs/") },
 		"usesOf":        func(exprs ...string) []string { return g.v.uses(exprs...) },
 		"plus":          func(xs []string, more ...string) []string { return append(append([]string(nil), xs...), more...) },
 		"dict": func(kv ...any) map[string]any {

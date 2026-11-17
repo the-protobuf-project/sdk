@@ -58,6 +58,13 @@ impl {{.Type}} {
         {{.Type}}::new(self.gapic.clone(), self.options.clone())
     }
 {{- end}}
+{{- range .Nested}}
+
+    /// The same as [`{{.Access}}`](crate::{{.Module}}::{{.Type}}).
+    pub fn {{.Field}}(&self) -> crate::{{.Module}}::{{.Type}} {
+        crate::{{.Module}}::{{.Type}}::new(self.gapic.clone(), self.options.clone())
+    }
+{{- end}}
 {{- range .Methods}}
 {{- $m := .}}
 

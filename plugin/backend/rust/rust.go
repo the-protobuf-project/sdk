@@ -194,8 +194,10 @@ func (g *gen) check() error {
 				errs = append(errs, fmt.Sprintf("%s has both a method and a nested service named %s", strings.Join(s.Path, "."), fieldName(c.Name)))
 			}
 		}
-		if len(s.Nested) > 0 {
-			errs = append(errs, fmt.Sprintf("%s nests %s; the Rust backend does not support services.nest yet", strings.Join(s.Path, "."), strings.Join(s.Nested, ", ")))
+		for _, n := range s.Nested {
+			if names[fieldName(n)] {
+				errs = append(errs, fmt.Sprintf("%s has both a method and a nested service named %s", strings.Join(s.Path, "."), fieldName(n)))
+			}
 		}
 	})
 	if len(errs) > 0 {
