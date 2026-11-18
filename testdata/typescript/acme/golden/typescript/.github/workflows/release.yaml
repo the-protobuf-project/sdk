@@ -42,7 +42,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       auto: ${{ steps.version.outputs.auto }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
@@ -89,11 +89,11 @@ jobs:
       TAG: ${{ needs.version.outputs.tag }}
       AUTO: ${{ needs.version.outputs.auto }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.version.outputs.tag }}
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
@@ -135,11 +135,11 @@ jobs:
           output-file: sbom.spdx.json
           upload-artifact: false
       - name: SLSA build provenance
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: '*.tgz'
       - name: SBOM attestation
-        uses: actions/attest-sbom@v2
+        uses: actions/attest-sbom@v4
         with:
           subject-path: '*.tgz'
           sbom-path: sbom.spdx.json

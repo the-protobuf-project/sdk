@@ -59,7 +59,7 @@ func Sandbox(sb *config.Sandbox, setup, run string) string {
 `)
 	b.WriteString(strings.Join(env, "\n") + "\n")
 	b.WriteString(`    steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 `)
 	b.WriteString(strings.TrimRight(setup, "\n") + "\n")
 	b.WriteString("      - name: Start the sandbox\n        run: docker compose -f " + ComposePath + " up -d\n")
@@ -144,7 +144,7 @@ jobs:
     if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
     steps:
       - id: metadata
-        uses: dependabot/fetch-metadata@v2
+        uses: dependabot/fetch-metadata@v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Merge once the required checks pass
@@ -192,7 +192,7 @@ func Version(manifests []string) string {
       tag: ${{ steps.version.outputs.tag }}
       auto: ${{ steps.version.outputs.auto }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
@@ -329,11 +329,11 @@ jobs:
     steps:
       - id: minerva
         if: vars.MINERVA_APP_ID != ''
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.MINERVA_APP_ID }}
           private-key: ${{ secrets.MINERVA_PRIVATE_KEY }}
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: the-protobuf-project/sdk@` + ref + `
         with:
           language: ` + language + `

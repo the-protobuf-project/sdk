@@ -162,7 +162,7 @@ flowchart LR
 In the API's release workflow, after `buf push`:
 
 ```yaml
-- uses: actions/create-github-app-token@v2
+- uses: actions/create-github-app-token@v3
   id: minerva
   with:
     app-id: ${{ vars.MINERVA_APP_ID }}
