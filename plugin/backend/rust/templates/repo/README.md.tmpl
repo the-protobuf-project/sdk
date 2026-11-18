@@ -283,6 +283,9 @@ Runnable starting points, configured by the environment (`{{.EnvEndpoint}}`,
 {{- range .Examples}}
 cargo run --example {{.Module}}
 {{- end}}
+{{- range .CustomExamples}}
+cargo run --example {{.}}
+{{- end}}
 ```
 {{- end}}
 

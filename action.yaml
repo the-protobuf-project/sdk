@@ -13,7 +13,7 @@ branding:
 # release (repository_dispatch, sent by the-protobuf-project/sdk/dispatch),
 # on a schedule, and by hand.
 #
-#   - uses: actions/checkout@v5
+#   - uses: actions/checkout@v7
 #   - uses: the-protobuf-project/sdk@v1
 #     with:
 #       language: go

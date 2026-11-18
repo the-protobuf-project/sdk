@@ -116,7 +116,7 @@ func (g *gen) repo() ([]genFile, error) {
 	}
 	rv.PackageJSON = pj
 
-	rv.SandboxJob = pipeline.Sandbox(g.cfg.Publish.Sandbox, `      - uses: actions/setup-node@v5
+	rv.SandboxJob = pipeline.Sandbox(g.cfg.Publish.Sandbox, `      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm

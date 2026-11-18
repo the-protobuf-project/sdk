@@ -299,8 +299,10 @@ type repoView struct {
 	CustomDir                       string
 	HasExamples                     bool
 	Examples                        []*svcView
-	ResourceMap                     string
-	Homepage, Organization          string
+	// CustomExamples are the examples custom_files adds ("booking").
+	CustomExamples         []string
+	ResourceMap            string
+	Homepage, Organization string
 	// The workflows' parts shared by every language (package pipeline).
 	SandboxJob, SandboxDependabot, VersionJob, Triggers, NotesStep string
 }
@@ -351,10 +353,13 @@ func (g *gen) repo() ([]genFile, error) {
 	}
 	rv.HasExamples = len(rv.Examples) > 0
 	if c := g.rCfg.CustomFiles; c != "" {
-		if _, err := os.Stat(filepath.Join(g.cfg.Dir, c, "examples")); err == nil {
-			rv.HasExamples = true
+		m, _ := filepath.Glob(filepath.Join(g.cfg.Dir, c, "examples", "*.rs"))
+		for _, f := range m {
+			rv.CustomExamples = append(rv.CustomExamples, strings.TrimSuffix(filepath.Base(f), ".rs"))
 		}
+		sort.Strings(rv.CustomExamples)
 	}
+	rv.HasExamples = len(rv.Examples)+len(rv.CustomExamples) > 0
 	rv.ResourceMap = g.resourceDiagram()
 
 	toolchain := `      - uses: dtolnay/rust-toolchain@stable

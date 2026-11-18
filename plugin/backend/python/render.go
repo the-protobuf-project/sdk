@@ -524,7 +524,7 @@ func (g *gen) repo() ([]genFile, error) {
 	}
 	_, rv.ReadmeTypes = g.imports(snippets)
 
-	rv.SandboxJob = pipeline.Sandbox(g.cfg.Publish.Sandbox, `      - uses: actions/setup-python@v6
+	rv.SandboxJob = pipeline.Sandbox(g.cfg.Publish.Sandbox, `      - uses: actions/setup-python@v7
         with:
           python-version: "`+g.pyCfg.PythonVersion+`"
       - run: pip install -e .
