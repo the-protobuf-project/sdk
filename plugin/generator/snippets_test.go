@@ -87,6 +87,17 @@ func external(t *testing.T, code, name string, args ...string) (string, bool) {
 	return out.String(), true
 }
 
+// maxWidth is each language's line length, comments included: the
+// formatter's (ruff's 88, rustfmt's and the TypeScript backend's prettier
+// 100), and 100 for Go, which gofmt leaves to the writer. A trailing
+// comment does not count to prettier's width, so the check counts it.
+var maxWidth = map[string]int{"go": 100, "python": 88, "ts": 100, "rust": 100}
+
+// width is a line's columns, a tab counting four (gofmt's indentation).
+func width(l string) int {
+	return len([]rune(strings.ReplaceAll(l, "\t", "    ")))
+}
+
 func TestReadmeSnippetsFormatted(t *testing.T) {
 	var docs []string
 	for _, pattern := range []string{
@@ -98,6 +109,7 @@ func TestReadmeSnippetsFormatted(t *testing.T) {
 		"../../testdata/typescript/*/golden/typescript/docs/*.md",
 		"../../testdata/rust/*/golden/rust/README.md",
 		"../../testdata/rust/*/golden/rust/docs/*.md",
+		"../../README.md",
 	} {
 		m, _ := filepath.Glob(pattern)
 		docs = append(docs, m...)
@@ -115,6 +127,11 @@ func TestReadmeSnippetsFormatted(t *testing.T) {
 			f, ok := formatters[s.lang]
 			if !ok {
 				continue
+			}
+			for i, l := range strings.Split(strings.TrimRight(s.code, "\n"), "\n") {
+				if w := width(l); w > maxWidth[s.lang] {
+					t.Errorf("%s:%d: a %s line is %d columns, over %d; wrap it:\n%s", doc, s.line+1+i, s.lang, w, maxWidth[s.lang], l)
+				}
 			}
 			got, installed := f(t, s.code)
 			if !installed {

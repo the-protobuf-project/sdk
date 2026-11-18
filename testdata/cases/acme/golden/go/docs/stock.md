@@ -17,7 +17,11 @@ classDiagram
 ## CountStock
 
 ```go
-func (s *StockService) CountStock(ctx context.Context, params *inventorypb.CountStockRequest, opts ...option.RequestOption) (*inventorypb.CountStockResponse, error)
+func (s *StockService) CountStock(
+	ctx context.Context,
+	params *inventorypb.CountStockRequest,
+	opts ...option.RequestOption,
+) (*inventorypb.CountStockResponse, error)
 ```
 
 Calls `acme.inventory.v1.Inventory.CountStock` (`POST /v1/inventory:countStock`).

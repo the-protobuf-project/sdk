@@ -311,6 +311,10 @@ func (g *gen) serviceDoc(s *svcView) (*serviceDoc, error) {
 			md.Result = r
 		}
 		md.Signature = fmt.Sprintf("func (s *%s) %s(ctx context.Context, params *%s, opts ...option.RequestOption) %s", s.Type, m.Name, params, res)
+		if len(md.Signature) > 100 {
+			// One parameter per line, as gofmt keeps a wrapped signature.
+			md.Signature = fmt.Sprintf("func (s *%s) %s(\n\tctx context.Context,\n\tparams *%s,\n\topts ...option.RequestOption,\n) %s", s.Type, m.Name, params, res)
+		}
 		in := g.message(m.Params)
 		required := map[string]bool{}
 		for _, f := range m.M.Required {
