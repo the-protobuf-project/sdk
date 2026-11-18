@@ -99,7 +99,8 @@ Browser (REST, picked automatically):
 ```ts
 import { Acme } from '@acme/shop';
 
-const client = new Acme({ endpoint: 'https://api.example.com' }); // the REST gateway's origin
+// The REST gateway's origin.
+const client = new Acme({ endpoint: 'https://api.example.com' });
 ```
 
 ## Configuration
@@ -122,9 +123,23 @@ const client = new Acme({ endpoint: 'https://api.example.com' }); // the REST ga
 Options apply at three scopes, each over the one before:
 
 ```ts
-const client = new Acme({ timeout: 10_000, services: { shelves: { maxRetries: 5 } } });
-const svc = client.shelves.withOptions({ headers: { 'x-tenant': 'acme' } }); // one service
-await client.shelves.create({ shelf: {} }, { timeout: 2_000, signal: AbortSignal.timeout(5_000) }); // one call
+// The client: every service, every call.
+const client = new Acme({
+  timeout: 10_000,
+  services: { shelves: { maxRetries: 5 } },
+});
+
+// One service: a copy that shares the connection.
+const svc = client.shelves.withOptions({ headers: { 'x-tenant': 'acme' } });
+
+// One call.
+await client.shelves.create(
+  { shelf: {} },
+  {
+    timeout: 2_000,
+    signal: AbortSignal.timeout(5_000),
+  },
+);
 ```
 
 ## Transports

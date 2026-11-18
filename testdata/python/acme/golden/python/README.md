@@ -98,7 +98,8 @@ fast = client.shelves.with_options(timeout=1.0, metadata={"x-request-id": "42"})
 client.shelves.create(
     shelf=Shelf(), timeout=5.0, max_retries=3, metadata={"x-trace": "1"}
 )
-quiet = client.with_options(max_retries=0)  # shares the channel
+# A copy of the client that shares its channel.
+quiet = client.with_options(max_retries=0)
 ```
 
 Close the client when done (`client.close()`, or `with`); for asyncio,
@@ -190,7 +191,8 @@ from acme import AcmeError, ErrorReason, NotFoundError, Shelf
 try:
     result = client.shelves.create(shelf=Shelf())
 except NotFoundError:
-    result = None  # nothing there: carry on without it
+    # Nothing there: carry on without it.
+    result = None
 except AcmeError as err:
     if err.is_reason(ErrorReason.BOOK_LENT):
         raise ValueError(f"fix the request: {err.violations}") from err

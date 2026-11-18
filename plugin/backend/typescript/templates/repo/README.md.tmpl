@@ -91,7 +91,8 @@ Browser (REST, picked automatically):
 ```ts
 import { {{.Client}} } from '{{.Package}}';
 
-const client = new {{.Client}}({ endpoint: 'https://api.example.com' }); // the REST gateway's origin
+// The REST gateway's origin.
+const client = new {{.Client}}({ endpoint: 'https://api.example.com' });
 ```
 
 ## Configuration
@@ -116,10 +117,24 @@ const client = new {{.Client}}({ endpoint: 'https://api.example.com' }); // the 
 Options apply at three scopes, each over the one before:
 
 ```ts
-const client = new {{.Client}}({ timeout: 10_000, services: { {{(index .Visible 0).Key}}: { maxRetries: 5 } } });
-const svc = client.{{(index .Visible 0).Field}}.withOptions({ headers: { 'x-tenant': 'acme' } }); // one service
+// The client: every service, every call.
+const client = new {{.Client}}({
+  timeout: 10_000,
+  services: { {{(index .Visible 0).Key}}: { maxRetries: 5 } },
+});
+
+// One service: a copy that shares the connection.
+const svc = client.{{(index .Visible 0).Field}}.withOptions({ headers: { 'x-tenant': 'acme' } });
 {{- with .First}}
-await client.{{.Access}}.{{.M.Name}}({{.Request}}, { timeout: 2_000, signal: AbortSignal.timeout(5_000) }); // one call
+
+// One call.
+await client.{{.Access}}.{{.M.Name}}(
+  {{.Request}},
+  {
+    timeout: 2_000,
+    signal: AbortSignal.timeout(5_000),
+  },
+);
 {{- end}}
 ```
 

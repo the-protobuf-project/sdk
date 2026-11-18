@@ -8,45 +8,176 @@ docs with diagrams, examples, tests, a CHANGELOG, the license, and CI/CD that
 tests, releases and regenerates it.
 
 ```go
-client, err := acme.NewClient(ctx)                  // one client, every service
-shelf, err := client.Shelves.New(ctx, &shoppb.CreateShelfRequest{Shelf: &shoppb.Shelf{Theme: "poetry"}})
-for book, err := range client.Shelves.Books.ListAutoPaging(ctx, req).All() { … }
-if errors.Is(err, acme.ErrBookLent) { … }           // sentinels from the API's error reasons
-client.Shelves.WithOptions(option.WithTimeout(5 * time.Second))
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"time"
+
+	"example.com/acme-go"
+	"example.com/acme-go/option"
+	"example.com/acme-go/pb/shoppb"
+)
+
+func main() {
+	ctx := context.Background()
+
+	// One client for every service.
+	client, err := acme.NewClient(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+
+	// Create a shelf: the request is the API's own message.
+	shelf, err := client.Shelves.New(ctx, &shoppb.CreateShelfRequest{
+		Shelf: &shoppb.Shelf{Theme: "poetry"},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// List its books; the next page is fetched when one runs out.
+	books := client.Shelves.Books.ListAutoPaging(ctx, &shoppb.ListBooksRequest{
+		Parent: shelf.GetName(),
+	})
+	for book, err := range books.All() {
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println(book.GetTitle())
+	}
+
+	// Lend a book; the API's error reasons are sentinels.
+	_, err = client.Shelves.Books.Lend(ctx, &shoppb.LendBookRequest{
+		Name:     shelf.GetName() + "/books/moby-dick",
+		Borrower: "ann",
+	})
+	if errors.Is(err, acme.ErrBookLent) {
+		fmt.Println("already lent")
+	}
+
+	// Options for one service: a copy that shares the connection.
+	fast := client.Shelves.WithOptions(option.WithTimeout(5 * time.Second))
+	if _, err := fast.Get(ctx, &shoppb.GetShelfRequest{Name: shelf.GetName()}); err != nil {
+		log.Fatal(err)
+	}
+}
 ```
 
-Go, TypeScript and Python backends all build on the same language-neutral IR.
-Python ([below](#what-the-python-backend-generates)):
+Go, TypeScript, Python and Rust backends all build on the same
+language-neutral IR. Python ([below](#what-the-python-backend-generates)):
 
 ```python
-client = Acme()                                      # or AsyncAcme(), same API with await
-shelf = client.shelves.create(shelf=Shelf(theme="poetry"))
-for book in client.shelves.books.list(parent=shelf.name): ...   # pages automatically
-try: client.shelves.books.lend(name=book.name, borrower="ann")
-except FailedPreconditionError as err: err.is_reason(ErrorReason.BOOK_LENT)   # reasons from the API
-client.shelves.with_options(timeout=5.0)
+from acme import Acme, ErrorReason, FailedPreconditionError, Shelf
+
+with Acme() as client:
+    # One client for every service; methods take the request's fields.
+    shelf = client.shelves.create(shelf=Shelf(theme="poetry"))
+
+    # List its books; the next page is fetched when one runs out.
+    for book in client.shelves.books.list(parent=shelf.name):
+        print(book.title)
+
+    # Lend a book; errors carry the API's reasons.
+    try:
+        client.shelves.books.lend(
+            name=f"{shelf.name}/books/moby-dick",
+            borrower="ann",
+        )
+    except FailedPreconditionError as err:
+        if err.is_reason(ErrorReason.BOOK_LENT):
+            print("already lent")
+
+    # Options for one service: a copy that shares the channel.
+    fast = client.shelves.with_options(timeout=5.0)
+    fast.get(name=shelf.name)
 ```
 
 TypeScript ([below](#what-the-typescript-backend-generates)), gRPC in
 Node.js and REST/JSON over fetch in browsers:
 
 ```ts
-const client = new Acme({ endpoint: 'shop.acme.example:443', apiKey });
+import { Acme, isBookLent } from '@acme/shop';
+
+// One client for every service.
+const client = new Acme({
+  endpoint: 'shop.acme.example:443',
+  apiKey: process.env.ACME_API_KEY,
+});
+
+// Create a shelf: the request is the API's own message.
 const shelf = await client.shelves.create({ shelf: { theme: 'poetry' } });
-for await (const book of client.shelves.books.list({ parent: shelf.name })) { … } // pages automatically
-if (isBookLent(err)) { … }                           // guards from the API's error reasons
-client.shelves.withOptions({ timeout: 5_000 });
+
+// List its books; the next page is fetched when one runs out.
+for await (const book of client.shelves.books.list({ parent: shelf.name })) {
+  console.log(book.title);
+}
+
+// Lend a book; errors carry the API's reasons.
+try {
+  await client.shelves.books.lend({
+    name: `${shelf.name}/books/moby-dick`,
+    borrower: 'ann',
+  });
+} catch (err) {
+  if (isBookLent(err)) {
+    console.log('already lent');
+  }
+}
+
+// Options for one service: a copy that shares the connection.
+const fast = client.shelves.withOptions({ timeout: 5_000 });
+await fast.get({ name: shelf.name });
 ```
 
 Rust ([below](#what-the-rust-backend-generates)), on Google's Rust GAPIC
 generator (librarian), over gRPC:
 
 ```rust
-let client = Acme::new().await?;                     // one client, every service
-let shelf = client.shelves().create(CreateShelfRequest::new().set_shelf(Shelf::new())).await?;
-let mut books = client.shelves().books().list_auto_paging(request);  // pages automatically
-if err.is_reason(ErrorReason::BookLent) { … }        // reasons from the API
-client.shelves().with_timeout(Duration::from_secs(5));
+use std::time::Duration;
+
+use acme_shop::{
+    Acme, CreateShelfRequest, ErrorReason, GetShelfRequest, LendBookRequest, ListBooksRequest,
+    Shelf,
+};
+
+#[tokio::main]
+async fn main() -> acme_shop::Result<()> {
+    // One client for every service.
+    let client = Acme::new().await?;
+
+    // Create a shelf: the request is the API's own message.
+    let request = CreateShelfRequest::new().set_shelf(Shelf::new().set_theme("poetry"));
+    let shelf = client.shelves().create(request).await?;
+
+    // List its books; the next page is fetched when one runs out.
+    let request = ListBooksRequest::new().set_parent(&shelf.name);
+    let mut books = client.shelves().books().list_auto_paging(request);
+    while let Some(book) = books.next().await {
+        println!("{}", book?.title);
+    }
+
+    // Lend a book; errors carry the API's reasons.
+    let request = LendBookRequest::new()
+        .set_name(format!("{}/books/moby-dick", shelf.name))
+        .set_borrower("ann");
+    match client.shelves().books().lend(request).await {
+        Err(err) if err.is_reason(ErrorReason::BookLent) => println!("already lent"),
+        result => {
+            result?;
+        }
+    }
+
+    // Options for one service: a copy that shares the connection.
+    let fast = client.shelves().with_timeout(Duration::from_secs(5));
+    let request = GetShelfRequest::new().set_name(&shelf.name);
+    fast.get(request).await?;
+    Ok(())
+}
 ```
 
 ## Contents

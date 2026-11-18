@@ -119,7 +119,8 @@ client = {{.Client}}(
 {{- with .Sample}}
 {{pycall 0 (printf "%s.%s" .S.Access .Name) (args .SampleArgList "timeout=5.0" "max_retries=3" `metadata={"x-trace": "1"}`) ""}}
 {{- end}}
-quiet = client.with_options(max_retries=0)  # shares the channel
+# A copy of the client that shares its channel.
+quiet = client.with_options(max_retries=0)
 ```
 
 Close the client when done (`client.close()`, or `with`); for asyncio,
@@ -224,7 +225,8 @@ try:
     result = None
 {{- end}}
 except NotFoundError:
-    result = None  # nothing there: carry on without it
+    # Nothing there: carry on without it.
+    result = None
 except {{.ErrorBase}} as err:
 {{- with .Reasons}}
     if err.is_reason(ErrorReason.{{(index . 0).Const}}):

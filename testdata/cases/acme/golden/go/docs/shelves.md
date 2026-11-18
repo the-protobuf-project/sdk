@@ -30,7 +30,11 @@ classDiagram
 ## New
 
 ```go
-func (s *ShelfService) New(ctx context.Context, params *shoppb.CreateShelfRequest, opts ...option.RequestOption) (*shoppb.Shelf, error)
+func (s *ShelfService) New(
+	ctx context.Context,
+	params *shoppb.CreateShelfRequest,
+	opts ...option.RequestOption,
+) (*shoppb.Shelf, error)
 ```
 
 Calls `acme.shop.v1.ShelfService.CreateShelf` (`POST /v1/shelves`).
@@ -55,7 +59,11 @@ fmt.Println(shelf.String())
 ## Get
 
 ```go
-func (s *ShelfService) Get(ctx context.Context, params *shoppb.GetShelfRequest, opts ...option.RequestOption) (*shoppb.Shelf, error)
+func (s *ShelfService) Get(
+	ctx context.Context,
+	params *shoppb.GetShelfRequest,
+	opts ...option.RequestOption,
+) (*shoppb.Shelf, error)
 ```
 
 Calls `acme.shop.v1.ShelfService.GetShelf` (`GET /v1/{name=shelves/*}`).
@@ -79,7 +87,11 @@ fmt.Println(shelf.String())
 ## List
 
 ```go
-func (s *ShelfService) List(ctx context.Context, params *shoppb.ListShelvesRequest, opts ...option.RequestOption) (*shoppb.ListShelvesResponse, error)
+func (s *ShelfService) List(
+	ctx context.Context,
+	params *shoppb.ListShelvesRequest,
+	opts ...option.RequestOption,
+) (*shoppb.ListShelvesResponse, error)
 ```
 
 Returns one page. `ListAutoPaging` takes the same params and returns an
@@ -106,7 +118,11 @@ for shelf, err := range client.Shelves.ListAutoPaging(ctx, &shoppb.ListShelvesRe
 ## Update
 
 ```go
-func (s *ShelfService) Update(ctx context.Context, params *shoppb.UpdateShelfRequest, opts ...option.RequestOption) (*shoppb.Shelf, error)
+func (s *ShelfService) Update(
+	ctx context.Context,
+	params *shoppb.UpdateShelfRequest,
+	opts ...option.RequestOption,
+) (*shoppb.Shelf, error)
 ```
 
 Calls `acme.shop.v1.ShelfService.UpdateShelf` (`PATCH /v1/{shelf.name=shelves/*}`).
@@ -131,7 +147,11 @@ fmt.Println(shelf.String())
 ## Delete
 
 ```go
-func (s *ShelfService) Delete(ctx context.Context, params *shoppb.DeleteShelfRequest, opts ...option.RequestOption) error
+func (s *ShelfService) Delete(
+	ctx context.Context,
+	params *shoppb.DeleteShelfRequest,
+	opts ...option.RequestOption,
+) error
 ```
 
 Calls `acme.shop.v1.ShelfService.DeleteShelf` (`DELETE /v1/{name=shelves/*}`).
@@ -160,7 +180,11 @@ if err := client.Shelves.Delete(ctx, &shoppb.DeleteShelfRequest{
 ## New
 
 ```go
-func (s *ShelfBookService) New(ctx context.Context, params *shoppb.CreateBookRequest, opts ...option.RequestOption) (*shoppb.Book, error)
+func (s *ShelfBookService) New(
+	ctx context.Context,
+	params *shoppb.CreateBookRequest,
+	opts ...option.RequestOption,
+) (*shoppb.Book, error)
 ```
 
 Calls `acme.shop.v1.ShelfService.CreateBook` (`POST /v1/{parent=shelves/*}/books`).
@@ -189,7 +213,11 @@ fmt.Println(book.String())
 ## Get
 
 ```go
-func (s *ShelfBookService) Get(ctx context.Context, params *shoppb.GetBookRequest, opts ...option.RequestOption) (*shoppb.Book, error)
+func (s *ShelfBookService) Get(
+	ctx context.Context,
+	params *shoppb.GetBookRequest,
+	opts ...option.RequestOption,
+) (*shoppb.Book, error)
 ```
 
 Calls `acme.shop.v1.ShelfService.GetBook` (`GET /v1/{name=shelves/*/books/*}`).
@@ -213,7 +241,11 @@ fmt.Println(book.String())
 ## List
 
 ```go
-func (s *ShelfBookService) List(ctx context.Context, params *shoppb.ListBooksRequest, opts ...option.RequestOption) (*shoppb.ListBooksResponse, error)
+func (s *ShelfBookService) List(
+	ctx context.Context,
+	params *shoppb.ListBooksRequest,
+	opts ...option.RequestOption,
+) (*shoppb.ListBooksResponse, error)
 ```
 
 Returns one page. `ListAutoPaging` takes the same params and returns an
@@ -243,7 +275,11 @@ for book, err := range client.Shelves.Books.ListAutoPaging(ctx, &shoppb.ListBook
 ## Lend
 
 ```go
-func (s *ShelfBookService) Lend(ctx context.Context, params *shoppb.LendBookRequest, opts ...option.RequestOption) (*shoppb.Book, error)
+func (s *ShelfBookService) Lend(
+	ctx context.Context,
+	params *shoppb.LendBookRequest,
+	opts ...option.RequestOption,
+) (*shoppb.Book, error)
 ```
 
 Calls `acme.shop.v1.ShelfService.LendBook` (`POST /v1/{name=shelves/*/books/*}:lend`).
