@@ -12,10 +12,14 @@ license:
   copyright: 2026 Acme
 services:
   - proto: acme.feed.v1.FeedService
+  # Every method streams: no facade, but its types and gRPC stub.
+  - proto: acme.telemetry.v1.TelemetryService
 methods:
   acme.feed.v1.FeedService.WatchFeed: {exclude: true}
   acme.feed.v1.FeedService.AppendEvents: {exclude: true}
   acme.feed.v1.FeedService.SyncFeed: {exclude: true}
+  acme.telemetry.v1.TelemetryService.AppendSamples: {exclude: true}
+  acme.telemetry.v1.TelemetryService.SubscribeEvents: {exclude: true}
 languages:
   go:
     module: example.com/acme-feed

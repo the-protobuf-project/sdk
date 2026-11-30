@@ -391,6 +391,9 @@ func (g *gen) view() (*view, error) {
 		return sv, nil
 	}
 	for _, s := range g.api.Services {
+		if s.StubOnly() {
+			continue // its types and GAPIC stub only
+		}
 		sv, err := build(s, nil, "client")
 		if err != nil {
 			return nil, err

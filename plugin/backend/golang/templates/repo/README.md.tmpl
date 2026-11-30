@@ -308,11 +308,11 @@ from the API's protos (pinned in [`api/buf.yaml`](api/buf.yaml)) and
 {{- range .S.Nested}}
 | `{{.Field}}` | `client.{{.Field}}` |
 {{- end}}
-{{- with index .Methods 0}}
+{{- if .Methods}}{{with index .Methods 0}}
 
 ```go
 {{.Snippet}}
 ```
-{{- end}}
+{{- end}}{{end}}
 {{- range .Kids}}{{template "readmeService" .}}{{end}}
 {{- end}}

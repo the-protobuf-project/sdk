@@ -79,6 +79,21 @@
           "doc": "Lists feeds."
         }
       ]
+    },
+    {
+      "name": "Telemetry",
+      "key": "telemetry",
+      "type_name": "TelemetryService",
+      "path": [
+        "Telemetry"
+      ],
+      "proto": "acme.telemetry.v1.TelemetryService",
+      "proto_name": "TelemetryService",
+      "package": "acme.telemetry.v1",
+      "file": "acme/telemetry/v1/telemetry.proto",
+      "default_host": "feed.acme.example",
+      "doc": "TelemetryService only streams: the facades have nothing of it, the SDK\nstill ships its messages and gRPC stub.",
+      "methods": null
     }
   ],
   "resources": [
@@ -301,6 +316,81 @@
         }
       ],
       "doc": "The request of WatchFeed."
+    },
+    {
+      "full_name": "acme.telemetry.v1.AppendSamplesRequest",
+      "package": "acme.telemetry.v1",
+      "file": "acme/telemetry/v1/telemetry.proto",
+      "name": "AppendSamplesRequest",
+      "proto_name": "AppendSamplesRequest",
+      "fields": [
+        {
+          "name": "signal",
+          "json_name": "signal",
+          "number": 1,
+          "type": "string",
+          "doc": "The signal the sample is of."
+        },
+        {
+          "name": "value",
+          "json_name": "value",
+          "number": 2,
+          "type": "double",
+          "doc": "The sample's value."
+        }
+      ],
+      "doc": "The request of AppendSamples: one sample."
+    },
+    {
+      "full_name": "acme.telemetry.v1.AppendSamplesResponse",
+      "package": "acme.telemetry.v1",
+      "file": "acme/telemetry/v1/telemetry.proto",
+      "name": "AppendSamplesResponse",
+      "proto_name": "AppendSamplesResponse",
+      "fields": [
+        {
+          "name": "count",
+          "json_name": "count",
+          "number": 1,
+          "type": "int64",
+          "doc": "How many samples were appended."
+        }
+      ],
+      "doc": "The response of AppendSamples."
+    },
+    {
+      "full_name": "acme.telemetry.v1.Event",
+      "package": "acme.telemetry.v1",
+      "file": "acme/telemetry/v1/telemetry.proto",
+      "name": "Event",
+      "proto_name": "Event",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "doc": "The event's text."
+        }
+      ],
+      "doc": "One event."
+    },
+    {
+      "full_name": "acme.telemetry.v1.SubscribeEventsRequest",
+      "package": "acme.telemetry.v1",
+      "file": "acme/telemetry/v1/telemetry.proto",
+      "name": "SubscribeEventsRequest",
+      "proto_name": "SubscribeEventsRequest",
+      "fields": [
+        {
+          "name": "signal",
+          "json_name": "signal",
+          "number": 1,
+          "type": "string",
+          "doc": "The signal whose events to stream."
+        }
+      ],
+      "doc": "The request of SubscribeEvents."
     }
   ],
   "enums": null,
@@ -308,6 +398,10 @@
     {
       "path": "acme/feed/v1/feed.proto",
       "package": "acme.feed.v1"
+    },
+    {
+      "path": "acme/telemetry/v1/telemetry.proto",
+      "package": "acme.telemetry.v1"
     }
   ],
   "errors": null

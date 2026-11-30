@@ -418,6 +418,15 @@ func (a *API) Resource(typ string) *Resource { return a.resources[typ] }
 // Service looks up a top-level service by Name.
 func (a *API) Service(name string) *Service { return a.services[name] }
 
+// StubOnly reports a service no facade has anything of: every method
+// excluded (a service that only streams, say), and no resource or nested
+// service under it. Backends still generate its messages and gRPC stub,
+// and give it no client field, facade type, docs, example or README
+// section.
+func (s *Service) StubOnly() bool {
+	return len(s.Methods) == 0 && len(s.Children) == 0 && len(s.Nested) == 0
+}
+
 // Walk calls fn for every service node, depth first, roots in order.
 func (a *API) Walk(fn func(*Service)) {
 	var walk func(*Service)
