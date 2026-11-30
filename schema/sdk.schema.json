@@ -289,7 +289,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Reason -> sentinel stem."
+          "description": "Reason (or domain/reason, for one domain's reason only) -> sentinel stem."
         },
         "domains": {
           "type": "array",
