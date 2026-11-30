@@ -748,6 +748,10 @@ go test -short ./...                              # without the GAPIC integratio
   fmt --check`, `cargo test`, clippy and rustdoc on it; skipped without
   librarian, cargo, rustfmt or taplo. `$SDK_CARGO_TARGET` keeps its target
   directory between runs.
+- `testdata/gapic/resource-definition`: two packages, one declaring the
+  other's resource type with a file-level `google.api.resource_definition`
+  (AIP-123); `TestIntegrationPythonResourceDefinition` generates it with
+  GAPIC Python.
 - `plugin/generator/snippets_test.go` checks every code snippet of the
   golden READMEs and docs with its language's formatter (gofmt, ruff,
   prettier, rustfmt; each skipped when not installed).

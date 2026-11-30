@@ -145,6 +145,27 @@ func TestIntegrationPythonSDK(t *testing.T) {
 	}
 }
 
+// TestIntegrationPythonResourceDefinition generates, with GAPIC Python, two
+// packages of which the first (in file order) declares the second's
+// resource type with a file-level google.api.resource_definition (AIP-123,
+// AIP-124). GAPIC Python, given both the definition and the resource
+// message, refused with "Namespace collision detected for resource type".
+func TestIntegrationPythonResourceDefinition(t *testing.T) {
+	if testing.Short() {
+		t.Skip("-short")
+	}
+	if _, err := exec.LookPath("protoc-gen-python_gapic"); err != nil {
+		t.Skip("protoc-gen-python_gapic not on PATH")
+	}
+	files := generate(t, filepath.Join("..", "..", "testdata", "gapic", "resource-definition"), "python")
+	for _, f := range files {
+		if strings.HasSuffix(f.Path, "/_gapic/acme/fleet_v1/services/robot_service/client.py") {
+			return
+		}
+	}
+	t.Fatal("GAPIC wrote no client for acme.fleet.v1.RobotService")
+}
+
 // TestPythonRefusals checks what the Python backend refuses: the package
 // root holds every type, so unresolved collisions fail with the sdk.yaml
 // fix; a client name taking an API type's name fails too.
