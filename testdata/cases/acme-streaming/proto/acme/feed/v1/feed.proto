@@ -1,0 +1,116 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.feed.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/feed/v1;feedv1";
+
+// FeedService serves feeds: unary methods, the facade's, and one method
+// of each streaming shape, excluded from the facade in sdk.yaml but still
+// called by GAPIC's client through the gRPC stub.
+service FeedService {
+  option (google.api.default_host) = "feed.acme.example";
+
+  // Gets a feed.
+  rpc GetFeed(GetFeedRequest) returns (Feed) {
+    option (google.api.http) = {get: "/v1/{name=feeds/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists feeds.
+  rpc ListFeeds(ListFeedsRequest) returns (ListFeedsResponse) {
+    option (google.api.http) = {get: "/v1/feeds"};
+  }
+
+  // Streams a feed's events as they happen (server streaming).
+  rpc WatchFeed(WatchFeedRequest) returns (stream FeedEvent);
+
+  // Appends events to a feed (client streaming).
+  rpc AppendEvents(stream AppendEventsRequest) returns (AppendEventsResponse);
+
+  // Exchanges events with a feed (bidirectional streaming).
+  rpc SyncFeed(stream SyncFeedRequest) returns (stream SyncFeedResponse);
+}
+
+// A feed.
+message Feed {
+  option (google.api.resource) = {
+    type: "feed.acme.example/Feed"
+    pattern: "feeds/{feed}"
+    singular: "feed"
+    plural: "feeds"
+  };
+
+  // The feed's resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// The request of GetFeed.
+message GetFeedRequest {
+  // The feed's resource name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "feed.acme.example/Feed"
+  ];
+}
+
+// The request of ListFeeds.
+message ListFeedsRequest {
+  // The maximum number of feeds to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The page token of a previous ListFeeds call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListFeeds.
+message ListFeedsResponse {
+  // The feeds.
+  repeated Feed feeds = 1;
+
+  // The token of the next page; empty on the last.
+  string next_page_token = 2;
+}
+
+// The request of WatchFeed.
+message WatchFeedRequest {
+  // The feed's resource name.
+  string feed = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// One event of a feed.
+message FeedEvent {
+  // The event's text.
+  string text = 1;
+}
+
+// The request of AppendEvents: one event.
+message AppendEventsRequest {
+  // The event to append.
+  FeedEvent event = 1;
+}
+
+// The response of AppendEvents.
+message AppendEventsResponse {
+  // How many events were appended.
+  int64 count = 1;
+}
+
+// The request of SyncFeed.
+message SyncFeedRequest {
+  // An event from the client.
+  FeedEvent event = 1;
+}
+
+// The response of SyncFeed.
+message SyncFeedResponse {
+  // An event from the feed.
+  FeedEvent event = 1;
+}

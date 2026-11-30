@@ -3,8 +3,9 @@
 
 package generator_test
 
-// integration_test.go generates the acme case with the real GAPIC plugin
-// into a temporary directory and builds, vets and tests the result. The
+// integration_test.go generates the acme and acme-streaming cases with the
+// real GAPIC plugin into a temporary directory and builds, vets and tests
+// the result. The
 // generated SDK's own tests run its client — facade, GAPIC clients, gRPC
 // stubs — against an in-process fake gRPC server: every method, errors and
 // sentinels, metadata, per-service and per-call options, timeouts, retries
@@ -28,7 +29,17 @@ func TestIntegrationGeneratedSDK(t *testing.T) {
 	if _, err := exec.LookPath("protoc-gen-go_gapic"); err != nil {
 		t.Skip("protoc-gen-go_gapic not on PATH (brew install the-protobuf-project/tap/protoc-gen-go-gapic)")
 	}
-	dir := filepath.Join("..", "..", "testdata", "cases", "acme")
+	for _, c := range []string{"acme", "acme-streaming"} {
+		t.Run(c, func(t *testing.T) {
+			integrationGo(t, filepath.Join("..", "..", "testdata", "cases", c))
+		})
+	}
+}
+
+// integrationGo generates a case with GAPIC and runs go mod tidy, build,
+// vet and test on it.
+func integrationGo(t *testing.T, dir string) {
+	t.Helper()
 	files := generate(t, dir, "go")
 	out := t.TempDir()
 	var gapic int

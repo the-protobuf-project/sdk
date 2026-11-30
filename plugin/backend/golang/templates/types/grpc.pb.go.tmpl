@@ -7,7 +7,13 @@ package {{.Pkg}}
 // {{$s.Name}}Client is the client side of {{$s.FullName}}.
 type {{$s.Name}}Client interface {
 {{- range $s.Methods}}
+{{- if .ClientStreams}}
+	{{.Name}}(ctx context.Context, opts ...grpc.CallOption) ({{$s.Name}}_{{.Name}}Client, error)
+{{- else if .ServerStreams}}
+	{{.Name}}(ctx context.Context, in *{{typ .Input}}, opts ...grpc.CallOption) ({{$s.Name}}_{{.Name}}Client, error)
+{{- else}}
 	{{.Name}}(ctx context.Context, in *{{typ .Input}}, opts ...grpc.CallOption) (*{{typ .Output}}, error)
+{{- end}}
 {{- end}}
 }
 
@@ -20,6 +26,45 @@ func New{{$s.Name}}Client(cc grpc.ClientConnInterface) {{$s.Name}}Client {
 	return &{{$s.Lower}}Client{cc: cc}
 }
 {{- range $s.Methods}}
+{{- if or .ClientStreams .ServerStreams}}
+
+// {{$s.Name}}_{{.Name}}Client is the client's stream of {{.Name}}.
+type {{$s.Name}}_{{.Name}}Client interface {
+{{- if and .ClientStreams .ServerStreams}}
+	grpc.BidiStreamingClient[{{typ .Input}}, {{typ .Output}}]
+{{- else if .ClientStreams}}
+	grpc.ClientStreamingClient[{{typ .Input}}, {{typ .Output}}]
+{{- else}}
+	grpc.ServerStreamingClient[{{typ .Output}}]
+{{- end}}
+}
+{{- if .ClientStreams}}
+
+func (c *{{$s.Lower}}Client) {{.Name}}(ctx context.Context, opts ...grpc.CallOption) ({{$s.Name}}_{{.Name}}Client, error) {
+	stream, err := c.cc.NewStream(ctx, &grpc.StreamDesc{StreamName: {{quote .Name}}, ClientStreams: true{{if .ServerStreams}}, ServerStreams: true{{end}}}, {{quote .Path}}, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &grpc.GenericClientStream[{{typ .Input}}, {{typ .Output}}]{ClientStream: stream}, nil
+}
+{{- else}}
+
+func (c *{{$s.Lower}}Client) {{.Name}}(ctx context.Context, in *{{typ .Input}}, opts ...grpc.CallOption) ({{$s.Name}}_{{.Name}}Client, error) {
+	stream, err := c.cc.NewStream(ctx, &grpc.StreamDesc{StreamName: {{quote .Name}}, ServerStreams: true}, {{quote .Path}}, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[{{typ .Input}}, {{typ .Output}}]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+{{- end}}
+{{- else}}
 
 func (c *{{$s.Lower}}Client) {{.Name}}(ctx context.Context, in *{{typ .Input}}, opts ...grpc.CallOption) (*{{typ .Output}}, error) {
 	out := new({{typ .Output}})
@@ -28,6 +73,7 @@ func (c *{{$s.Lower}}Client) {{.Name}}(ctx context.Context, in *{{typ .Input}}, 
 	}
 	return out, nil
 }
+{{- end}}
 {{- end}}
 
 {{- end}}

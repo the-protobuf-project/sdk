@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Streaming methods: the facades are unary-only, so the streaming methods are
+# excluded from them; the gRPC stubs GAPIC's clients call keep every method.
+version: 1
+name: feed
+title: Acme Feed
+description: Feeds and their events.
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+services:
+  - proto: acme.feed.v1.FeedService
+methods:
+  acme.feed.v1.FeedService.WatchFeed: {exclude: true}
+  acme.feed.v1.FeedService.AppendEvents: {exclude: true}
+  acme.feed.v1.FeedService.SyncFeed: {exclude: true}
+languages:
+  go:
+    module: example.com/acme-feed
