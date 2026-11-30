@@ -49,9 +49,17 @@ const gax = ((gaxImport as {default?: unknown}).default ?? gaxImport) as {
 };
 
 /**
+ * The body google-gax sends for a request whose body holds no field once the
+ * fields its URL carries are taken out (an update of a resource with only
+ * its name set; a create of an empty message): the JSON string "", which a
+ * gateway cannot decode into a message. The empty object is what it means.
+ */
+const EMPTY_BODY = '""';
+
+/**
  * The auth object google-gax is given in place of google-auth-library's: it
  * adds no Google credentials (the SDK's own headers carry the API's) and,
- * for REST, sends with fetch.
+ * for REST, sends with fetch, an empty body as {} (EMPTY_BODY).
  */
 function authShim(fetchImpl?: typeof fetch): object {
   const auth = {
@@ -60,7 +68,12 @@ function authShim(fetchImpl?: typeof fetch): object {
     getUniverseDomain: async () => undefined,
     getProjectId: async () => '',
     fetch: (url: string, init: {method?: string; headers?: HeadersInit; body?: BodyInit; signal?: AbortSignal}) =>
-      (fetchImpl ?? globalThis.fetch)(url, {method: init.method, headers: init.headers, body: init.body, signal: init.signal}),
+      (fetchImpl ?? globalThis.fetch)(url, {
+        method: init.method,
+        headers: init.headers,
+        body: init.body === EMPTY_BODY ? '{}' : init.body,
+        signal: init.signal,
+      }),
   };
   return auth;
 }
