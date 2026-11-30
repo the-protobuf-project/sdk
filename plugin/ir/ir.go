@@ -24,6 +24,10 @@
 // API.Service look references up.
 package ir
 
+import (
+	"strconv"
+)
+
 // API is one SDK's model.
 type API struct {
 	// Name is the SDK's name from sdk.yaml ("acme").
@@ -71,9 +75,14 @@ type API struct {
 
 // Client is the default connection settings.
 type Client struct {
-	// Host and Port of the default endpoint.
+	// Host and Port of the default endpoint; for a Unix socket, localhost
+	// and 0, and Target is set.
 	Host string `json:"host"`
 	Port int    `json:"port"`
+	// Target is the default endpoint when it is a Unix socket rather than
+	// host:port: "unix:///run/api.sock" or "unix:api.sock", as gRPC names
+	// them.
+	Target string `json:"target,omitempty"`
 	// TLS by default.
 	TLS bool `json:"tls"`
 	// EnvPrefix of the environment variables the client reads.
@@ -89,6 +98,15 @@ type Client struct {
 	TimeoutSeconds float64 `json:"timeout_seconds,omitempty"`
 	// MaxRetries of a call failing with UNAVAILABLE.
 	MaxRetries int `json:"max_retries"`
+}
+
+// Endpoint is the default endpoint as gRPC dials it: Target for a Unix
+// socket, else host:port.
+func (c Client) Endpoint() string {
+	if c.Target != "" {
+		return c.Target
+	}
+	return c.Host + ":" + strconv.Itoa(c.Port)
 }
 
 // Service is one node of the client: a top-level service (client.Shelves) or a

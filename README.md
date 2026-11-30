@@ -359,6 +359,7 @@ license:
 
 client:
   endpoint: shop.acme.example:443    # default: first service's google.api.default_host:443
+                                     # or unix:///run/acme.sock (Go and Python)
   tls: true
   env_prefix: ACME                   # ACME_ENDPOINT, _INSECURE, _CA_FILE, credential
   auth:

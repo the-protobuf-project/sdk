@@ -196,7 +196,7 @@ func (g *gen) buildView() (*sdkView, error) {
 	c := g.api.Client
 	v := &sdkView{
 		Pkg: g.pkg, Module: g.module, Title: g.cfg.Title, Name: g.cfg.Name, Description: g.cfg.Description,
-		Endpoint:    fmt.Sprintf("%s:%d", c.Host, c.Port),
+		Endpoint:    c.Endpoint(),
 		EnvEndpoint: c.EnvPrefix + "_ENDPOINT", EnvInsecure: c.EnvPrefix + "_INSECURE", EnvCAFile: c.EnvPrefix + "_CA_FILE",
 		Auth: c.Auth, AuthHeader: c.AuthHeader, AuthEnv: c.AuthEnv,
 		TLS: c.TLS, MaxRetries: c.MaxRetries, Metadata: c.Metadata,

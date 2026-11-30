@@ -63,7 +63,7 @@
       "properties": {
         "endpoint": {
           "type": "string",
-          "description": "host:port of the gRPC server; default the first service's google.api.default_host:443."
+          "description": "host:port of the gRPC server, or a Unix socket (unix:///abs/path.sock, unix:rel/path.sock; Go and Python only); default the first service's google.api.default_host:443."
         },
         "tls": {
           "type": "boolean",
