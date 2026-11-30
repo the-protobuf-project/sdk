@@ -22,6 +22,8 @@ import {
   isBookLent,
 } from '../src/index';
 import {Fail, Fake, type Route, delay} from './fake';
+import {ShelfServiceClient} from '../src/internal/gapic/shop/shelf_service_client';
+import {InventoryClient} from '../src/internal/gapic/inventory/inventory_client';
 
 const services = ['acme.shop.v1.ShelfService', 'acme.inventory.v1.Inventory'];
 
@@ -251,6 +253,26 @@ for (const transport of ['grpc', 'rest'] as const) {
       setTimeout(() => ac.abort(), 50);
       const err = await client.shelves.create({ shelf: {} }, {signal: ac.signal}).catch((e: unknown) => e);
       expect(err).toBeInstanceOf(CancelledError);
+    });
+
+    test('GAPIC clients are told apart without their class names', async () => {
+      // Minifiers rename classes, often to one short name; each service
+      // must still reach its own GAPIC client.
+      const classes = [ShelfServiceClient, InventoryClient];
+      const names = classes.map(c => Object.getOwnPropertyDescriptor(c, 'name')!);
+      classes.forEach(c => Object.defineProperty(c, 'name', {value: 'C', configurable: true}));
+      const c = client.withOptions({});
+      try {
+        fake.on('acme.shop.v1.ShelfService/CreateShelf', () => ({ name: 'answer/1' }));
+        await c.shelves.create({ shelf: {} });
+        expect(fake.last().key).toBe('acme.shop.v1.ShelfService/CreateShelf');
+        fake.on('acme.inventory.v1.Inventory/CountStock', () => ({}));
+        await c.stock.countStock({ title: 'x' });
+        expect(fake.last().key).toBe('acme.inventory.v1.Inventory/CountStock');
+      } finally {
+        classes.forEach((cls, i) => Object.defineProperty(cls, 'name', names[i]!));
+        await c.close();
+      }
     });
 
     test('required fields are checked before sending', async () => {
