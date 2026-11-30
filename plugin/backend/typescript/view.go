@@ -246,6 +246,9 @@ func (g *gen) view() (*sdkView, error) {
 		return s, nil
 	}
 	for _, n := range g.api.Services {
+		if n.StubOnly() {
+			continue // its types and GAPIC stub only
+		}
 		s, err := build(n, nil, nil)
 		if err != nil {
 			return nil, err

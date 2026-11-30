@@ -392,7 +392,9 @@ resources:                           # naming overrides, by resource type
 
 methods:                             # by full method name
   acme.shop.v1.ShelfService.LendBook: {name: Lend}
-  acme.shop.v1.ShelfService.WatchShelf: {exclude: true}
+  acme.shop.v1.ShelfService.WatchShelf: {exclude: true}  # facades are unary; stubs keep it
+  # A service with every method excluded (one that only streams) keeps its
+  # types and gRPC stub, and gets no facade, docs or README section.
 
 naming:                              # for languages that flatten packages into one namespace
   rename:
@@ -719,7 +721,8 @@ go test -short ./...                              # without the GAPIC integratio
   from it (`gapic=off`, so goldens do not depend on the installed GAPIC);
   `imports/` stands in for its BSR dependency on service.v1.
 - `testdata/cases/acme-streaming`: a service with a method of each streaming
-  shape excluded from the facade; the gRPC stubs keep them, and the
+  shape excluded from the facade, and a service that only streams (types
+  and stub, no facade); the gRPC stubs keep every method, and the
   integration test builds it with GAPIC.
 - `plugin/generator/integration_test.go` generates acme with the real GAPIC
   plugin and runs `go build`, `go vet` and the generated SDK's own tests

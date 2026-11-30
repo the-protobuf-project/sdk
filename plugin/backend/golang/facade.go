@@ -241,6 +241,9 @@ func (g *gen) buildView() (*sdkView, error) {
 		return s, nil
 	}
 	for _, n := range g.api.Services {
+		if n.StubOnly() {
+			continue // its messages and gRPC stub only, in pb/
+		}
 		s, err := build(n, nil, nil)
 		if err != nil {
 			return nil, err
@@ -254,7 +257,9 @@ func (g *gen) buildView() (*sdkView, error) {
 	}
 	for _, s := range v.All {
 		for _, n := range s.Node.Nested {
-			s.Nested = append(s.Nested, byName[n])
+			if ns := byName[n]; ns != nil {
+				s.Nested = append(s.Nested, ns)
+			}
 		}
 	}
 	// Errors.

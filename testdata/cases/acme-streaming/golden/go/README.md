@@ -41,13 +41,16 @@ flowchart LR
   end
   subgraph gapic ["internal/gapic: GAPIC clients"]
     gapic_feed["feed"]
+    gapic_telemetry["telemetry"]
   end
   subgraph pb ["pb: protobuf messages and gRPC stubs"]
     pb_feed["feedpb"]
+    pb_telemetry["telemetrypb"]
   end
   client --> svc_Feeds
   svc_Feeds --> gapic_feed
   gapic_feed --> pb_feed
+  gapic_telemetry --> pb_telemetry
   pb -- gRPC --> server[(Acme Feed server)]
 ```
 
