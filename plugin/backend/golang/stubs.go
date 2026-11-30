@@ -34,6 +34,10 @@ type stubMethod struct {
 	Path   string
 	Input  string // proto full name
 	Output string
+	// ClientStreams and ServerStreams give the streaming shape; the stream
+	// type is <Service>_<Method>Client, as protoc-gen-go-grpc names it.
+	ClientStreams bool
+	ServerStreams bool
 }
 
 // stubs writes the gRPC client stubs of a package's service files into its
@@ -49,13 +53,13 @@ func (g *gen) stubs(p *gapicPackage) ([]genFile, error) {
 		sf := &stubFile{Pkg: string(pf.GoPackageName)}
 		for _, s := range pf.Services {
 			ss := &stubService{Name: s.GoName, FullName: string(s.Desc.FullName()), Lower: lowerFirst(s.GoName)}
+			// Every method, streaming and excluded ones too: GAPIC's client
+			// calls each method of the service, whatever the facade keeps.
 			for _, m := range s.Methods {
-				if m.Desc.IsStreamingClient() || m.Desc.IsStreamingServer() {
-					continue // refused by check when selected
-				}
 				ss.Methods = append(ss.Methods, &stubMethod{
 					Name: m.GoName, Path: "/" + string(s.Desc.FullName()) + "/" + string(m.Desc.Name()),
 					Input: string(m.Input.Desc.FullName()), Output: string(m.Output.Desc.FullName()),
+					ClientStreams: m.Desc.IsStreamingClient(), ServerStreams: m.Desc.IsStreamingServer(),
 				})
 			}
 			sf.Services = append(sf.Services, ss)

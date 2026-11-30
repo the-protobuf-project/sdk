@@ -487,7 +487,7 @@ For `sdk`:
 |---|---|---|
 | `*.go` at the root | `Client`/`NewClient`, one facade type per service node (`ShelfService`, `ShelfBookService`), `Error` and sentinels, `AutoPager` | protoc-gen-sdk |
 | `option/` | `RequestOption` and its constructors | protoc-gen-sdk |
-| `pb/<name>pb/` | messages and enums (`*.pb.go`), gRPC client stubs (`*_grpc.pb.go`) | protoc-gen-go (in process), protoc-gen-sdk |
+| `pb/<name>pb/` | messages and enums (`*.pb.go`), gRPC client stubs (`*_grpc.pb.go`) with every method, streaming and excluded ones too | protoc-gen-go (in process), protoc-gen-sdk |
 | `internal/gapic/<name>/` | the GAPIC clients, as GAPIC writes them | protoc-gen-go_gapic |
 | `internal/requestconfig/` | what options build up | protoc-gen-sdk |
 | `client_test.go` | every method against an in-process fake gRPC server; errors, metadata, options, timeouts, retries, paging | protoc-gen-sdk |
@@ -718,6 +718,9 @@ go test -short ./...                              # without the GAPIC integratio
 - `testdata/cases/acme`: goldens for the IR and the Go repository generated
   from it (`gapic=off`, so goldens do not depend on the installed GAPIC);
   `imports/` stands in for its BSR dependency on service.v1.
+- `testdata/cases/acme-streaming`: a service with a method of each streaming
+  shape excluded from the facade; the gRPC stubs keep them, and the
+  integration test builds it with GAPIC.
 - `plugin/generator/integration_test.go` generates acme with the real GAPIC
   plugin and runs `go build`, `go vet` and the generated SDK's own tests
   against a fake gRPC server.

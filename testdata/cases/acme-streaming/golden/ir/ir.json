@@ -1,0 +1,314 @@
+{
+  "name": "feed",
+  "title": "Acme Feed",
+  "description": "Feeds and their events.",
+  "client": {
+    "host": "feed.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "FEED",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Feeds",
+      "key": "feeds",
+      "type_name": "FeedService",
+      "path": [
+        "Feeds"
+      ],
+      "proto": "acme.feed.v1.FeedService",
+      "proto_name": "FeedService",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "default_host": "feed.acme.example",
+      "resource": "feed.acme.example/Feed",
+      "doc": "FeedService serves feeds: unary methods, the facade's, and one method\nof each streaming shape, excluded from the facade in sdk.yaml but still\ncalled by GAPIC's client through the gRPC stub.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetFeed",
+          "full_name": "acme.feed.v1.FeedService.GetFeed",
+          "grpc_path": "/acme.feed.v1.FeedService/GetFeed",
+          "kind": "get",
+          "input": "acme.feed.v1.GetFeedRequest",
+          "output": "acme.feed.v1.Feed",
+          "output_type": "acme.feed.v1.Feed",
+          "resource": "feed.acme.example/Feed",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=feeds/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a feed."
+        },
+        {
+          "name": "List",
+          "rpc": "ListFeeds",
+          "full_name": "acme.feed.v1.FeedService.ListFeeds",
+          "grpc_path": "/acme.feed.v1.FeedService/ListFeeds",
+          "kind": "list",
+          "input": "acme.feed.v1.ListFeedsRequest",
+          "output": "acme.feed.v1.ListFeedsResponse",
+          "output_type": "acme.feed.v1.ListFeedsResponse",
+          "resource": "feed.acme.example/Feed",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "feeds",
+            "item_type": "acme.feed.v1.Feed",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/feeds"
+          },
+          "doc": "Lists feeds."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "feed.acme.example/Feed",
+      "patterns": [
+        "feeds/{feed}"
+      ],
+      "singular": "feed",
+      "plural": "feeds",
+      "message": "acme.feed.v1.Feed",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.feed.v1.AppendEventsRequest",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "AppendEventsRequest",
+      "proto_name": "AppendEventsRequest",
+      "fields": [
+        {
+          "name": "event",
+          "json_name": "event",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.feed.v1.FeedEvent",
+          "doc": "The event to append."
+        }
+      ],
+      "doc": "The request of AppendEvents: one event."
+    },
+    {
+      "full_name": "acme.feed.v1.AppendEventsResponse",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "AppendEventsResponse",
+      "proto_name": "AppendEventsResponse",
+      "fields": [
+        {
+          "name": "count",
+          "json_name": "count",
+          "number": 1,
+          "type": "int64",
+          "doc": "How many events were appended."
+        }
+      ],
+      "doc": "The response of AppendEvents."
+    },
+    {
+      "full_name": "acme.feed.v1.Feed",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "Feed",
+      "proto_name": "Feed",
+      "resource": "feed.acme.example/Feed",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The feed's resource name."
+        }
+      ],
+      "doc": "A feed."
+    },
+    {
+      "full_name": "acme.feed.v1.FeedEvent",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "FeedEvent",
+      "proto_name": "FeedEvent",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "doc": "The event's text."
+        }
+      ],
+      "doc": "One event of a feed."
+    },
+    {
+      "full_name": "acme.feed.v1.GetFeedRequest",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "GetFeedRequest",
+      "proto_name": "GetFeedRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "feed.acme.example/Feed"
+          },
+          "doc": "The feed's resource name."
+        }
+      ],
+      "doc": "The request of GetFeed."
+    },
+    {
+      "full_name": "acme.feed.v1.ListFeedsRequest",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "ListFeedsRequest",
+      "proto_name": "ListFeedsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of feeds to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListFeeds call."
+        }
+      ],
+      "doc": "The request of ListFeeds."
+    },
+    {
+      "full_name": "acme.feed.v1.ListFeedsResponse",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "ListFeedsResponse",
+      "proto_name": "ListFeedsResponse",
+      "fields": [
+        {
+          "name": "feeds",
+          "json_name": "feeds",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.feed.v1.Feed",
+          "repeated": true,
+          "doc": "The feeds."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListFeeds."
+    },
+    {
+      "full_name": "acme.feed.v1.SyncFeedRequest",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "SyncFeedRequest",
+      "proto_name": "SyncFeedRequest",
+      "fields": [
+        {
+          "name": "event",
+          "json_name": "event",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.feed.v1.FeedEvent",
+          "doc": "An event from the client."
+        }
+      ],
+      "doc": "The request of SyncFeed."
+    },
+    {
+      "full_name": "acme.feed.v1.SyncFeedResponse",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "SyncFeedResponse",
+      "proto_name": "SyncFeedResponse",
+      "fields": [
+        {
+          "name": "event",
+          "json_name": "event",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.feed.v1.FeedEvent",
+          "doc": "An event from the feed."
+        }
+      ],
+      "doc": "The response of SyncFeed."
+    },
+    {
+      "full_name": "acme.feed.v1.WatchFeedRequest",
+      "package": "acme.feed.v1",
+      "file": "acme/feed/v1/feed.proto",
+      "name": "WatchFeedRequest",
+      "proto_name": "WatchFeedRequest",
+      "fields": [
+        {
+          "name": "feed",
+          "json_name": "feed",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The feed's resource name."
+        }
+      ],
+      "doc": "The request of WatchFeed."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/feed/v1/feed.proto",
+      "package": "acme.feed.v1"
+    }
+  ],
+  "errors": null
+}
