@@ -238,7 +238,10 @@ type Errors struct {
 	// with (service.v1.error_domain). Default true.
 	Sentinels *bool `yaml:"sentinels" json:"sentinels,omitempty"`
 	// Rename maps a reason ("HOLD_NOT_ACTIVE") to its sentinel's name stem
-	// ("HoldInactive" gives ErrHoldInactive).
+	// ("HoldInactive" gives ErrHoldInactive). A key domain/reason
+	// ("fleet.example.com/HOLD_NOT_ACTIVE") renames that domain's reason
+	// only, and wins over the bare reason: two domains with one reason
+	// would otherwise get one sentinel name.
 	Rename map[string]string `yaml:"rename" json:"rename,omitempty"`
 	// Domains limits sentinels to these ErrorInfo domains; empty is all.
 	Domains []string `yaml:"domains" json:"domains,omitempty"`

@@ -1064,7 +1064,9 @@ func (b *builder) collectErrors() error {
 					continue
 				}
 				name := Pascal(strings.ToLower(reason))
-				if n, ok := b.cfg.Errors.Rename[reason]; ok {
+				if n, ok := b.cfg.Errors.Rename[domain+"/"+reason]; ok {
+					name = n // this domain's reason only
+				} else if n, ok := b.cfg.Errors.Rename[reason]; ok {
 					name = n
 				}
 				r := &ErrorReason{
@@ -1095,8 +1097,8 @@ func (b *builder) collectErrors() error {
 	for _, k := range ks {
 		r := reasons[k]
 		if other, ok := names[r.Name]; ok {
-			return fmt.Errorf("sdk: error reasons %s (%s) and %s (%s) both become sentinel %s; rename one:\n  errors:\n    rename:\n      %s: <Name>",
-				other.reason, other.domain, k.reason, k.domain, r.Name, k.reason)
+			return fmt.Errorf("sdk: error reasons %s (%s) and %s (%s) both become sentinel %s; rename one, by domain/reason:\n  errors:\n    rename:\n      %s/%s: <Name>",
+				other.reason, other.domain, k.reason, k.domain, r.Name, k.domain, k.reason)
 		}
 		names[r.Name] = k
 	}

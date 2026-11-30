@@ -405,7 +405,7 @@ naming:                              # for languages that flatten packages into 
 
 errors:
   sentinels: true                    # one per (service.v1.error_reason)
-  rename: {BOOK_LENT: BookOut}       # -> ErrBookOut
+  rename: {BOOK_LENT: BookOut}       # -> ErrBookOut; key domain/REASON for one domain's only
   domains: [shop.acme.example]       # default: all
 
 docs:
