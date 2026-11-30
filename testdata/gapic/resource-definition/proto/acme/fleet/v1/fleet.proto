@@ -1,0 +1,42 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.fleet.v1;
+
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/fleet/v1;fleetv1";
+
+// RobotService serves robots.
+service RobotService {
+  option (google.api.default_host) = "fleet.acme.example";
+
+  // Gets a robot.
+  rpc GetRobot(GetRobotRequest) returns (Robot);
+}
+
+// A robot.
+message Robot {
+  option (google.api.resource) = {
+    type: "fleet.acme.example/Robot"
+    pattern: "robots/{robot}"
+    singular: "robot"
+    plural: "robots"
+  };
+
+  // The robot's resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// The request of GetRobot.
+message GetRobotRequest {
+  // The robot's resource name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "fleet.acme.example/Robot"
+  ];
+}

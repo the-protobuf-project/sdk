@@ -48,6 +48,7 @@ import (
 func (g *gen) runGAPIC(p *pkgView) ([]genFile, error) {
 	req := proto.Clone(g.in.Request).(*pluginpb.CodeGeneratorRequest)
 	req.FileToGenerate = append([]string(nil), p.Files...)
+	dropDefinedResourceDefinitions(req)
 	params := []string{"transport=grpc"}
 	var deps []string
 	for _, o := range g.v.Packages {
