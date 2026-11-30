@@ -189,7 +189,7 @@ func (g *gen) view() (*sdkView, error) {
 		Client: g.tsCfg.Client, ErrorClass: g.tsCfg.Client + "Error", Package: g.tsCfg.Package,
 		Name: g.cfg.Name, Title: g.cfg.Title, Description: strings.TrimSpace(g.cfg.Description),
 		Version: g.in.Version, Homepage: g.cfg.Homepage, Repo: g.tsCfg.Repository, Organization: g.cfg.Organization,
-		Endpoint: fmt.Sprintf("%s:%d", c.Host, c.Port), TLS: c.TLS, EnvPrefix: c.EnvPrefix,
+		Endpoint: c.Endpoint(), TLS: c.TLS, EnvPrefix: c.EnvPrefix,
 		Auth: c.Auth, AuthHeader: c.AuthHeader, AuthEnv: c.AuthEnv,
 		TimeoutMS: int(c.TimeoutSeconds * 1000), MaxRetries: c.MaxRetries, NodeVersion: g.tsCfg.NodeVersion,
 		Header: g.licenseHeader("//"), Gapics: g.gapics,

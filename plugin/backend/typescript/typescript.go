@@ -193,6 +193,9 @@ var methodNames = map[string]bool{"withOptions": true, "constructor": true}
 // check refuses what the TypeScript backend cannot generate.
 func (g *gen) check() error {
 	var errs []string
+	if t := g.api.Client.Target; t != "" {
+		errs = append(errs, fmt.Sprintf("client.endpoint %s is a Unix socket, which the TypeScript backend cannot dial (GAPIC's clients take a host and port, and browsers have no sockets); set host:port in sdk.yaml (the Go and Python SDKs take unix: endpoints)", t))
+	}
 	g.api.Walk(func(s *ir.Service) {
 		fields := map[string]bool{}
 		for _, m := range s.Methods {

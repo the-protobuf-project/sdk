@@ -180,7 +180,7 @@ func (g *gen) view() (*view, error) {
 		Module: py.Module, Dist: py.Package, Repository: py.Repository,
 		Client: py.Client, AsyncClient: "Async" + py.Client, ErrorBase: py.Client + "Error",
 		Version: g.in.Version, PythonVersion: py.PythonVersion,
-		Endpoint: fmt.Sprintf("%s:%d", c.Host, c.Port), TLS: c.TLS, EnvPrefix: c.EnvPrefix,
+		Endpoint: c.Endpoint(), TLS: c.TLS, EnvPrefix: c.EnvPrefix,
 		EnvEndpoint: c.EnvPrefix + "_ENDPOINT", EnvInsecure: c.EnvPrefix + "_INSECURE", EnvCAFile: c.EnvPrefix + "_CA_FILE",
 		Auth: c.Auth, AuthHeader: c.AuthHeader, AuthEnv: c.AuthEnv,
 		MaxRetries: c.MaxRetries, Timeout: "None", Codes: grpcCodes,

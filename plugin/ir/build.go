@@ -1126,8 +1126,14 @@ func (b *builder) buildClient() error {
 	if endpoint == "" {
 		return errors.New("sdk: no endpoint: set client.endpoint in sdk.yaml (no selected service has google.api.default_host)")
 	}
-	host, port := endpoint, 443
-	if h, p, err := net.SplitHostPort(endpoint); err == nil {
+	host, port, target := endpoint, 443, ""
+	if strings.HasPrefix(endpoint, "unix:") {
+		// A Unix socket, as gRPC names it: unix:path or unix:///abs/path.
+		if strings.TrimPrefix(strings.TrimPrefix(endpoint, "unix:"), "//") == "" {
+			return fmt.Errorf("sdk: client.endpoint: no socket path in %q (unix:///abs/path.sock or unix:rel/path.sock)", endpoint)
+		}
+		host, port, target = "localhost", 0, endpoint
+	} else if h, p, err := net.SplitHostPort(endpoint); err == nil {
 		n, err := strconv.Atoi(p)
 		if err != nil {
 			return fmt.Errorf("sdk: client.endpoint: bad port in %q", endpoint)
@@ -1135,7 +1141,7 @@ func (b *builder) buildClient() error {
 		host, port = h, n
 	}
 	b.api.Client = Client{
-		Host: host, Port: port, TLS: c.TLSEnabled(), EnvPrefix: c.EnvPrefix,
+		Host: host, Port: port, Target: target, TLS: c.TLSEnabled(), EnvPrefix: c.EnvPrefix,
 		Auth: c.Auth.Type, Metadata: c.Metadata, TimeoutSeconds: c.TimeoutDuration().Seconds(),
 		MaxRetries: c.Retries(),
 	}

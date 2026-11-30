@@ -234,7 +234,7 @@ func (g *gen) view() (*view, error) {
 		Name: g.cfg.Name, Title: g.cfg.Title, Description: strings.TrimSpace(g.cfg.Description),
 		Crate: r.Crate, Lib: r.Lib(), Repository: r.Repository, Client: r.Client,
 		Version: g.in.Version, RustVersion: r.RustVersion,
-		Endpoint: fmt.Sprintf("%s:%d", c.Host, c.Port), TLS: c.TLS, EnvPrefix: c.EnvPrefix,
+		Endpoint: c.Endpoint(), TLS: c.TLS, EnvPrefix: c.EnvPrefix,
 		EnvEndpoint: c.EnvPrefix + "_ENDPOINT", EnvInsecure: c.EnvPrefix + "_INSECURE",
 		Auth: c.Auth, AuthHeader: c.AuthHeader, AuthEnv: c.AuthEnv,
 		MaxRetries: c.MaxRetries, TimeoutMillis: int64(c.TimeoutSeconds * 1000), Codes: grpcCodes,

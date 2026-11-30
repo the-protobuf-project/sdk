@@ -82,8 +82,10 @@ func (l License) HeaderEnabled() bool { return l.Header == nil || *l.Header }
 
 // Client is how the generated client connects by default.
 type Client struct {
-	// Endpoint is host:port of the gRPC server ("api.example.com:443").
-	// Empty: the first selected service's google.api.default_host, port 443.
+	// Endpoint is host:port of the gRPC server ("api.example.com:443"), or
+	// a Unix socket as gRPC names it ("unix:///run/api.sock", "unix:api.sock";
+	// Go and Python only). Empty: the first selected service's
+	// google.api.default_host, port 443.
 	Endpoint string `yaml:"endpoint" json:"endpoint,omitempty"`
 	// TLS connects with TLS by default; false is plaintext (local servers).
 	TLS *bool `yaml:"tls" json:"tls,omitempty"`

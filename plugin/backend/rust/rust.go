@@ -171,6 +171,9 @@ var facadeNames = map[string]bool{"with_timeout": true, "with_max_retries": true
 // check refuses what the Rust backend cannot generate.
 func (g *gen) check() error {
 	var errs []string
+	if t := g.api.Client.Target; t != "" {
+		errs = append(errs, fmt.Sprintf("client.endpoint %s is a Unix socket, which the Rust backend cannot dial (its GAPIC clients reach the API over HTTP); set host:port in sdk.yaml (the Go and Python SDKs take unix: endpoints)", t))
+	}
 	g.api.Walk(func(s *ir.Service) {
 		names := map[string]bool{}
 		for _, m := range s.Methods {
