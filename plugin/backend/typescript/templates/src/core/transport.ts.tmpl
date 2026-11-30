@@ -101,10 +101,14 @@ export class Core {
     return resolve(this.options, '', []).transport;
   }
 
-  /** The GAPIC client of a class for the settings' connection. */
-  client(cls: GapicClass, s: Settings): Promise<GapicClient> {
+  /**
+   * The GAPIC client of a proto service (its full name, which GAPIC gives
+   * one client class) for the settings' connection. Keyed by the name, not
+   * the class's: minifiers rename classes, often to one short name.
+   */
+  client(service: string, cls: GapicClass, s: Settings): Promise<GapicClient> {
     const ep = s.transport === 'rest' ? s.rest : s.grpc;
-    const key = [cls.name, s.transport, ep.host, ep.port, ep.tls].join('|');
+    const key = [service, s.transport, ep.host, ep.port, ep.tls].join('|');
     let c = this.clients.get(key);
     if (!c) {
       const ctor = cls as unknown as new (options: object, gaxInstance: unknown) => GapicClient;
@@ -210,7 +214,7 @@ export class Scope {
         if (signal?.aborted) {
           throw errorFrom({code: 1, message: 'the call was aborted'}, spec);
         }
-        const client = await this.core.client(spec.gapic, s);
+        const client = await this.core.client(spec.service, spec.gapic, s);
         const call = (client.innerApiCalls[spec.call] as InnerCall)(request, callOptions);
         const onAbort = () => call.cancel?.();
         signal?.addEventListener('abort', onAbort, {once: true});

@@ -36,10 +36,15 @@ type testCase struct {
 }
 
 func (g *gen) testsView(v *sdkView) {
+	perGapic := map[string]bool{}
 	for _, s := range v.All {
 		for _, m := range s.Methods {
 			tc := g.testCase(s, m)
 			v.Tests = append(v.Tests, tc)
+			if !perGapic[s.GapicClass] && tc.Verb != "" {
+				perGapic[s.GapicClass] = true
+				v.PerGapic = append(v.PerGapic, tc)
+			}
 			if v.First == nil && m.Result != "" && !m.Paged && tc.Verb != "" {
 				v.First = tc
 			}

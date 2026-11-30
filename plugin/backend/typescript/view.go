@@ -52,7 +52,10 @@ type sdkView struct {
 	Tests                  []*testCase
 	First, Paged, Required *testCase
 	PageItem               string // an item of Paged's page, a TypeScript literal
-	Reason                 *reasonView
+	// PerGapic is one call per GAPIC client class, for the test that the
+	// clients are told apart without their class names.
+	PerGapic []*testCase
+	Reason   *reasonView
 }
 
 type svcView struct {

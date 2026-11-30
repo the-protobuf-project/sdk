@@ -21,6 +21,9 @@ import {
 <%- end %>
 } from '../src/index';
 import {Fail, Fake, type Route, delay} from './fake';
+<%- range .PerGapic %>
+import {<% .Svc.GapicClass %>} from '<% rel "test/client.test.ts" (printf "src/%s" .Svc.GapicFile) %>';
+<%- end %>
 
 const services = [<% range $i, $s := .Roots %><% if $i %>, <% end %>'<% $s.Node.Proto %>'<% end %>];
 
@@ -181,6 +184,27 @@ for (const transport of ['grpc', 'rest'] as const) {
       setTimeout(() => ac.abort(), 50);
       const err = await client.<% .Access %>.<% .M.Name %>(<% .Request %>, {signal: ac.signal}).catch((e: unknown) => e);
       expect(err).toBeInstanceOf(CancelledError);
+    });
+<%- end %>
+<%- if gt (len .PerGapic) 1 %>
+
+    test('GAPIC clients are told apart without their class names', async () => {
+      // Minifiers rename classes, often to one short name; each service
+      // must still reach its own GAPIC client.
+      const classes = [<% range $i, $t := .PerGapic %><% if $i %>, <% end %><% $t.Svc.GapicClass %><% end %>];
+      const names = classes.map(c => Object.getOwnPropertyDescriptor(c, 'name')!);
+      classes.forEach(c => Object.defineProperty(c, 'name', {value: 'C', configurable: true}));
+      const c = client.withOptions({});
+      try {
+<%- range .PerGapic %>
+        fake.on('<% .Service %>/<% .RPC %>', () => (<% .Response %>));
+        await c.<% .Access %>.<% .M.Name %>(<% .Request %>);
+        expect(fake.last().key).toBe('<% .Service %>/<% .RPC %>');
+<%- end %>
+      } finally {
+        classes.forEach((cls, i) => Object.defineProperty(cls, 'name', names[i]!));
+        await c.close();
+      }
     });
 <%- end %>
 <%- with .Required %>
