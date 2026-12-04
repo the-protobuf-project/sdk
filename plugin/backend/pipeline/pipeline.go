@@ -7,7 +7,6 @@
 //   - the sandbox: a CI job that starts the API server sdk.yaml's sandbox
 //     compose file pins, at its latest release, and runs the examples
 //     against it (Dependabot moves the pin to each new release);
-//   - Dependabot's auto-merge of updates that pass CI;
 //   - the release workflow's version job, which on a tag releases that
 //     tag, and on a Dependabot dependency update merged and green on main
 //     tags and releases the next patch version, so a fixed vulnerability in
@@ -27,9 +26,6 @@ import (
 
 // ComposePath is where the sandbox compose file is copied in a repository.
 const ComposePath = "sandbox/compose.yaml"
-
-// AutoMergePath is the auto-merge workflow's path in a repository.
-const AutoMergePath = ".github/workflows/dependabot-auto-merge.yaml"
 
 // Sandbox is the CI job running the examples against the sandbox server,
 // as YAML under jobs: (indented two spaces). setup is the language's steps
@@ -109,55 +105,6 @@ func Dependabot(sb *config.Sandbox) string {
       sandbox:
         patterns: ["*"]
 `
-}
-
-// AutoMerge is the workflow that merges Dependabot's pull requests once the
-// checks branch protection requires pass. Major version updates are left
-// for a person.
-func AutoMerge() []byte {
-	return []byte(`name: Dependabot auto-merge
-
-# Turns on GitHub's auto-merge for Dependabot's pull requests: GitHub merges
-# when every check that main's branch protection requires has passed, so
-# make CI's jobs required checks (Settings -> Branches). A failing check
-# leaves the pull request open. Major version updates are left for a person
-# to read. Only Dependabot's own pull requests, checked by the event's actor
-# and the pull request's author both.
-
-on:
-  pull_request:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
-permissions:
-  contents: write
-  pull-requests: write
-
-jobs:
-  auto-merge:
-    name: Enable auto-merge
-    runs-on: ubuntu-latest
-    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
-    steps:
-      - id: metadata
-        uses: dependabot/fetch-metadata@v3
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Merge once the required checks pass
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
-        env:
-          PR: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DEPS: ${{ steps.metadata.outputs.dependency-names }}
-          UPDATE: ${{ steps.metadata.outputs.update-type }}
-        run: |
-          echo "Auto-merging $DEPS ($UPDATE) once CI passes"
-          gh pr merge --auto --squash "$PR"
-`)
 }
 
 // Triggers are the release workflow's on: entries (indented two spaces):
@@ -253,11 +200,12 @@ const Notes = `      - name: Release notes
           fi
 `
 
-// Files are the files the pipeline adds to every repository, by path: the
-// auto-merge workflow and, with a sandbox, its compose file, also under api/
-// beside sdk.yaml so the repository can regenerate itself.
+// Files are the files the pipeline adds to every repository, by path: with
+// a sandbox, its compose file, also under api/ beside sdk.yaml so the
+// repository can regenerate itself. Dependabot's pull requests are not
+// auto-merged; a person merges them once CI is green.
 func Files(cfg *config.SDK) (map[string][]byte, error) {
-	out := map[string][]byte{AutoMergePath: AutoMerge()}
+	out := map[string][]byte{}
 	compose, err := cfg.SandboxCompose()
 	if err != nil {
 		return nil, fmt.Errorf("sdk: sandbox: %w", err)

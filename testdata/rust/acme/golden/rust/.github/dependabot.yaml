@@ -1,8 +1,9 @@
 version: 2
 # Daily, so a fixed vulnerability in a dependency arrives within a day.
-# Updates come grouped; CI's checks gate them, dependabot-auto-merge.yaml
-# merges them once they pass, and the release workflow then releases the
-# next patch version when Cargo.toml's dependencies changed.
+# Updates come grouped; CI's checks gate them. Dependabot's pull requests
+# are not auto-merged: a person merges them once CI is green, and the
+# release workflow then releases the next patch version when Cargo.toml's
+# dependencies changed.
 updates:
   - package-ecosystem: cargo
     directory: /
