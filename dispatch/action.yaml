@@ -9,7 +9,7 @@ branding:
 
 # Runs in the API's repository, after its buf module is pushed:
 #
-#   - uses: the-protobuf-project/sdk/dispatch@v1
+#   - uses: the-protobuf-project/sdk/dispatch@v0
 #     with:
 #       module: buf.build/acme/shop
 #       commit: ${{ steps.push.outputs.commit }}
