@@ -1,8 +1,8 @@
 version: 2
 # Daily, so a fixed vulnerability in a dependency arrives within a day.
 # Minor and patch updates come grouped in one pull request; CI's checks gate
-# it, dependabot-auto-merge.yaml merges it once they pass, and the release
-# workflow then releases the next patch version.
+# it. Dependabot's pull requests are not auto-merged: a person merges it once
+# CI is green, and the release workflow then releases the next patch version.
 updates:
   - package-ecosystem: gomod
     directory: /
