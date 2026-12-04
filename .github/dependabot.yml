@@ -7,7 +7,7 @@ updates:
     labels:
       - "dependencies"
     groups:
-      go-minor-and-patch:
+      gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
   - package-ecosystem: "github-actions"
@@ -17,6 +17,6 @@ updates:
     labels:
       - "dependencies"
     groups:
-      actions-minor-and-patch:
+      github-actions-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
