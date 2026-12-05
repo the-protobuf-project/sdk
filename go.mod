@@ -8,7 +8,7 @@ go 1.26.5
 require (
 	github.com/bufbuild/protocompile v0.14.1
 	github.com/iancoleman/strcase v0.3.0
-	github.com/the-protobuf-project/protokit v1.4.2
+	github.com/the-protobuf-project/protokit v1.4.3
 	google.golang.org/genproto/googleapis/api v0.0.0-20261019180522-ce908d29299b
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
