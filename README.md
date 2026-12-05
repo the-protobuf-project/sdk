@@ -300,7 +300,7 @@ In the API's release workflow, after `buf push`:
     private-key: ${{ secrets.MINERVA_PRIVATE_KEY }}
     owner: acme
     repositories: shop-go,shop-node,shop-python
-- uses: the-protobuf-project/sdk/dispatch@v1
+- uses: the-protobuf-project/sdk/dispatch@v0
   with:
     module: buf.build/acme/shop
     commit: ${{ github.ref_name }}            # a BSR label, or the pushed commit
@@ -312,7 +312,7 @@ Each generated repository already has `.github/workflows/regenerate.yaml`,
 which runs the action on that dispatch, weekly, and by hand:
 
 ```yaml
-- uses: the-protobuf-project/sdk@v1
+- uses: the-protobuf-project/sdk@v0
   with:
     language: go                              # go, typescript or python
     module: ${{ github.event.client_payload.module }}
@@ -375,7 +375,7 @@ source:                              # what the generated repo regenerates from 
   references:                        # other modules' services, as images
     - module: buf.build/acme/common:v1.0.0
       image: common.binpb            # buf build buf.build/acme/common:v1.0.0 -o common.binpb
-  plugin: github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@v1.0.0
+  plugin: github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@v0.3.0
 
 services:                            # the client's fields, in order (default: every service of the input)
   - proto: acme.shop.v1.ShelfService # -> client.Shelves, client.Shelves.Books

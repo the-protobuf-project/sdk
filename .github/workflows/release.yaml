@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      # A version, not the moving major tag (v1) this workflow sets.
+      # A version, not the moving major tag (v0) this workflow sets.
       - 'v*.*.*'
 
 concurrency:
@@ -51,8 +51,8 @@ jobs:
             dist/*.zip
             dist/checksums.txt
       # The GitHub Actions in this repository are used as
-      # the-protobuf-project/sdk@v1: move the major version's tag to this
-      # release (not for a pre-release).
+      # the-protobuf-project/sdk@v0: move the major version's tag (v0 for
+      # v0.x.y, v1 for v1.x.y) to this release (not for a pre-release).
       - name: Move the major version tag
         if: ${{ !contains(github.ref_name, '-') }}
         env:

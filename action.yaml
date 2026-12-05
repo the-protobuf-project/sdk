@@ -14,7 +14,7 @@ branding:
 # on a schedule, and by hand.
 #
 #   - uses: actions/checkout@v7
-#   - uses: the-protobuf-project/sdk@v1
+#   - uses: the-protobuf-project/sdk@v0
 #     with:
 #       language: go
 #       module: ${{ github.event.client_payload.module }}
