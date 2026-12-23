@@ -19,10 +19,8 @@ package typescript
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/types/descriptorpb"
 )
 
 // protosFiles renders protos.json and protos.ts.
@@ -31,138 +29,8 @@ func (g *gen) protosFiles() ([]genFile, error) {
 	root := newObj()
 	done := map[string]bool{}
 	var msgs []protoreflect.MessageDescriptor
-	var addType func(d protoreflect.Descriptor) error
-	// nest is the object of the namespace or message d is declared in,
-	// created on the way.
-	nest := func(d protoreflect.Descriptor) *jsonObj {
-		var chain []protoreflect.Descriptor
-		for p := d.Parent(); p != nil; p = p.Parent() {
-			if _, ok := p.(protoreflect.FileDescriptor); ok {
-				break
-			}
-			chain = append([]protoreflect.Descriptor{p}, chain...)
-		}
-		cur := root
-		names := []string{}
-		if pkg := string(d.ParentFile().Package()); pkg != "" {
-			names = strings.Split(pkg, ".")
-		}
-		for _, p := range chain {
-			names = append(names, string(p.Name()))
-		}
-		for _, n := range names {
-			nested, _ := cur.get("nested").(*jsonObj)
-			if nested == nil {
-				nested = newObj()
-				cur.set("nested", nested)
-			}
-			next, _ := nested.get(n).(*jsonObj)
-			if next == nil {
-				next = newObj()
-				nested.set(n, next)
-			}
-			cur = next
-		}
-		nested, _ := cur.get("nested").(*jsonObj)
-		if nested == nil {
-			nested = newObj()
-			cur.set("nested", nested)
-		}
-		return nested
-	}
-	addType = func(d protoreflect.Descriptor) error {
-		full := string(d.FullName())
-		if done[full] {
-			return nil
-		}
-		done[full] = true
-		if d.ParentFile().Syntax() == protoreflect.Editions {
-			return fmt.Errorf("sdk: typescript: %s is declared in %s, an editions file; the TypeScript backend supports proto2 and proto3 files only", full, d.ParentFile().Path())
-		}
-		// A nested type needs its parent message declared first.
-		if pm, ok := d.Parent().(protoreflect.MessageDescriptor); ok {
-			if err := addType(pm); err != nil {
-				return err
-			}
-		}
-		switch t := d.(type) {
-		case protoreflect.EnumDescriptor:
-			vals := newObj()
-			for i := 0; i < t.Values().Len(); i++ {
-				v := t.Values().Get(i)
-				vals.set(string(v.Name()), int(v.Number()))
-			}
-			e := newObj().set("values", vals)
-			if t.Options().(*descriptorpb.EnumOptions).GetAllowAlias() {
-				e.set("options", newObj().set("allow_alias", true))
-			}
-			nest(t).set(string(t.Name()), e)
-		case protoreflect.MessageDescriptor:
-			if t.IsMapEntry() {
-				return nil
-			}
-			msgs = append(msgs, t)
-			m := newObj()
-			nest(t).set(string(t.Name()), m)
-			var oneofs *jsonObj
-			for i := 0; i < t.Oneofs().Len(); i++ {
-				o := t.Oneofs().Get(i)
-				var members []string
-				for j := 0; j < o.Fields().Len(); j++ {
-					members = append(members, jsName(string(o.Fields().Get(j).Name())))
-				}
-				if oneofs == nil {
-					oneofs = newObj()
-				}
-				oneofs.set(jsName(string(o.Name())), newObj().set("oneof", members))
-			}
-			if oneofs != nil {
-				m.set("oneofs", oneofs)
-			}
-			fields := newObj()
-			var deps []protoreflect.Descriptor
-			for i := 0; i < t.Fields().Len(); i++ {
-				fd := t.Fields().Get(i)
-				f := newObj()
-				val := fd
-				if fd.IsMap() {
-					f.set("keyType", fd.MapKey().Kind().String())
-					val = fd.MapValue()
-				} else if fd.IsList() {
-					f.set("rule", "repeated")
-				}
-				switch {
-				case val.Message() != nil:
-					f.set("type", string(val.Message().FullName()))
-					deps = append(deps, val.Message())
-				case val.Enum() != nil:
-					f.set("type", string(val.Enum().FullName()))
-					deps = append(deps, val.Enum())
-				default:
-					f.set("type", val.Kind().String())
-				}
-				f.set("id", int(fd.Number()))
-				opts := newObj()
-				if fd.HasOptionalKeyword() && fd.ParentFile().Syntax() == protoreflect.Proto3 {
-					opts.set("proto3_optional", true)
-				}
-				if fd.IsList() && !fd.IsMap() && fd.ParentFile().Syntax() == protoreflect.Proto2 && isPackable(fd) && !fd.IsPacked() {
-					opts.set("packed", false)
-				}
-				if len(opts.keys) > 0 {
-					f.set("options", opts)
-				}
-				fields.set(jsName(string(fd.Name())), f)
-			}
-			m.set("fields", fields)
-			for _, dep := range deps {
-				if err := addType(dep); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
-	}
+	nest := protosNester(root)
+	addType := protosAddType(done, &msgs, nest)
 	// Every selected service, whole: GAPIC's stubs resolve every method of a
 	// service, excluded ones too.
 	var svcs []protoreflect.ServiceDescriptor
