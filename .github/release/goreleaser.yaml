@@ -5,14 +5,14 @@ before:
   hooks:
     - go mod tidy
     # The goldens, determinism and refusal tests. The integration test needs
-    # GAPIC and runs in test.yaml; a tag is only cut from a commit that
+    # GAPIC and runs in test.yaml; the tests run kiln (release.yaml installs it); a tag is only cut from a commit that
     # passed it.
     - go test -short ./...
 
 builds:
   - id: protoc-gen-sdk
     binary: protoc-gen-sdk
-    main: ./plugin/cmd/protoc-gen-sdk
+    main: ./protoc-gen-sdk
     env:
       - CGO_ENABLED=0
     goos: [linux, darwin, windows]
@@ -94,6 +94,11 @@ homebrew_casks:
       - protoc-gen-sdk-archive
     binaries:
       - protoc-gen-sdk
+    # protoc-gen-sdk is a kiln plugin: under protoc and buf it runs kiln (the
+    # tap's kiln cask tracks the latest release; the plugin is tested with
+    # the version of .github/actions/setup-kiln).
+    dependencies:
+      - cask: the-protobuf-project/tap/kiln
     custom_block: |
       postflight_steps do
         on_macos do
@@ -117,5 +122,5 @@ release:
 
     ```bash
     brew install the-protobuf-project/tap/protoc-gen-sdk
-    go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@v{{.Version}}
+    go install github.com/the-protobuf-project/sdk/protoc-gen-sdk@v{{.Version}}
     ```
