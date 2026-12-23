@@ -30,10 +30,6 @@ package python
 import (
 	"fmt"
 	"os/exec"
-	"sort"
-	"strings"
-
-	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/the-protobuf-project/sdk/plugin/backend"
 	"github.com/the-protobuf-project/sdk/plugin/config"
@@ -177,45 +173,6 @@ func (g *gen) finish(files []genFile) ([]backend.File, error) {
 	return out, nil
 }
 
-// facadeNames are attribute names every resource class declares itself.
-var facadeNames = map[string]bool{"with_options": true}
-
-// check refuses what the Python backend cannot generate.
-func (g *gen) check() error {
-	var errs []string
-	g.api.Walk(func(s *ir.Service) {
-		attrs := map[string]bool{}
-		for _, m := range s.Methods {
-			name := methodName(m)
-			attrs[name] = true
-			switch {
-			case m.Streaming != ir.Unary:
-				errs = append(errs, fmt.Sprintf("%s is %s-streaming; the Python backend generates unary methods only. Leave it out:\n    methods:\n      %s: {exclude: true}", m.FullName, m.Streaming, m.FullName))
-			case m.LRO:
-				errs = append(errs, fmt.Sprintf("%s is long-running; the Python backend does not support google.longrunning yet. Leave it out:\n    methods:\n      %s: {exclude: true}", m.FullName, m.FullName))
-			}
-			if facadeNames[name] {
-				errs = append(errs, fmt.Sprintf("%s becomes %s.%s, a name the Python SDK uses itself; rename it:\n    methods:\n      %s: {name: <Verb>}", m.FullName, strings.Join(s.Path, "."), name, m.FullName))
-			}
-		}
-		for _, c := range s.Children {
-			if attrs[attrName(c.Name)] {
-				errs = append(errs, fmt.Sprintf("%s has both a method and a nested service named %s", strings.Join(s.Path, "."), attrName(c.Name)))
-			}
-		}
-		for _, n := range s.Nested {
-			if attrs[attrName(n)] {
-				errs = append(errs, fmt.Sprintf("%s has both a method and a nested service named %s", strings.Join(s.Path, "."), attrName(n)))
-			}
-		}
-	})
-	if len(errs) > 0 {
-		sort.Strings(errs)
-		return fmt.Errorf("sdk: python:\n  %s", strings.Join(errs, "\n  "))
-	}
-	return nil
-}
-
 // methodName is a method's Python name: AIP verbs as the Python SDKs of
 // Stainless spell them (create, get, list, update, delete), custom verbs
 // in snake_case.
@@ -229,36 +186,3 @@ func methodName(m *ir.Method) string {
 // attrName is a service node's attribute on its parent: "Shelves" gives
 // "shelves".
 func attrName(name string) string { return ident(ir.Snake(name)) }
-
-// indexProtoFiles records where every message and enum of the request is
-// declared.
-func (g *gen) indexProtoFiles() {
-	g.protoFiles = map[string]protoDecl{}
-	for _, f := range g.in.Request.GetProtoFile() {
-		d := protoDecl{file: f.GetName(), pkg: f.GetPackage()}
-		prefix := f.GetPackage()
-		for _, e := range f.GetEnumType() {
-			g.protoFiles[join(prefix, e.GetName())] = d
-		}
-		for _, m := range f.GetMessageType() {
-			g.indexMessage(join(prefix, m.GetName()), m, d)
-		}
-	}
-}
-
-func (g *gen) indexMessage(full string, m *descriptorpb.DescriptorProto, d protoDecl) {
-	g.protoFiles[full] = d
-	for _, e := range m.GetEnumType() {
-		g.protoFiles[full+"."+e.GetName()] = d
-	}
-	for _, n := range m.GetNestedType() {
-		g.indexMessage(full+"."+n.GetName(), n, d)
-	}
-}
-
-func join(prefix, name string) string {
-	if prefix == "" {
-		return name
-	}
-	return prefix + "." + name
-}
