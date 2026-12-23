@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Error reasons (service.v1.error_domain and error_reason) in three domains:
+# ACCOUNT_FROZEN is a reason of two of them, errors.rename names each, and
+# errors.domains leaves the legacy domain out.
+version: 1
+name: ledger
+title: Acme Ledger
+description: Accounts and their audit trail.
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/ledger
+services:
+  - proto: acme.ledger.v1.LedgerService
+  - proto: acme.audit.v1.AuditService
+errors:
+  sentinels: true
+  rename:
+    ledger.acme.example/ACCOUNT_FROZEN: LedgerFrozen
+    audit.acme.example/ACCOUNT_FROZEN: AuditFrozen
+    RATE_LIMITED: Throttled
+  domains: [ledger.acme.example, audit.acme.example]
+languages:
+  go:
+    module: example.com/acme-ledger
+  typescript:
+    package: "@acme/ledger"
+    repository: acme/acme-ledger-typescript
+  python:
+    package: acme-ledger
+    module: acme_ledger
+    repository: acme/acme-ledger-python
+  rust:
+    crate: acme-ledger
+    repository: acme/acme-ledger-rust

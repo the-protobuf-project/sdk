@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# A proto2 API: required and optional fields, defaults, a group, an extension
+# and a closed enum.
+version: 1
+name: library
+title: Acme Library
+description: Books, in proto2.
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/library
+services:
+  - proto: acme.library.v1.LibraryService
+languages:
+  go:
+    module: example.com/acme-library
+  typescript:
+    package: "@acme/library"
+    repository: acme/acme-library-typescript
+  python:
+    package: acme-library
+    module: acme_library
+    repository: acme/acme-library-python
+  rust:
+    crate: acme-library
+    repository: acme/acme-library-rust

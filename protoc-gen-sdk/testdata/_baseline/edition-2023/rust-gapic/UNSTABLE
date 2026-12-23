@@ -1,0 +1,2 @@
+3
+The rest of ERROR.txt is cargo's build log (prost-build 0.14.6 panics with "unknown syntax: editions"), which differs on every run.

@@ -1,0 +1,264 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "audit": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "AuditService": {
+                  "options": {
+                    "(google.api.default_host)": "audit.acme.example"
+                  },
+                  "methods": {
+                    "CreateEntry": {
+                      "requestType": "acme.audit.v1.CreateEntryRequest",
+                      "responseType": "acme.audit.v1.Entry",
+                      "options": {
+                        "(google.api.http).post": "/v1/entries",
+                        "(google.api.http).body": "entry"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/entries",
+                            "body": "entry"
+                          }
+                        }
+                      ]
+                    },
+                    "GetEntry": {
+                      "requestType": "acme.audit.v1.GetEntryRequest",
+                      "responseType": "acme.audit.v1.Entry",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=entries/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=entries/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListEntries": {
+                      "requestType": "acme.audit.v1.ListEntriesRequest",
+                      "responseType": "acme.audit.v1.ListEntriesResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/entries"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/entries"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "CreateEntryRequest": {
+                  "fields": {
+                    "entry": {
+                      "type": "acme.audit.v1.Entry",
+                      "id": 1
+                    },
+                    "entryId": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Entry": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "summary": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetEntryRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListEntriesRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListEntriesResponse": {
+                  "fields": {
+                    "entries": {
+                      "rule": "repeated",
+                      "type": "acme.audit.v1.Entry",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ledger": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "Account": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "CreateAccountRequest": {
+                  "fields": {
+                    "account": {
+                      "type": "acme.ledger.v1.Account",
+                      "id": 1
+                    },
+                    "accountId": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "FreezeAccountRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetAccountRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "LedgerService": {
+                  "options": {
+                    "(google.api.default_host)": "ledger.acme.example"
+                  },
+                  "methods": {
+                    "CreateAccount": {
+                      "requestType": "acme.ledger.v1.CreateAccountRequest",
+                      "responseType": "acme.ledger.v1.Account",
+                      "options": {
+                        "(google.api.http).post": "/v1/accounts",
+                        "(google.api.http).body": "account"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/accounts",
+                            "body": "account"
+                          }
+                        }
+                      ]
+                    },
+                    "GetAccount": {
+                      "requestType": "acme.ledger.v1.GetAccountRequest",
+                      "responseType": "acme.ledger.v1.Account",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=accounts/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=accounts/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListAccounts": {
+                      "requestType": "acme.ledger.v1.ListAccountsRequest",
+                      "responseType": "acme.ledger.v1.ListAccountsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/accounts"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/accounts"
+                          }
+                        }
+                      ]
+                    },
+                    "FreezeAccount": {
+                      "requestType": "acme.ledger.v1.FreezeAccountRequest",
+                      "responseType": "acme.ledger.v1.Account",
+                      "options": {
+                        "(google.api.http).post": "/v1/{name=accounts/*}:freeze",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{name=accounts/*}:freeze",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "ListAccountsRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListAccountsResponse": {
+                  "fields": {
+                    "accounts": {
+                      "rule": "repeated",
+                      "type": "acme.ledger.v1.Account",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

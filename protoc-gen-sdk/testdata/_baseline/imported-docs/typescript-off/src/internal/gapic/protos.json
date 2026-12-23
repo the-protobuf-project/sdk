@@ -1,0 +1,184 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "common": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "Unit": {
+                  "values": {
+                    "UNIT_UNSPECIFIED": 0,
+                    "UNIT_GRAM": 1,
+                    "UNIT_KILOGRAM": 2,
+                    "UNIT_POUND": 3,
+                    "UNIT_OUNCE": 4
+                  }
+                },
+                "Weight": {
+                  "fields": {
+                    "value": {
+                      "type": "double",
+                      "id": 1
+                    },
+                    "unit": {
+                      "type": "acme.common.v1.Unit",
+                      "id": 2
+                    },
+                    "tolerance": {
+                      "type": "acme.common.v1.Weight.Tolerance",
+                      "id": 3
+                    },
+                    "calibrated": {
+                      "type": "bool",
+                      "id": 4
+                    }
+                  },
+                  "nested": {
+                    "Tolerance": {
+                      "fields": {
+                        "plusMinus": {
+                          "type": "double",
+                          "id": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parcels": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "CreateParcelRequest": {
+                  "fields": {
+                    "parcel": {
+                      "type": "acme.parcels.v1.Parcel",
+                      "id": 1
+                    },
+                    "parcelId": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetParcelRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListParcelsRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListParcelsResponse": {
+                  "fields": {
+                    "parcels": {
+                      "rule": "repeated",
+                      "type": "acme.parcels.v1.Parcel",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Parcel": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "weight": {
+                      "type": "acme.common.v1.Weight",
+                      "id": 2
+                    },
+                    "billingUnit": {
+                      "type": "acme.common.v1.Unit",
+                      "id": 3
+                    },
+                    "weightTolerance": {
+                      "type": "acme.common.v1.Weight.Tolerance",
+                      "id": 4
+                    },
+                    "itemWeights": {
+                      "rule": "repeated",
+                      "type": "acme.common.v1.Weight",
+                      "id": 5
+                    }
+                  }
+                },
+                "ParcelService": {
+                  "options": {
+                    "(google.api.default_host)": "parcels.acme.example"
+                  },
+                  "methods": {
+                    "CreateParcel": {
+                      "requestType": "acme.parcels.v1.CreateParcelRequest",
+                      "responseType": "acme.parcels.v1.Parcel",
+                      "options": {
+                        "(google.api.http).post": "/v1/parcels",
+                        "(google.api.http).body": "parcel"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/parcels",
+                            "body": "parcel"
+                          }
+                        }
+                      ]
+                    },
+                    "GetParcel": {
+                      "requestType": "acme.parcels.v1.GetParcelRequest",
+                      "responseType": "acme.parcels.v1.Parcel",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=parcels/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=parcels/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListParcels": {
+                      "requestType": "acme.parcels.v1.ListParcelsRequest",
+                      "responseType": "acme.parcels.v1.ListParcelsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/parcels"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/parcels"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

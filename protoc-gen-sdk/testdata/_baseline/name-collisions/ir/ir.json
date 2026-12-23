@@ -1,0 +1,1310 @@
+{
+  "name": "items",
+  "title": "Acme Items",
+  "description": "Items of three modules.",
+  "client": {
+    "host": "catalog.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "ITEMS",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Items",
+      "key": "items",
+      "type_name": "ItemService",
+      "path": [
+        "Items"
+      ],
+      "proto": "acme.catalog.v1.ItemService",
+      "proto_name": "ItemService",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "default_host": "catalog.acme.example",
+      "resource": "catalog.acme.example/Item",
+      "doc": "ItemService manages the items of the catalog module. Its service, its\nresource and its messages are named like those of the other two modules.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateItem",
+          "full_name": "acme.catalog.v1.ItemService.CreateItem",
+          "grpc_path": "/acme.catalog.v1.ItemService/CreateItem",
+          "kind": "create",
+          "input": "acme.catalog.v1.CreateItemRequest",
+          "output": "acme.catalog.v1.Item",
+          "output_type": "acme.catalog.v1.Item",
+          "resource": "catalog.acme.example/Item",
+          "parent_field": "parent",
+          "resource_field": "item",
+          "id_field": "item_id",
+          "required": [
+            "parent",
+            "item"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/{parent=catalogs/*}/items",
+            "body": "item",
+            "path_params": [
+              "parent"
+            ]
+          },
+          "signatures": [
+            [
+              "parent",
+              "item",
+              "item_id"
+            ]
+          ],
+          "doc": "Creates an item."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetItem",
+          "full_name": "acme.catalog.v1.ItemService.GetItem",
+          "grpc_path": "/acme.catalog.v1.ItemService/GetItem",
+          "kind": "get",
+          "input": "acme.catalog.v1.GetItemRequest",
+          "output": "acme.catalog.v1.Item",
+          "output_type": "acme.catalog.v1.Item",
+          "resource": "catalog.acme.example/Item",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=catalogs/*/items/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an item."
+        },
+        {
+          "name": "List",
+          "rpc": "ListItems",
+          "full_name": "acme.catalog.v1.ItemService.ListItems",
+          "grpc_path": "/acme.catalog.v1.ItemService/ListItems",
+          "kind": "list",
+          "input": "acme.catalog.v1.ListItemsRequest",
+          "output": "acme.catalog.v1.ListItemsResponse",
+          "output_type": "acme.catalog.v1.ListItemsResponse",
+          "resource": "catalog.acme.example/Item",
+          "parent_field": "parent",
+          "required": [
+            "parent"
+          ],
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "items",
+            "item_type": "acme.catalog.v1.Item",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/{parent=catalogs/*}/items",
+            "path_params": [
+              "parent"
+            ]
+          },
+          "signatures": [
+            [
+              "parent"
+            ]
+          ],
+          "doc": "Lists items."
+        }
+      ]
+    },
+    {
+      "name": "Stock",
+      "key": "stock",
+      "type_name": "StockService",
+      "path": [
+        "Stock"
+      ],
+      "proto": "acme.warehouse.v1.ItemService",
+      "proto_name": "ItemService",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "default_host": "warehouse.acme.example",
+      "resource": "catalog.acme.example/Item",
+      "doc": "ItemService manages the items of the warehouse module. Its service, its\nresource and its messages are named like those of the other two modules.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateItem",
+          "full_name": "acme.warehouse.v1.ItemService.CreateItem",
+          "grpc_path": "/acme.warehouse.v1.ItemService/CreateItem",
+          "kind": "create",
+          "input": "acme.warehouse.v1.CreateItemRequest",
+          "output": "acme.warehouse.v1.Item",
+          "output_type": "acme.warehouse.v1.Item",
+          "resource": "catalog.acme.example/Item",
+          "parent_field": "parent",
+          "id_field": "item_id",
+          "required": [
+            "parent",
+            "item"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/{parent=warehouses/*}/items",
+            "body": "item",
+            "path_params": [
+              "parent"
+            ]
+          },
+          "signatures": [
+            [
+              "parent",
+              "item",
+              "item_id"
+            ]
+          ],
+          "doc": "Creates an item."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetItem",
+          "full_name": "acme.warehouse.v1.ItemService.GetItem",
+          "grpc_path": "/acme.warehouse.v1.ItemService/GetItem",
+          "kind": "get",
+          "input": "acme.warehouse.v1.GetItemRequest",
+          "output": "acme.warehouse.v1.Item",
+          "output_type": "acme.warehouse.v1.Item",
+          "resource": "catalog.acme.example/Item",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=warehouses/*/items/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an item."
+        },
+        {
+          "name": "List",
+          "rpc": "ListItems",
+          "full_name": "acme.warehouse.v1.ItemService.ListItems",
+          "grpc_path": "/acme.warehouse.v1.ItemService/ListItems",
+          "kind": "list",
+          "input": "acme.warehouse.v1.ListItemsRequest",
+          "output": "acme.warehouse.v1.ListItemsResponse",
+          "output_type": "acme.warehouse.v1.ListItemsResponse",
+          "resource": "catalog.acme.example/Item",
+          "parent_field": "parent",
+          "required": [
+            "parent"
+          ],
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "items",
+            "item_type": "acme.warehouse.v1.Item",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/{parent=warehouses/*}/items",
+            "path_params": [
+              "parent"
+            ]
+          },
+          "signatures": [
+            [
+              "parent"
+            ]
+          ],
+          "doc": "Lists items."
+        }
+      ]
+    },
+    {
+      "name": "Parcels",
+      "key": "parcels",
+      "type_name": "ParcelService",
+      "path": [
+        "Parcels"
+      ],
+      "proto": "acme.shipping.v1.ItemService",
+      "proto_name": "ItemService",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "default_host": "shipping.acme.example",
+      "resource": "catalog.acme.example/Item",
+      "doc": "ItemService manages the items of the shipping module. Its service, its\nresource and its messages are named like those of the other two modules.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateItem",
+          "full_name": "acme.shipping.v1.ItemService.CreateItem",
+          "grpc_path": "/acme.shipping.v1.ItemService/CreateItem",
+          "kind": "create",
+          "input": "acme.shipping.v1.CreateItemRequest",
+          "output": "acme.shipping.v1.Item",
+          "output_type": "acme.shipping.v1.Item",
+          "resource": "catalog.acme.example/Item",
+          "parent_field": "parent",
+          "id_field": "item_id",
+          "required": [
+            "parent",
+            "item"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/{parent=carriers/*}/items",
+            "body": "item",
+            "path_params": [
+              "parent"
+            ]
+          },
+          "signatures": [
+            [
+              "parent",
+              "item",
+              "item_id"
+            ]
+          ],
+          "doc": "Creates an item."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetItem",
+          "full_name": "acme.shipping.v1.ItemService.GetItem",
+          "grpc_path": "/acme.shipping.v1.ItemService/GetItem",
+          "kind": "get",
+          "input": "acme.shipping.v1.GetItemRequest",
+          "output": "acme.shipping.v1.Item",
+          "output_type": "acme.shipping.v1.Item",
+          "resource": "catalog.acme.example/Item",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=carriers/*/items/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an item."
+        },
+        {
+          "name": "List",
+          "rpc": "ListItems",
+          "full_name": "acme.shipping.v1.ItemService.ListItems",
+          "grpc_path": "/acme.shipping.v1.ItemService/ListItems",
+          "kind": "list",
+          "input": "acme.shipping.v1.ListItemsRequest",
+          "output": "acme.shipping.v1.ListItemsResponse",
+          "output_type": "acme.shipping.v1.ListItemsResponse",
+          "resource": "catalog.acme.example/Item",
+          "parent_field": "parent",
+          "required": [
+            "parent"
+          ],
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "items",
+            "item_type": "acme.shipping.v1.Item",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/{parent=carriers/*}/items",
+            "path_params": [
+              "parent"
+            ]
+          },
+          "signatures": [
+            [
+              "parent"
+            ]
+          ],
+          "doc": "Lists items."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "catalog.acme.example/Item",
+      "patterns": [
+        "catalogs/{catalog}/items/{item}"
+      ],
+      "singular": "item",
+      "plural": "items",
+      "message": "acme.catalog.v1.Item",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.catalog.v1.CreateItemRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "CreateItemRequest",
+      "proto_name": "CreateItemRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "catalog.acme.example/Item"
+          },
+          "doc": "The parent of the items: `catalogs/{catalog}`."
+        },
+        {
+          "name": "item",
+          "json_name": "item",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Item",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The item to create."
+        },
+        {
+          "name": "item_id",
+          "json_name": "itemId",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the item, unique among its siblings."
+        }
+      ],
+      "doc": "The request of CreateItem."
+    },
+    {
+      "full_name": "acme.catalog.v1.GetItemRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "GetItemRequest",
+      "proto_name": "GetItemRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "catalog.acme.example/Item"
+          },
+          "doc": "The name of the item."
+        }
+      ],
+      "doc": "The request of GetItem."
+    },
+    {
+      "full_name": "acme.catalog.v1.Item",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Item",
+      "proto_name": "Item",
+      "resource": "catalog.acme.example/Item",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the item."
+        },
+        {
+          "name": "display_name",
+          "json_name": "displayName",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The display name of the item."
+        },
+        {
+          "name": "kind",
+          "json_name": "kind",
+          "number": 3,
+          "type": "enum",
+          "type_name": "acme.catalog.v1.Item.Kind",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The kind of the item."
+        },
+        {
+          "name": "detail",
+          "json_name": "detail",
+          "number": 4,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Item.Detail",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The detail of the item."
+        },
+        {
+          "name": "tier",
+          "json_name": "tier",
+          "number": 5,
+          "type": "enum",
+          "type_name": "acme.catalog.v1.Tier",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The tier of the item."
+        },
+        {
+          "name": "label",
+          "json_name": "label",
+          "number": 6,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Label",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The label on the item."
+        }
+      ],
+      "doc": "An item of the catalog module."
+    },
+    {
+      "full_name": "acme.catalog.v1.Item.Detail",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Item",
+      "path": [
+        "Detail"
+      ],
+      "proto_name": "Detail",
+      "fields": [
+        {
+          "name": "note",
+          "json_name": "note",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A note about the item."
+        }
+      ],
+      "doc": "The detail of an item: nested, and named like the nested detail of the\nother modules' items."
+    },
+    {
+      "full_name": "acme.catalog.v1.Label",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Label",
+      "proto_name": "Label",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The text of the label."
+        }
+      ],
+      "doc": "A label. Every module declares a message of this name."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListItemsRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListItemsRequest",
+      "proto_name": "ListItemsRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "catalog.acme.example/Item"
+          },
+          "doc": "The parent of the items: `catalogs/{catalog}`."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of items to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListItems call."
+        }
+      ],
+      "doc": "The request of ListItems."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListItemsResponse",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListItemsResponse",
+      "proto_name": "ListItemsResponse",
+      "fields": [
+        {
+          "name": "items",
+          "json_name": "items",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Item",
+          "repeated": true,
+          "doc": "The items."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListItems."
+    },
+    {
+      "full_name": "acme.shipping.v1.CreateItemRequest",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingCreateItemRequest",
+      "proto_name": "CreateItemRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "shipping.acme.example/Item"
+          },
+          "doc": "The parent of the items: `carriers/{carrier}`."
+        },
+        {
+          "name": "item",
+          "json_name": "item",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.shipping.v1.Item",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The item to create."
+        },
+        {
+          "name": "item_id",
+          "json_name": "itemId",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the item, unique among its siblings."
+        }
+      ],
+      "doc": "The request of CreateItem."
+    },
+    {
+      "full_name": "acme.shipping.v1.GetItemRequest",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingGetItemRequest",
+      "proto_name": "GetItemRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "shipping.acme.example/Item"
+          },
+          "doc": "The name of the item."
+        }
+      ],
+      "doc": "The request of GetItem."
+    },
+    {
+      "full_name": "acme.shipping.v1.Item",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingItem",
+      "proto_name": "Item",
+      "resource": "shipping.acme.example/Item",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the item."
+        },
+        {
+          "name": "display_name",
+          "json_name": "displayName",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The display name of the item."
+        },
+        {
+          "name": "kind",
+          "json_name": "kind",
+          "number": 3,
+          "type": "enum",
+          "type_name": "acme.shipping.v1.Item.Kind",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The kind of the item."
+        },
+        {
+          "name": "detail",
+          "json_name": "detail",
+          "number": 4,
+          "type": "message",
+          "type_name": "acme.shipping.v1.Item.Detail",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The detail of the item."
+        },
+        {
+          "name": "tier",
+          "json_name": "tier",
+          "number": 5,
+          "type": "enum",
+          "type_name": "acme.shipping.v1.Tier",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The tier of the item."
+        },
+        {
+          "name": "label",
+          "json_name": "label",
+          "number": 6,
+          "type": "message",
+          "type_name": "acme.shipping.v1.Label",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The label on the item."
+        }
+      ],
+      "doc": "An item of the shipping module."
+    },
+    {
+      "full_name": "acme.shipping.v1.Item.Detail",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingItem",
+      "path": [
+        "Detail"
+      ],
+      "proto_name": "Detail",
+      "fields": [
+        {
+          "name": "note",
+          "json_name": "note",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A note about the item."
+        }
+      ],
+      "doc": "The detail of an item: nested, and named like the nested detail of the\nother modules' items."
+    },
+    {
+      "full_name": "acme.shipping.v1.Label",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingLabel",
+      "proto_name": "Label",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The text of the label."
+        }
+      ],
+      "doc": "A label. Every module declares a message of this name."
+    },
+    {
+      "full_name": "acme.shipping.v1.ListItemsRequest",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingListItemsRequest",
+      "proto_name": "ListItemsRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "shipping.acme.example/Item"
+          },
+          "doc": "The parent of the items: `carriers/{carrier}`."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of items to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListItems call."
+        }
+      ],
+      "doc": "The request of ListItems."
+    },
+    {
+      "full_name": "acme.shipping.v1.ListItemsResponse",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingListItemsResponse",
+      "proto_name": "ListItemsResponse",
+      "fields": [
+        {
+          "name": "items",
+          "json_name": "items",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.shipping.v1.Item",
+          "repeated": true,
+          "doc": "The items."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListItems."
+    },
+    {
+      "full_name": "acme.warehouse.v1.CreateItemRequest",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseCreateItemRequest",
+      "proto_name": "CreateItemRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "warehouse.acme.example/Item"
+          },
+          "doc": "The parent of the items: `warehouses/{warehouse}`."
+        },
+        {
+          "name": "item",
+          "json_name": "item",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.warehouse.v1.Item",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The item to create."
+        },
+        {
+          "name": "item_id",
+          "json_name": "itemId",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the item, unique among its siblings."
+        }
+      ],
+      "doc": "The request of CreateItem."
+    },
+    {
+      "full_name": "acme.warehouse.v1.GetItemRequest",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseGetItemRequest",
+      "proto_name": "GetItemRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "warehouse.acme.example/Item"
+          },
+          "doc": "The name of the item."
+        }
+      ],
+      "doc": "The request of GetItem."
+    },
+    {
+      "full_name": "acme.warehouse.v1.Item",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseItem",
+      "proto_name": "Item",
+      "resource": "warehouse.acme.example/Item",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the item."
+        },
+        {
+          "name": "display_name",
+          "json_name": "displayName",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The display name of the item."
+        },
+        {
+          "name": "kind",
+          "json_name": "kind",
+          "number": 3,
+          "type": "enum",
+          "type_name": "acme.warehouse.v1.Item.Kind",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The kind of the item."
+        },
+        {
+          "name": "detail",
+          "json_name": "detail",
+          "number": 4,
+          "type": "message",
+          "type_name": "acme.warehouse.v1.Item.Detail",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The detail of the item."
+        },
+        {
+          "name": "tier",
+          "json_name": "tier",
+          "number": 5,
+          "type": "enum",
+          "type_name": "acme.warehouse.v1.Tier",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The tier of the item."
+        },
+        {
+          "name": "label",
+          "json_name": "label",
+          "number": 6,
+          "type": "message",
+          "type_name": "acme.warehouse.v1.Label",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The label on the item."
+        }
+      ],
+      "doc": "An item of the warehouse module."
+    },
+    {
+      "full_name": "acme.warehouse.v1.Item.Detail",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseItem",
+      "path": [
+        "Detail"
+      ],
+      "proto_name": "Detail",
+      "fields": [
+        {
+          "name": "note",
+          "json_name": "note",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A note about the item."
+        }
+      ],
+      "doc": "The detail of an item: nested, and named like the nested detail of the\nother modules' items."
+    },
+    {
+      "full_name": "acme.warehouse.v1.Label",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseLabel",
+      "proto_name": "Label",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The text of the label."
+        }
+      ],
+      "doc": "A label. Every module declares a message of this name."
+    },
+    {
+      "full_name": "acme.warehouse.v1.ListItemsRequest",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseListItemsRequest",
+      "proto_name": "ListItemsRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "warehouse.acme.example/Item"
+          },
+          "doc": "The parent of the items: `warehouses/{warehouse}`."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of items to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListItems call."
+        }
+      ],
+      "doc": "The request of ListItems."
+    },
+    {
+      "full_name": "acme.warehouse.v1.ListItemsResponse",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseListItemsResponse",
+      "proto_name": "ListItemsResponse",
+      "fields": [
+        {
+          "name": "items",
+          "json_name": "items",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.warehouse.v1.Item",
+          "repeated": true,
+          "doc": "The items."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListItems."
+    }
+  ],
+  "enums": [
+    {
+      "full_name": "acme.catalog.v1.Item.Kind",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Item",
+      "path": [
+        "Kind"
+      ],
+      "proto_name": "Kind",
+      "values": [
+        {
+          "name": "KIND_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "UNIT",
+          "number": 1,
+          "doc": "A single unit."
+        },
+        {
+          "name": "BUNDLE",
+          "number": 2,
+          "doc": "A bundle of units."
+        }
+      ],
+      "doc": "The kind of an item."
+    },
+    {
+      "full_name": "acme.catalog.v1.Tier",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ProductTier",
+      "proto_name": "Tier",
+      "values": [
+        {
+          "name": "TIER_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "STANDARD",
+          "number": 1,
+          "doc": "The standard tier."
+        },
+        {
+          "name": "PREMIUM",
+          "number": 2,
+          "doc": "The premium tier."
+        }
+      ],
+      "doc": "The tier of an item. Every module declares an enum of this name."
+    },
+    {
+      "full_name": "acme.shipping.v1.Item.Kind",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingItem",
+      "path": [
+        "Kind"
+      ],
+      "proto_name": "Kind",
+      "values": [
+        {
+          "name": "KIND_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "UNIT",
+          "number": 1,
+          "doc": "A single unit."
+        },
+        {
+          "name": "BUNDLE",
+          "number": 2,
+          "doc": "A bundle of units."
+        }
+      ],
+      "doc": "The kind of an item."
+    },
+    {
+      "full_name": "acme.shipping.v1.Tier",
+      "package": "acme.shipping.v1",
+      "file": "acme/shipping/v1/shipping.proto",
+      "name": "ShippingTier",
+      "proto_name": "Tier",
+      "values": [
+        {
+          "name": "TIER_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "STANDARD",
+          "number": 1,
+          "doc": "The standard tier."
+        },
+        {
+          "name": "PREMIUM",
+          "number": 2,
+          "doc": "The premium tier."
+        }
+      ],
+      "doc": "The tier of an item. Every module declares an enum of this name."
+    },
+    {
+      "full_name": "acme.warehouse.v1.Item.Kind",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseItem",
+      "path": [
+        "Kind"
+      ],
+      "proto_name": "Kind",
+      "values": [
+        {
+          "name": "KIND_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "UNIT",
+          "number": 1,
+          "doc": "A single unit."
+        },
+        {
+          "name": "BUNDLE",
+          "number": 2,
+          "doc": "A bundle of units."
+        }
+      ],
+      "doc": "The kind of an item."
+    },
+    {
+      "full_name": "acme.warehouse.v1.Tier",
+      "package": "acme.warehouse.v1",
+      "file": "acme/warehouse/v1/warehouse.proto",
+      "name": "WarehouseTier",
+      "proto_name": "Tier",
+      "values": [
+        {
+          "name": "TIER_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "STANDARD",
+          "number": 1,
+          "doc": "The standard tier."
+        },
+        {
+          "name": "PREMIUM",
+          "number": 2,
+          "doc": "The premium tier."
+        }
+      ],
+      "doc": "The tier of an item. Every module declares an enum of this name."
+    }
+  ],
+  "files": [
+    {
+      "path": "acme/catalog/v1/catalog.proto",
+      "package": "acme.catalog.v1"
+    },
+    {
+      "path": "acme/shipping/v1/shipping.proto",
+      "package": "acme.shipping.v1"
+    },
+    {
+      "path": "acme/warehouse/v1/warehouse.proto",
+      "package": "acme.warehouse.v1"
+    }
+  ],
+  "errors": null
+}

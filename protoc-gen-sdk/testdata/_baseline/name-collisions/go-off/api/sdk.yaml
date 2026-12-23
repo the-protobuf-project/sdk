@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Three packages declare ItemService, Item, Label, Tier and the request
+# types; naming.collisions and naming.rename tell the SDKs that put every
+# package's types in one namespace how to tell them apart.
+version: 1
+name: items
+title: Acme Items
+description: Items of three modules.
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/items
+services:
+  - proto: acme.catalog.v1.ItemService
+  - proto: acme.warehouse.v1.ItemService
+    name: Stock
+  - proto: acme.shipping.v1.ItemService
+    name: Parcels
+naming:
+  rename:
+    acme.catalog.v1.Tier: ProductTier
+  collisions:
+    - {package: acme.warehouse.v1, prefix: Warehouse}
+    - {package: acme.shipping.v1, prefix: Shipping, all: true}
+languages:
+  go:
+    module: example.com/acme-items
+  typescript:
+    package: "@acme/items"
+    repository: acme/acme-items-typescript
+  python:
+    package: acme-items
+    module: acme_items
+    repository: acme/acme-items-python
+  rust:
+    crate: acme-items
+    repository: acme/acme-items-rust

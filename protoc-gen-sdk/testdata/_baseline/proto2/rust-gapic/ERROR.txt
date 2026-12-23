@@ -1,0 +1,13 @@
+--sdk_out: sdk: rust: librarian (<TMP>/shims/proto2/rust-gapic/librarian) on acme.library.v1: exit status 1
+librarian: format library "acme-library-gapic-acme-library-v1" (rust): <PREFIX>/toolchain/bin/cargo --frozen fmt -p acme-library-gapic-acme-library-v1: error: expected type, found `,`
+  --> <TMPDIR>/protoc-gen-sdk-rust-XXXX/gapic/acme-library-gapic-acme-library-v1/src/model.rs:47:17
+   |
+44 | pub struct Book {
+   |            ---- while parsing this struct
+...
+47 |     pub review: ,
+   |                 ^ expected type
+
+Error writing files: failed to resolve mod `model`: cannot parse <TMPDIR>/protoc-gen-sdk-rust-XXXX/gapic/acme-library-gapic-acme-library-v1/src/model.rs
+: exit status 1
+

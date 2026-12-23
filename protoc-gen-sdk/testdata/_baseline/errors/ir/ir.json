@@ -1,0 +1,700 @@
+{
+  "name": "ledger",
+  "title": "Acme Ledger",
+  "description": "Accounts and their audit trail.",
+  "client": {
+    "host": "ledger.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "LEDGER",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Accounts",
+      "key": "accounts",
+      "type_name": "AccountService",
+      "path": [
+        "Accounts"
+      ],
+      "proto": "acme.ledger.v1.LedgerService",
+      "proto_name": "LedgerService",
+      "package": "acme.ledger.v1",
+      "file": "acme/ledger/v1/ledger.proto",
+      "default_host": "ledger.acme.example",
+      "resource": "ledger.acme.example/Account",
+      "doc": "LedgerService keeps accounts. Its errors are the ErrorReason values of\nerrors.proto.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateAccount",
+          "full_name": "acme.ledger.v1.LedgerService.CreateAccount",
+          "grpc_path": "/acme.ledger.v1.LedgerService/CreateAccount",
+          "kind": "create",
+          "input": "acme.ledger.v1.CreateAccountRequest",
+          "output": "acme.ledger.v1.Account",
+          "output_type": "acme.ledger.v1.Account",
+          "resource": "ledger.acme.example/Account",
+          "resource_field": "account",
+          "id_field": "account_id",
+          "required": [
+            "account"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/accounts",
+            "body": "account"
+          },
+          "signatures": [
+            [
+              "account",
+              "account_id"
+            ]
+          ],
+          "doc": "Creates an account."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetAccount",
+          "full_name": "acme.ledger.v1.LedgerService.GetAccount",
+          "grpc_path": "/acme.ledger.v1.LedgerService/GetAccount",
+          "kind": "get",
+          "input": "acme.ledger.v1.GetAccountRequest",
+          "output": "acme.ledger.v1.Account",
+          "output_type": "acme.ledger.v1.Account",
+          "resource": "ledger.acme.example/Account",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=accounts/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an account."
+        },
+        {
+          "name": "List",
+          "rpc": "ListAccounts",
+          "full_name": "acme.ledger.v1.LedgerService.ListAccounts",
+          "grpc_path": "/acme.ledger.v1.LedgerService/ListAccounts",
+          "kind": "list",
+          "input": "acme.ledger.v1.ListAccountsRequest",
+          "output": "acme.ledger.v1.ListAccountsResponse",
+          "output_type": "acme.ledger.v1.ListAccountsResponse",
+          "resource": "ledger.acme.example/Account",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "accounts",
+            "item_type": "acme.ledger.v1.Account",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/accounts"
+          },
+          "doc": "Lists accounts."
+        },
+        {
+          "name": "Freeze",
+          "rpc": "FreezeAccount",
+          "full_name": "acme.ledger.v1.LedgerService.FreezeAccount",
+          "grpc_path": "/acme.ledger.v1.LedgerService/FreezeAccount",
+          "kind": "custom",
+          "verb": "freeze",
+          "input": "acme.ledger.v1.FreezeAccountRequest",
+          "output": "acme.ledger.v1.Account",
+          "output_type": "acme.ledger.v1.Account",
+          "resource": "ledger.acme.example/Account",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/{name=accounts/*}:freeze",
+            "body": "*",
+            "verb": "freeze",
+            "path_params": [
+              "name"
+            ]
+          },
+          "doc": "Freezes an account: a frozen account fails with ACCOUNT_FROZEN."
+        }
+      ]
+    },
+    {
+      "name": "Entries",
+      "key": "entries",
+      "type_name": "EntryService",
+      "path": [
+        "Entries"
+      ],
+      "proto": "acme.audit.v1.AuditService",
+      "proto_name": "AuditService",
+      "package": "acme.audit.v1",
+      "file": "acme/audit/v1/audit.proto",
+      "default_host": "audit.acme.example",
+      "resource": "audit.acme.example/Entry",
+      "doc": "AuditService reads the audit trail. Its errors are the ErrorReason values\nbelow, in the audit.acme.example domain: ACCOUNT_FROZEN is also a reason\nof the ledger.acme.example domain.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateEntry",
+          "full_name": "acme.audit.v1.AuditService.CreateEntry",
+          "grpc_path": "/acme.audit.v1.AuditService/CreateEntry",
+          "kind": "create",
+          "input": "acme.audit.v1.CreateEntryRequest",
+          "output": "acme.audit.v1.Entry",
+          "output_type": "acme.audit.v1.Entry",
+          "resource": "audit.acme.example/Entry",
+          "resource_field": "entry",
+          "id_field": "entry_id",
+          "required": [
+            "entry"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/entries",
+            "body": "entry"
+          },
+          "signatures": [
+            [
+              "entry",
+              "entry_id"
+            ]
+          ],
+          "doc": "Creates an entry."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetEntry",
+          "full_name": "acme.audit.v1.AuditService.GetEntry",
+          "grpc_path": "/acme.audit.v1.AuditService/GetEntry",
+          "kind": "get",
+          "input": "acme.audit.v1.GetEntryRequest",
+          "output": "acme.audit.v1.Entry",
+          "output_type": "acme.audit.v1.Entry",
+          "resource": "audit.acme.example/Entry",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=entries/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an entry."
+        },
+        {
+          "name": "List",
+          "rpc": "ListEntries",
+          "full_name": "acme.audit.v1.AuditService.ListEntries",
+          "grpc_path": "/acme.audit.v1.AuditService/ListEntries",
+          "kind": "list",
+          "input": "acme.audit.v1.ListEntriesRequest",
+          "output": "acme.audit.v1.ListEntriesResponse",
+          "output_type": "acme.audit.v1.ListEntriesResponse",
+          "resource": "audit.acme.example/Entry",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "entries",
+            "item_type": "acme.audit.v1.Entry",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/entries"
+          },
+          "doc": "Lists entries."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "audit.acme.example/Entry",
+      "patterns": [
+        "entries/{entry}"
+      ],
+      "singular": "entry",
+      "plural": "entries",
+      "message": "acme.audit.v1.Entry",
+      "name_field": "name"
+    },
+    {
+      "type": "ledger.acme.example/Account",
+      "patterns": [
+        "accounts/{account}"
+      ],
+      "singular": "account",
+      "plural": "accounts",
+      "message": "acme.ledger.v1.Account",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.audit.v1.CreateEntryRequest",
+      "package": "acme.audit.v1",
+      "file": "acme/audit/v1/audit.proto",
+      "name": "CreateEntryRequest",
+      "proto_name": "CreateEntryRequest",
+      "fields": [
+        {
+          "name": "entry",
+          "json_name": "entry",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.audit.v1.Entry",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The entry to create."
+        },
+        {
+          "name": "entry_id",
+          "json_name": "entryId",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the entry, unique among its siblings."
+        }
+      ],
+      "doc": "The request of CreateEntry."
+    },
+    {
+      "full_name": "acme.audit.v1.Entry",
+      "package": "acme.audit.v1",
+      "file": "acme/audit/v1/audit.proto",
+      "name": "Entry",
+      "proto_name": "Entry",
+      "resource": "audit.acme.example/Entry",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the entry."
+        },
+        {
+          "name": "summary",
+          "json_name": "summary",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "What happened."
+        }
+      ],
+      "doc": "An entry of the audit trail."
+    },
+    {
+      "full_name": "acme.audit.v1.GetEntryRequest",
+      "package": "acme.audit.v1",
+      "file": "acme/audit/v1/audit.proto",
+      "name": "GetEntryRequest",
+      "proto_name": "GetEntryRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "audit.acme.example/Entry"
+          },
+          "doc": "The name of the entry."
+        }
+      ],
+      "doc": "The request of GetEntry."
+    },
+    {
+      "full_name": "acme.audit.v1.ListEntriesRequest",
+      "package": "acme.audit.v1",
+      "file": "acme/audit/v1/audit.proto",
+      "name": "ListEntriesRequest",
+      "proto_name": "ListEntriesRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of entries to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListEntries call."
+        }
+      ],
+      "doc": "The request of ListEntries."
+    },
+    {
+      "full_name": "acme.audit.v1.ListEntriesResponse",
+      "package": "acme.audit.v1",
+      "file": "acme/audit/v1/audit.proto",
+      "name": "ListEntriesResponse",
+      "proto_name": "ListEntriesResponse",
+      "fields": [
+        {
+          "name": "entries",
+          "json_name": "entries",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.audit.v1.Entry",
+          "repeated": true,
+          "doc": "The entries."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListEntries."
+    },
+    {
+      "full_name": "acme.ledger.v1.Account",
+      "package": "acme.ledger.v1",
+      "file": "acme/ledger/v1/ledger.proto",
+      "name": "Account",
+      "proto_name": "Account",
+      "resource": "ledger.acme.example/Account",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the account."
+        },
+        {
+          "name": "display_name",
+          "json_name": "displayName",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The display name of the account."
+        }
+      ],
+      "doc": "An account."
+    },
+    {
+      "full_name": "acme.ledger.v1.CreateAccountRequest",
+      "package": "acme.ledger.v1",
+      "file": "acme/ledger/v1/ledger.proto",
+      "name": "CreateAccountRequest",
+      "proto_name": "CreateAccountRequest",
+      "fields": [
+        {
+          "name": "account",
+          "json_name": "account",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.ledger.v1.Account",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The account to create."
+        },
+        {
+          "name": "account_id",
+          "json_name": "accountId",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the account, unique among its siblings."
+        }
+      ],
+      "doc": "The request of CreateAccount."
+    },
+    {
+      "full_name": "acme.ledger.v1.FreezeAccountRequest",
+      "package": "acme.ledger.v1",
+      "file": "acme/ledger/v1/ledger.proto",
+      "name": "FreezeAccountRequest",
+      "proto_name": "FreezeAccountRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "ledger.acme.example/Account"
+          },
+          "doc": "The name of the account to freeze."
+        }
+      ],
+      "doc": "The request of FreezeAccount."
+    },
+    {
+      "full_name": "acme.ledger.v1.GetAccountRequest",
+      "package": "acme.ledger.v1",
+      "file": "acme/ledger/v1/ledger.proto",
+      "name": "GetAccountRequest",
+      "proto_name": "GetAccountRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "ledger.acme.example/Account"
+          },
+          "doc": "The name of the account."
+        }
+      ],
+      "doc": "The request of GetAccount."
+    },
+    {
+      "full_name": "acme.ledger.v1.ListAccountsRequest",
+      "package": "acme.ledger.v1",
+      "file": "acme/ledger/v1/ledger.proto",
+      "name": "ListAccountsRequest",
+      "proto_name": "ListAccountsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of accounts to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListAccounts call."
+        }
+      ],
+      "doc": "The request of ListAccounts."
+    },
+    {
+      "full_name": "acme.ledger.v1.ListAccountsResponse",
+      "package": "acme.ledger.v1",
+      "file": "acme/ledger/v1/ledger.proto",
+      "name": "ListAccountsResponse",
+      "proto_name": "ListAccountsResponse",
+      "fields": [
+        {
+          "name": "accounts",
+          "json_name": "accounts",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.ledger.v1.Account",
+          "repeated": true,
+          "doc": "The accounts."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListAccounts."
+    }
+  ],
+  "enums": [
+    {
+      "full_name": "acme.audit.v1.ErrorReason",
+      "package": "acme.audit.v1",
+      "file": "acme/audit/v1/audit.proto",
+      "name": "ErrorReason",
+      "proto_name": "ErrorReason",
+      "values": [
+        {
+          "name": "ERROR_REASON_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset; never returned."
+        },
+        {
+          "name": "ERROR_REASON_ACCOUNT_FROZEN",
+          "number": 1,
+          "doc": "The same reason name as the ledger's, in another domain, with another\ncode."
+        },
+        {
+          "name": "ERROR_REASON_AUDIT_GAP",
+          "number": 2,
+          "doc": "The trail has a hole."
+        }
+      ],
+      "doc": "The reasons the audit trail returns, in the audit.acme.example domain."
+    }
+  ],
+  "files": [
+    {
+      "path": "acme/audit/v1/audit.proto",
+      "package": "acme.audit.v1"
+    },
+    {
+      "path": "acme/ledger/v1/ledger.proto",
+      "package": "acme.ledger.v1"
+    }
+  ],
+  "errors": [
+    {
+      "domain": "audit.acme.example",
+      "enum": "acme.audit.v1.ErrorReason",
+      "package": "acme.audit.v1",
+      "reasons": [
+        {
+          "reason": "ACCOUNT_FROZEN",
+          "name": "AuditFrozen",
+          "code": "PERMISSION_DENIED",
+          "description": "The audit of a frozen account is closed.",
+          "fix": "Ask for audit access.",
+          "detail": "ResourceInfo",
+          "packages": [
+            "acme.audit.v1"
+          ]
+        },
+        {
+          "reason": "AUDIT_GAP",
+          "name": "AuditGap",
+          "code": "DATA_LOSS",
+          "description": "Entries are missing from the trail.",
+          "fix": "Report the gap.",
+          "packages": [
+            "acme.audit.v1"
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "ledger.acme.example",
+      "enum": "acme.ledger.v1.ErrorReason",
+      "package": "acme.ledger.v1",
+      "reasons": [
+        {
+          "reason": "ACCOUNT_FROZEN",
+          "name": "LedgerFrozen",
+          "code": "FAILED_PRECONDITION",
+          "description": "The account is frozen and takes no transfers.",
+          "fix": "Ask the ledger operator to unfreeze the account.",
+          "detail": "PreconditionFailure",
+          "packages": [
+            "acme.ledger.v1"
+          ]
+        },
+        {
+          "reason": "INVALID_AMOUNT",
+          "name": "InvalidAmount",
+          "code": "INVALID_ARGUMENT",
+          "description": "The amount is zero, negative or has too many decimals.",
+          "fix": "Send a positive amount with at most two decimals.",
+          "detail": "BadRequest",
+          "packages": [
+            "acme.ledger.v1"
+          ]
+        },
+        {
+          "reason": "ACCOUNT_NOT_FOUND",
+          "name": "AccountNotFound",
+          "code": "NOT_FOUND",
+          "description": "The account does not exist.",
+          "fix": "Check the account name.",
+          "detail": "ResourceInfo",
+          "packages": [
+            "acme.ledger.v1"
+          ]
+        },
+        {
+          "reason": "RATE_LIMITED",
+          "name": "Throttled",
+          "code": "RESOURCE_EXHAUSTED",
+          "description": "Too many requests.",
+          "fix": "Retry after a pause.",
+          "retryable": true,
+          "packages": [
+            "acme.ledger.v1"
+          ]
+        },
+        {
+          "reason": "TRANSFER_CONFLICT",
+          "name": "TransferConflict",
+          "code": "ABORTED",
+          "description": "Another transfer changed the account first.",
+          "retryable": true,
+          "packages": [
+            "acme.ledger.v1"
+          ]
+        },
+        {
+          "reason": "CODE_ONLY",
+          "name": "CodeOnly",
+          "code": "INTERNAL",
+          "packages": [
+            "acme.ledger.v1"
+          ]
+        }
+      ]
+    }
+  ]
+}

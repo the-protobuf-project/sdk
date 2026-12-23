@@ -1,0 +1,686 @@
+{
+  "name": "orders",
+  "title": "Acme Orders",
+  "description": "Orders and their invoices.",
+  "client": {
+    "host": "orders.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "ORDERS",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Orders",
+      "key": "orders",
+      "type_name": "OrderService",
+      "path": [
+        "Orders"
+      ],
+      "proto": "acme.orders.v1.OrderService",
+      "proto_name": "OrderService",
+      "package": "acme.orders.v1",
+      "file": "acme/orders/v1/orders.proto",
+      "default_host": "orders.acme.example",
+      "resource": "orders.acme.example/Order",
+      "doc": "OrderService takes orders. An order's total is a google.type.Money, which\nthe billing module's image carries too, and its invoice is a resource of\nthe billing module.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateOrder",
+          "full_name": "acme.orders.v1.OrderService.CreateOrder",
+          "grpc_path": "/acme.orders.v1.OrderService/CreateOrder",
+          "kind": "create",
+          "input": "acme.orders.v1.CreateOrderRequest",
+          "output": "acme.orders.v1.Order",
+          "output_type": "acme.orders.v1.Order",
+          "resource": "orders.acme.example/Order",
+          "resource_field": "order",
+          "id_field": "order_id",
+          "required": [
+            "order"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/orders",
+            "body": "order"
+          },
+          "signatures": [
+            [
+              "order",
+              "order_id"
+            ]
+          ],
+          "doc": "Creates an order."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetOrder",
+          "full_name": "acme.orders.v1.OrderService.GetOrder",
+          "grpc_path": "/acme.orders.v1.OrderService/GetOrder",
+          "kind": "get",
+          "input": "acme.orders.v1.GetOrderRequest",
+          "output": "acme.orders.v1.Order",
+          "output_type": "acme.orders.v1.Order",
+          "resource": "orders.acme.example/Order",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=orders/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an order."
+        },
+        {
+          "name": "List",
+          "rpc": "ListOrders",
+          "full_name": "acme.orders.v1.OrderService.ListOrders",
+          "grpc_path": "/acme.orders.v1.OrderService/ListOrders",
+          "kind": "list",
+          "input": "acme.orders.v1.ListOrdersRequest",
+          "output": "acme.orders.v1.ListOrdersResponse",
+          "output_type": "acme.orders.v1.ListOrdersResponse",
+          "resource": "orders.acme.example/Order",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "orders",
+            "item_type": "acme.orders.v1.Order",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/orders"
+          },
+          "doc": "Lists orders."
+        }
+      ]
+    },
+    {
+      "name": "Invoices",
+      "key": "invoices",
+      "type_name": "InvoiceService",
+      "path": [
+        "Invoices"
+      ],
+      "proto": "acme.billing.v1.InvoiceService",
+      "proto_name": "InvoiceService",
+      "package": "acme.billing.v1",
+      "file": "acme/billing/v1/billing.proto",
+      "default_host": "billing.acme.example",
+      "resource": "billing.acme.example/Invoice",
+      "doc": "InvoiceService bills orders. It belongs to the billing module, which the\nSDK reads from a reference image.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateInvoice",
+          "full_name": "acme.billing.v1.InvoiceService.CreateInvoice",
+          "grpc_path": "/acme.billing.v1.InvoiceService/CreateInvoice",
+          "kind": "create",
+          "input": "acme.billing.v1.CreateInvoiceRequest",
+          "output": "acme.billing.v1.Invoice",
+          "output_type": "acme.billing.v1.Invoice",
+          "resource": "billing.acme.example/Invoice",
+          "resource_field": "invoice",
+          "id_field": "invoice_id",
+          "required": [
+            "invoice"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/invoices",
+            "body": "invoice"
+          },
+          "signatures": [
+            [
+              "invoice",
+              "invoice_id"
+            ]
+          ],
+          "doc": "Creates an invoice."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetInvoice",
+          "full_name": "acme.billing.v1.InvoiceService.GetInvoice",
+          "grpc_path": "/acme.billing.v1.InvoiceService/GetInvoice",
+          "kind": "get",
+          "input": "acme.billing.v1.GetInvoiceRequest",
+          "output": "acme.billing.v1.Invoice",
+          "output_type": "acme.billing.v1.Invoice",
+          "resource": "billing.acme.example/Invoice",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=invoices/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an invoice."
+        },
+        {
+          "name": "List",
+          "rpc": "ListInvoices",
+          "full_name": "acme.billing.v1.InvoiceService.ListInvoices",
+          "grpc_path": "/acme.billing.v1.InvoiceService/ListInvoices",
+          "kind": "list",
+          "input": "acme.billing.v1.ListInvoicesRequest",
+          "output": "acme.billing.v1.ListInvoicesResponse",
+          "output_type": "acme.billing.v1.ListInvoicesResponse",
+          "resource": "billing.acme.example/Invoice",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "invoices",
+            "item_type": "acme.billing.v1.Invoice",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/invoices"
+          },
+          "doc": "Lists invoices."
+        },
+        {
+          "name": "Pay",
+          "rpc": "PayInvoice",
+          "full_name": "acme.billing.v1.InvoiceService.PayInvoice",
+          "grpc_path": "/acme.billing.v1.InvoiceService/PayInvoice",
+          "kind": "custom",
+          "verb": "pay",
+          "input": "acme.billing.v1.PayInvoiceRequest",
+          "output": "acme.billing.v1.Invoice",
+          "output_type": "acme.billing.v1.Invoice",
+          "resource": "billing.acme.example/Invoice",
+          "name_field": "name",
+          "required": [
+            "name",
+            "amount"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/{name=invoices/*}:pay",
+            "body": "*",
+            "verb": "pay",
+            "path_params": [
+              "name"
+            ]
+          },
+          "doc": "Pays an invoice."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "billing.acme.example/Invoice",
+      "patterns": [
+        "invoices/{invoice}"
+      ],
+      "singular": "invoice",
+      "plural": "invoices",
+      "message": "acme.billing.v1.Invoice",
+      "name_field": "name"
+    },
+    {
+      "type": "orders.acme.example/Order",
+      "patterns": [
+        "orders/{order}"
+      ],
+      "singular": "order",
+      "plural": "orders",
+      "message": "acme.orders.v1.Order",
+      "etag_field": "etag",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.billing.v1.CreateInvoiceRequest",
+      "package": "acme.billing.v1",
+      "file": "acme/billing/v1/billing.proto",
+      "name": "CreateInvoiceRequest",
+      "proto_name": "CreateInvoiceRequest",
+      "fields": [
+        {
+          "name": "invoice",
+          "json_name": "invoice",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.billing.v1.Invoice",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The invoice to create."
+        },
+        {
+          "name": "invoice_id",
+          "json_name": "invoiceId",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the invoice, unique among invoices."
+        }
+      ],
+      "doc": "The request of CreateInvoice."
+    },
+    {
+      "full_name": "acme.billing.v1.GetInvoiceRequest",
+      "package": "acme.billing.v1",
+      "file": "acme/billing/v1/billing.proto",
+      "name": "GetInvoiceRequest",
+      "proto_name": "GetInvoiceRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "billing.acme.example/Invoice"
+          },
+          "doc": "The name of the invoice."
+        }
+      ],
+      "doc": "The request of GetInvoice."
+    },
+    {
+      "full_name": "acme.billing.v1.Invoice",
+      "package": "acme.billing.v1",
+      "file": "acme/billing/v1/billing.proto",
+      "name": "Invoice",
+      "proto_name": "Invoice",
+      "resource": "billing.acme.example/Invoice",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the invoice."
+        },
+        {
+          "name": "amount",
+          "json_name": "amount",
+          "number": 2,
+          "type": "message",
+          "type_name": "google.type.Money",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "What the invoice asks for."
+        },
+        {
+          "name": "due_date",
+          "json_name": "dueDate",
+          "number": 3,
+          "type": "message",
+          "type_name": "google.type.Date",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The day the invoice falls due."
+        },
+        {
+          "name": "state",
+          "json_name": "state",
+          "number": 4,
+          "type": "enum",
+          "type_name": "acme.billing.v1.Invoice.State",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The state of the invoice."
+        }
+      ],
+      "doc": "An invoice."
+    },
+    {
+      "full_name": "acme.billing.v1.ListInvoicesRequest",
+      "package": "acme.billing.v1",
+      "file": "acme/billing/v1/billing.proto",
+      "name": "ListInvoicesRequest",
+      "proto_name": "ListInvoicesRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of invoices to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListInvoices call."
+        }
+      ],
+      "doc": "The request of ListInvoices."
+    },
+    {
+      "full_name": "acme.billing.v1.ListInvoicesResponse",
+      "package": "acme.billing.v1",
+      "file": "acme/billing/v1/billing.proto",
+      "name": "ListInvoicesResponse",
+      "proto_name": "ListInvoicesResponse",
+      "fields": [
+        {
+          "name": "invoices",
+          "json_name": "invoices",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.billing.v1.Invoice",
+          "repeated": true,
+          "doc": "The invoices."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListInvoices."
+    },
+    {
+      "full_name": "acme.billing.v1.PayInvoiceRequest",
+      "package": "acme.billing.v1",
+      "file": "acme/billing/v1/billing.proto",
+      "name": "PayInvoiceRequest",
+      "proto_name": "PayInvoiceRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "billing.acme.example/Invoice"
+          },
+          "doc": "The name of the invoice to pay."
+        },
+        {
+          "name": "amount",
+          "json_name": "amount",
+          "number": 2,
+          "type": "message",
+          "type_name": "google.type.Money",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The amount paid."
+        }
+      ],
+      "doc": "The request of PayInvoice."
+    },
+    {
+      "full_name": "acme.orders.v1.CreateOrderRequest",
+      "package": "acme.orders.v1",
+      "file": "acme/orders/v1/orders.proto",
+      "name": "CreateOrderRequest",
+      "proto_name": "CreateOrderRequest",
+      "fields": [
+        {
+          "name": "order",
+          "json_name": "order",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.orders.v1.Order",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The order to create."
+        },
+        {
+          "name": "order_id",
+          "json_name": "orderId",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the order, unique among orders."
+        }
+      ],
+      "doc": "The request of CreateOrder."
+    },
+    {
+      "full_name": "acme.orders.v1.GetOrderRequest",
+      "package": "acme.orders.v1",
+      "file": "acme/orders/v1/orders.proto",
+      "name": "GetOrderRequest",
+      "proto_name": "GetOrderRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "orders.acme.example/Order"
+          },
+          "doc": "The name of the order."
+        }
+      ],
+      "doc": "The request of GetOrder."
+    },
+    {
+      "full_name": "acme.orders.v1.ListOrdersRequest",
+      "package": "acme.orders.v1",
+      "file": "acme/orders/v1/orders.proto",
+      "name": "ListOrdersRequest",
+      "proto_name": "ListOrdersRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of orders to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListOrders call."
+        }
+      ],
+      "doc": "The request of ListOrders."
+    },
+    {
+      "full_name": "acme.orders.v1.ListOrdersResponse",
+      "package": "acme.orders.v1",
+      "file": "acme/orders/v1/orders.proto",
+      "name": "ListOrdersResponse",
+      "proto_name": "ListOrdersResponse",
+      "fields": [
+        {
+          "name": "orders",
+          "json_name": "orders",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.orders.v1.Order",
+          "repeated": true,
+          "doc": "The orders."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListOrders."
+    },
+    {
+      "full_name": "acme.orders.v1.Order",
+      "package": "acme.orders.v1",
+      "file": "acme/orders/v1/orders.proto",
+      "name": "Order",
+      "proto_name": "Order",
+      "resource": "orders.acme.example/Order",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the order."
+        },
+        {
+          "name": "description",
+          "json_name": "description",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "What was ordered."
+        },
+        {
+          "name": "total",
+          "json_name": "total",
+          "number": 3,
+          "type": "message",
+          "type_name": "google.type.Money",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "What the order costs: a type both this module and the billing image\ncontain."
+        },
+        {
+          "name": "invoice",
+          "json_name": "invoice",
+          "number": 4,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "reference": {
+            "type": "billing.acme.example/Invoice"
+          },
+          "doc": "The invoice billing sent for the order: a resource of the billing\nmodule, which this module's files do not import."
+        },
+        {
+          "name": "create_time",
+          "json_name": "createTime",
+          "number": 5,
+          "type": "message",
+          "type_name": "google.protobuf.Timestamp",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "When the order was placed."
+        },
+        {
+          "name": "etag",
+          "json_name": "etag",
+          "number": 6,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The etag of the order (AIP-154)."
+        }
+      ],
+      "doc": "An order."
+    }
+  ],
+  "enums": [
+    {
+      "full_name": "acme.billing.v1.Invoice.State",
+      "package": "acme.billing.v1",
+      "file": "acme/billing/v1/billing.proto",
+      "name": "Invoice",
+      "path": [
+        "State"
+      ],
+      "proto_name": "State",
+      "values": [
+        {
+          "name": "STATE_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "OPEN",
+          "number": 1,
+          "doc": "Waiting for payment."
+        },
+        {
+          "name": "PAID",
+          "number": 2,
+          "doc": "Paid in full."
+        }
+      ],
+      "doc": "The state of an invoice."
+    }
+  ],
+  "files": [
+    {
+      "path": "acme/orders/v1/orders.proto",
+      "package": "acme.orders.v1"
+    },
+    {
+      "path": "acme/billing/v1/billing.proto",
+      "package": "acme.billing.v1"
+    }
+  ],
+  "errors": null
+}
