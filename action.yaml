@@ -13,7 +13,7 @@ branding:
 # release (repository_dispatch, sent by the-protobuf-project/sdk/dispatch),
 # on a schedule, and by hand.
 #
-#   - uses: actions/checkout@v7
+#   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 #   - uses: the-protobuf-project/sdk@v0
 #     with:
 #       language: go
@@ -86,20 +86,17 @@ runs:
         LANGUAGE: ${{ inputs.language }}
         MODULE: ${{ inputs.module }}
         COMMIT: ${{ inputs.commit }}
-      run: |
-        case "$LANGUAGE" in go|typescript|python|rust) ;; *) echo "::error::language must be go, typescript, python or rust, not '$LANGUAGE'"; exit 1 ;; esac
-        [ -f api/sdk.yaml ] || { echo "::error::no api/sdk.yaml: run this action in a repository protoc-gen-sdk generated"; exit 1; }
-        if [ -n "$MODULE" ]; then
-          [[ "$MODULE" =~ ^buf\.build/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::bad module '$MODULE'"; exit 1; }
-          [[ "$COMMIT" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad commit '$COMMIT'"; exit 1; }
-        fi
+      run: bash "$GITHUB_ACTION_PATH/scripts/action/check-inputs.sh"
 
     - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
       with:
         setup_only: true
 
     # Go builds protoc-gen-sdk from source when there is no release to
-    # download, and is the Go SDK's toolchain.
+    # download (go.mod of this repository asks for Go 1.27; "stable" is at
+    # least that), and is the Go SDK's toolchain.
+    #
+    # kiln runs under protoc-gen-sdk (buf generate, protoc): Install kiln below.
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: stable
@@ -113,9 +110,20 @@ runs:
       with:
         python-version: "3.13"
     - if: inputs.language == 'rust'
-      uses: dtolnay/rust-toolchain@stable
+      uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable (the branch, as of 2026-12-10)
       with:
+        toolchain: stable
         components: rustfmt, clippy
+
+    - name: Install kiln
+      shell: bash
+      env:
+        KILN_VERSION: v0.4.2
+        SHA_LINUX_AMD64: 794fdacfb6548f96aa77b12912af254a2b7c6f383f833a40c40a9e7bcfc18d96
+        SHA_LINUX_ARM64: 0e9a3d44f10608e09270bff27aa152518bcd085be2524247bdc8bfd17468b31f
+        SHA_DARWIN_AMD64: dc8bb05baeb337c8ea5288b282d242748c891f506bbd6261ba3085901d59b2f1
+        SHA_DARWIN_ARM64: 33d4ab00802d73b5cb281c0011da35f012d39533c73f393e1d281f417d9fa1fb
+      run: bash "$GITHUB_ACTION_PATH/scripts/action/install-kiln.sh"
 
     - name: Install protoc-gen-sdk
       shell: bash
@@ -123,30 +131,7 @@ runs:
         VERSION: ${{ inputs.version }}
         ACTION_REF: ${{ github.action_ref }}
         GH_TOKEN: ${{ github.token }}
-      run: |
-        bin="$RUNNER_TEMP/protoc-gen-sdk-bin"
-        mkdir -p "$bin"
-        echo "$bin" >> "$GITHUB_PATH"
-        version="${VERSION#v}"
-        if [ -z "$version" ] && [[ "$ACTION_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          version="${ACTION_REF#v}"
-        fi
-        if [ -n "$version" ]; then
-          # The release archive, checked against the release's checksums.
-          arch="$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
-          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
-          archive="protoc-gen-sdk_${version}_${os}_${arch}.tar.gz"
-          dir="$RUNNER_TEMP/protoc-gen-sdk-release"
-          mkdir -p "$dir"
-          gh release download "v$version" --repo the-protobuf-project/sdk --pattern "$archive" --pattern checksums.txt --dir "$dir"
-          (cd "$dir" && grep " $archive\$" checksums.txt | sha256sum -c -)
-          tar -xzf "$dir/$archive" -C "$bin" protoc-gen-sdk
-        else
-          # A branch or commit of the action (or a local "uses: ./"): build
-          # the action's own source, at that ref.
-          go build -C "$GITHUB_ACTION_PATH" -o "$bin/protoc-gen-sdk" ./plugin/cmd/protoc-gen-sdk
-        fi
-        "$bin/protoc-gen-sdk" --version
+      run: bash "$GITHUB_ACTION_PATH/scripts/action/install-sdk.sh"
 
     - name: Install GAPIC
       shell: bash
@@ -155,52 +140,7 @@ runs:
         LANGUAGE: ${{ inputs.language }}
         GAPIC_VERSION: ${{ inputs.gapic-version }}
         GH_TOKEN: ${{ github.token }}
-      run: |
-        # Default: what api/sdk.yaml sets, else protoc-gen-sdk's default.
-        version="${GAPIC_VERSION:-$(protoc-gen-sdk --gapic-version "$LANGUAGE")}"
-        echo "GAPIC $LANGUAGE $version"
-        case "$LANGUAGE" in
-          go)
-            GOBIN="$RUNNER_TEMP/protoc-gen-sdk-bin" go install "github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v$version"
-            ;;
-          python)
-            # GAPIC renders proto comments as RST through pypandoc, which
-            # needs a pandoc binary; pypandoc_binary's wheels bundle one.
-            pip install "gapic-generator==$version" pypandoc_binary
-            ;;
-          typescript)
-            # GAPIC TypeScript as the-protobuf-project/gapic releases it.
-            dir="$RUNNER_TEMP/gapic-ts"
-            mkdir -p "$dir"
-            gh release download "ts-v$version" --repo the-protobuf-project/gapic --pattern '*.tar.gz' --dir "$dir"
-            tar -xzf "$dir"/*.tar.gz -C "$dir"
-            plugin="$(find "$dir" -name protoc-plugin.js -path '*typescript/src*' | head -1)"
-            (cd "$(dirname "$plugin")/../../.." && npm install --omit=dev --no-audit --no-fund && npm install --no-save nunjucks)
-            printf '#!/bin/sh\nexec node "%s" "$@"\n' "$plugin" > "$RUNNER_TEMP/protoc-gen-sdk-bin/protoc-gen-typescript_gapic"
-            chmod +x "$RUNNER_TEMP/protoc-gen-sdk-bin/protoc-gen-typescript_gapic"
-            ;;
-          rust)
-            # librarian as the-protobuf-project/gapic releases it, checked
-            # against the release's checksums; taplo (librarian formats
-            # Cargo.toml with it) pinned by digest.
-            bin="$RUNNER_TEMP/protoc-gen-sdk-bin"
-            arch="$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
-            archive="librarian_${version}_linux_${arch}.tar.gz"
-            dir="$RUNNER_TEMP/librarian"
-            mkdir -p "$dir"
-            gh release download "rs-v$version" --repo the-protobuf-project/gapic --pattern "$archive" --pattern checksums.txt --dir "$dir"
-            (cd "$dir" && grep " $archive\$" checksums.txt | sha256sum -c -)
-            tar -xzf "$dir/$archive" -C "$bin" ./librarian
-            case "$arch" in
-              amd64) taplo=taplo-linux-x86_64.gz sum=8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156 ;;
-              arm64) taplo=taplo-linux-aarch64.gz sum=033681d01eec8376c3fd38fa3703c79316f5e14bb013d859943b60a07bccdcc3 ;;
-            esac
-            curl -fsSL -o "$dir/$taplo" "https://github.com/tamasfe/taplo/releases/download/0.10.0/$taplo"
-            echo "$sum  $dir/$taplo" | sha256sum -c -
-            gunzip -c "$dir/$taplo" > "$bin/taplo"
-            chmod +x "$bin/taplo"
-            ;;
-        esac
+      run: bash "$GITHUB_ACTION_PATH/scripts/action/install-gapic.sh"
 
     - name: Move the released module's pin
       if: inputs.module != ''
@@ -209,10 +149,7 @@ runs:
       env:
         MODULE: ${{ inputs.module }}
         COMMIT: ${{ inputs.commit }}
-      run: |
-        # Every pin of the module, in sdk.yaml (input and references) and
-        # buf.gen.yaml, moves to the released commit.
-        sed -i -E "s#(${MODULE//./\\.})(:[A-Za-z0-9._-]+)?#\1:${COMMIT}#g" sdk.yaml buf.gen.yaml
+      run: bash "$GITHUB_ACTION_PATH/scripts/action/move-pin.sh"
 
     - name: Generate${{ inputs.test == 'true' && ', build and test' || '' }}
       shell: bash
