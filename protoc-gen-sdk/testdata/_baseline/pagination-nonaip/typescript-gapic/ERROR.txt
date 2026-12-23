@@ -1,0 +1,1 @@
+--sdk_out: sdk: typescript: GAPIC's client CatalogServiceClient has no inner call for acme.catalog.v1.CatalogService.ListRates

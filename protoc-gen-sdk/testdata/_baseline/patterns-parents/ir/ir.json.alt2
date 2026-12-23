@@ -1,0 +1,1510 @@
+{
+  "name": "workspace",
+  "title": "Acme Workspace",
+  "description": "Resource patterns and parents: several patterns for one resource, a three-level tree, a file-level resource_definition, and two resources whose patterns have the same shape.",
+  "client": {
+    "host": "workspace.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "WORKSPACE",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Tree",
+      "key": "tree",
+      "type_name": "TreeService",
+      "path": [
+        "Tree"
+      ],
+      "proto": "acme.workspace.v1.TreeService",
+      "proto_name": "TreeService",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "default_host": "workspace.acme.example",
+      "doc": "TreeService manages a three-level tree, project, dataset and table, and\nthe clusters of a region.",
+      "methods": null,
+      "children": [
+        {
+          "name": "Projects",
+          "key": "tree",
+          "type_name": "TreeProjectService",
+          "path": [
+            "Tree",
+            "Projects"
+          ],
+          "proto": "acme.workspace.v1.TreeService",
+          "proto_name": "TreeService",
+          "package": "acme.workspace.v1",
+          "file": "acme/workspace/v1/tree.proto",
+          "default_host": "workspace.acme.example",
+          "resource": "workspace.acme.example/Project",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetProject",
+              "full_name": "acme.workspace.v1.TreeService.GetProject",
+              "grpc_path": "/acme.workspace.v1.TreeService/GetProject",
+              "kind": "get",
+              "input": "acme.workspace.v1.GetProjectRequest",
+              "output": "acme.workspace.v1.Project",
+              "output_type": "acme.workspace.v1.Project",
+              "resource": "workspace.acme.example/Project",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=projects/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a project."
+            },
+            {
+              "name": "List",
+              "rpc": "ListProjects",
+              "full_name": "acme.workspace.v1.TreeService.ListProjects",
+              "grpc_path": "/acme.workspace.v1.TreeService/ListProjects",
+              "kind": "list",
+              "input": "acme.workspace.v1.ListProjectsRequest",
+              "output": "acme.workspace.v1.ListProjectsResponse",
+              "output_type": "acme.workspace.v1.ListProjectsResponse",
+              "resource": "workspace.acme.example/Project",
+              "pagination": {
+                "page_size_field": "page_size",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "projects",
+                "item_type": "acme.workspace.v1.Project",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/projects"
+              },
+              "doc": "Lists projects."
+            }
+          ],
+          "children": [
+            {
+              "name": "Datasets",
+              "key": "tree",
+              "type_name": "TreeProjectDatasetService",
+              "path": [
+                "Tree",
+                "Projects",
+                "Datasets"
+              ],
+              "proto": "acme.workspace.v1.TreeService",
+              "proto_name": "TreeService",
+              "package": "acme.workspace.v1",
+              "file": "acme/workspace/v1/tree.proto",
+              "default_host": "workspace.acme.example",
+              "resource": "workspace.acme.example/Dataset",
+              "methods": [
+                {
+                  "name": "Get",
+                  "rpc": "GetDataset",
+                  "full_name": "acme.workspace.v1.TreeService.GetDataset",
+                  "grpc_path": "/acme.workspace.v1.TreeService/GetDataset",
+                  "kind": "get",
+                  "input": "acme.workspace.v1.GetDatasetRequest",
+                  "output": "acme.workspace.v1.Dataset",
+                  "output_type": "acme.workspace.v1.Dataset",
+                  "resource": "workspace.acme.example/Dataset",
+                  "name_field": "name",
+                  "required": [
+                    "name"
+                  ],
+                  "http": {
+                    "method": "GET",
+                    "path": "/v1/{name=projects/*/datasets/*}",
+                    "path_params": [
+                      "name"
+                    ]
+                  },
+                  "signatures": [
+                    [
+                      "name"
+                    ]
+                  ],
+                  "doc": "Gets a dataset."
+                },
+                {
+                  "name": "List",
+                  "rpc": "ListDatasets",
+                  "full_name": "acme.workspace.v1.TreeService.ListDatasets",
+                  "grpc_path": "/acme.workspace.v1.TreeService/ListDatasets",
+                  "kind": "list",
+                  "input": "acme.workspace.v1.ListDatasetsRequest",
+                  "output": "acme.workspace.v1.ListDatasetsResponse",
+                  "output_type": "acme.workspace.v1.ListDatasetsResponse",
+                  "resource": "workspace.acme.example/Dataset",
+                  "parent_field": "parent",
+                  "required": [
+                    "parent"
+                  ],
+                  "pagination": {
+                    "page_size_field": "page_size",
+                    "page_token_field": "page_token",
+                    "next_page_token_field": "next_page_token",
+                    "items_field": "datasets",
+                    "item_type": "acme.workspace.v1.Dataset",
+                    "item_is_message": true
+                  },
+                  "http": {
+                    "method": "GET",
+                    "path": "/v1/{parent=projects/*}/datasets",
+                    "path_params": [
+                      "parent"
+                    ]
+                  },
+                  "signatures": [
+                    [
+                      "parent"
+                    ]
+                  ],
+                  "doc": "Lists the datasets of a project."
+                }
+              ],
+              "children": [
+                {
+                  "name": "Tables",
+                  "key": "tree",
+                  "type_name": "TreeProjectDatasetTableService",
+                  "path": [
+                    "Tree",
+                    "Projects",
+                    "Datasets",
+                    "Tables"
+                  ],
+                  "proto": "acme.workspace.v1.TreeService",
+                  "proto_name": "TreeService",
+                  "package": "acme.workspace.v1",
+                  "file": "acme/workspace/v1/tree.proto",
+                  "default_host": "workspace.acme.example",
+                  "resource": "workspace.acme.example/Table",
+                  "methods": [
+                    {
+                      "name": "Get",
+                      "rpc": "GetTable",
+                      "full_name": "acme.workspace.v1.TreeService.GetTable",
+                      "grpc_path": "/acme.workspace.v1.TreeService/GetTable",
+                      "kind": "get",
+                      "input": "acme.workspace.v1.GetTableRequest",
+                      "output": "acme.workspace.v1.Table",
+                      "output_type": "acme.workspace.v1.Table",
+                      "resource": "workspace.acme.example/Table",
+                      "name_field": "name",
+                      "required": [
+                        "name"
+                      ],
+                      "http": {
+                        "method": "GET",
+                        "path": "/v1/{name=projects/*/datasets/*/tables/*}",
+                        "path_params": [
+                          "name"
+                        ]
+                      },
+                      "signatures": [
+                        [
+                          "name"
+                        ]
+                      ],
+                      "doc": "Gets a table."
+                    },
+                    {
+                      "name": "List",
+                      "rpc": "ListTables",
+                      "full_name": "acme.workspace.v1.TreeService.ListTables",
+                      "grpc_path": "/acme.workspace.v1.TreeService/ListTables",
+                      "kind": "list",
+                      "input": "acme.workspace.v1.ListTablesRequest",
+                      "output": "acme.workspace.v1.ListTablesResponse",
+                      "output_type": "acme.workspace.v1.ListTablesResponse",
+                      "resource": "workspace.acme.example/Table",
+                      "parent_field": "parent",
+                      "required": [
+                        "parent"
+                      ],
+                      "pagination": {
+                        "page_size_field": "page_size",
+                        "page_token_field": "page_token",
+                        "next_page_token_field": "next_page_token",
+                        "items_field": "tables",
+                        "item_type": "acme.workspace.v1.Table",
+                        "item_is_message": true
+                      },
+                      "http": {
+                        "method": "GET",
+                        "path": "/v1/{parent=projects/*/datasets/*}/tables",
+                        "path_params": [
+                          "parent"
+                        ]
+                      },
+                      "signatures": [
+                        [
+                          "parent"
+                        ]
+                      ],
+                      "doc": "Lists the tables of a dataset."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Clusters",
+          "key": "tree",
+          "type_name": "TreeClusterService",
+          "path": [
+            "Tree",
+            "Clusters"
+          ],
+          "proto": "acme.workspace.v1.TreeService",
+          "proto_name": "TreeService",
+          "package": "acme.workspace.v1",
+          "file": "acme/workspace/v1/tree.proto",
+          "default_host": "workspace.acme.example",
+          "resource": "workspace.acme.example/Cluster",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetCluster",
+              "full_name": "acme.workspace.v1.TreeService.GetCluster",
+              "grpc_path": "/acme.workspace.v1.TreeService/GetCluster",
+              "kind": "get",
+              "input": "acme.workspace.v1.GetClusterRequest",
+              "output": "acme.workspace.v1.Cluster",
+              "output_type": "acme.workspace.v1.Cluster",
+              "resource": "workspace.acme.example/Cluster",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=regions/*/clusters/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a cluster."
+            },
+            {
+              "name": "List",
+              "rpc": "ListClusters",
+              "full_name": "acme.workspace.v1.TreeService.ListClusters",
+              "grpc_path": "/acme.workspace.v1.TreeService/ListClusters",
+              "kind": "list",
+              "input": "acme.workspace.v1.ListClustersRequest",
+              "output": "acme.workspace.v1.ListClustersResponse",
+              "output_type": "acme.workspace.v1.ListClustersResponse",
+              "resource": "workspace.acme.example/Cluster",
+              "parent_field": "parent",
+              "required": [
+                "parent"
+              ],
+              "pagination": {
+                "page_size_field": "page_size",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "clusters",
+                "item_type": "acme.workspace.v1.Cluster",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/{parent=regions/*}/clusters",
+                "path_params": [
+                  "parent"
+                ]
+              },
+              "signatures": [
+                [
+                  "parent"
+                ]
+              ],
+              "doc": "Lists the clusters of a region."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Folders",
+      "key": "folders",
+      "type_name": "FolderService",
+      "path": [
+        "Folders"
+      ],
+      "proto": "acme.workspace.v1.DocumentService",
+      "proto_name": "DocumentService",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "default_host": "workspace.acme.example",
+      "resource": "workspace.acme.example/Folder",
+      "doc": "DocumentService manages documents. A document lives under a project or\nunder a folder, so its resource has two patterns and so two parents.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetFolder",
+          "full_name": "acme.workspace.v1.DocumentService.GetFolder",
+          "grpc_path": "/acme.workspace.v1.DocumentService/GetFolder",
+          "kind": "get",
+          "input": "acme.workspace.v1.GetFolderRequest",
+          "output": "acme.workspace.v1.Folder",
+          "output_type": "acme.workspace.v1.Folder",
+          "resource": "workspace.acme.example/Folder",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=folders/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a folder."
+        },
+        {
+          "name": "List",
+          "rpc": "ListFolders",
+          "full_name": "acme.workspace.v1.DocumentService.ListFolders",
+          "grpc_path": "/acme.workspace.v1.DocumentService/ListFolders",
+          "kind": "list",
+          "input": "acme.workspace.v1.ListFoldersRequest",
+          "output": "acme.workspace.v1.ListFoldersResponse",
+          "output_type": "acme.workspace.v1.ListFoldersResponse",
+          "resource": "workspace.acme.example/Folder",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "folders",
+            "item_type": "acme.workspace.v1.Folder",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/folders"
+          },
+          "doc": "Lists folders."
+        }
+      ],
+      "children": [
+        {
+          "name": "Documents",
+          "key": "folders",
+          "type_name": "FolderDocumentService",
+          "path": [
+            "Folders",
+            "Documents"
+          ],
+          "proto": "acme.workspace.v1.DocumentService",
+          "proto_name": "DocumentService",
+          "package": "acme.workspace.v1",
+          "file": "acme/workspace/v1/documents.proto",
+          "default_host": "workspace.acme.example",
+          "resource": "workspace.acme.example/Document",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetDocument",
+              "full_name": "acme.workspace.v1.DocumentService.GetDocument",
+              "grpc_path": "/acme.workspace.v1.DocumentService/GetDocument",
+              "kind": "get",
+              "input": "acme.workspace.v1.GetDocumentRequest",
+              "output": "acme.workspace.v1.Document",
+              "output_type": "acme.workspace.v1.Document",
+              "resource": "workspace.acme.example/Document",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=projects/*/documents/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "additional_http": [
+                {
+                  "method": "GET",
+                  "path": "/v1/{name=folders/*/documents/*}",
+                  "path_params": [
+                    "name"
+                  ]
+                }
+              ],
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a document, under a project or under a folder."
+            },
+            {
+              "name": "List",
+              "rpc": "ListDocuments",
+              "full_name": "acme.workspace.v1.DocumentService.ListDocuments",
+              "grpc_path": "/acme.workspace.v1.DocumentService/ListDocuments",
+              "kind": "list",
+              "input": "acme.workspace.v1.ListDocumentsRequest",
+              "output": "acme.workspace.v1.ListDocumentsResponse",
+              "output_type": "acme.workspace.v1.ListDocumentsResponse",
+              "resource": "workspace.acme.example/Document",
+              "parent_field": "parent",
+              "required": [
+                "parent"
+              ],
+              "pagination": {
+                "page_size_field": "page_size",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "documents",
+                "item_type": "acme.workspace.v1.Document",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/{parent=projects/*}/documents",
+                "path_params": [
+                  "parent"
+                ]
+              },
+              "additional_http": [
+                {
+                  "method": "GET",
+                  "path": "/v1/{parent=folders/*}/documents",
+                  "path_params": [
+                    "parent"
+                  ]
+                }
+              ],
+              "signatures": [
+                [
+                  "parent"
+                ]
+              ],
+              "doc": "Lists the documents of a project or of a folder."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DatasetAliases",
+      "key": "dataset_aliases",
+      "type_name": "DatasetAliasService",
+      "path": [
+        "DatasetAliases"
+      ],
+      "proto": "acme.workspace.v1.AliasService",
+      "proto_name": "AliasService",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/aliases.proto",
+      "default_host": "workspace.acme.example",
+      "resource": "workspace.acme.example/DatasetAlias",
+      "doc": "AliasService manages dataset aliases. DatasetAlias is a different resource\nfrom Dataset whose pattern has the same shape: projects/*/datasets/*.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetDatasetAlias",
+          "full_name": "acme.workspace.v1.AliasService.GetDatasetAlias",
+          "grpc_path": "/acme.workspace.v1.AliasService/GetDatasetAlias",
+          "kind": "get",
+          "input": "acme.workspace.v1.GetDatasetAliasRequest",
+          "output": "acme.workspace.v1.DatasetAlias",
+          "output_type": "acme.workspace.v1.DatasetAlias",
+          "resource": "workspace.acme.example/DatasetAlias",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1alias/{name=projects/*/datasets/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a dataset alias."
+        },
+        {
+          "name": "List",
+          "rpc": "ListDatasetAliases",
+          "full_name": "acme.workspace.v1.AliasService.ListDatasetAliases",
+          "grpc_path": "/acme.workspace.v1.AliasService/ListDatasetAliases",
+          "kind": "list",
+          "input": "acme.workspace.v1.ListDatasetAliasesRequest",
+          "output": "acme.workspace.v1.ListDatasetAliasesResponse",
+          "output_type": "acme.workspace.v1.ListDatasetAliasesResponse",
+          "resource": "workspace.acme.example/DatasetAlias",
+          "parent_field": "parent",
+          "required": [
+            "parent"
+          ],
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "dataset_aliases",
+            "item_type": "acme.workspace.v1.DatasetAlias",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1alias/{parent=projects/*}/datasets",
+            "path_params": [
+              "parent"
+            ]
+          },
+          "signatures": [
+            [
+              "parent"
+            ]
+          ],
+          "doc": "Lists the dataset aliases of a project."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "workspace.acme.example/Cluster",
+      "patterns": [
+        "regions/{region}/clusters/{cluster}"
+      ],
+      "singular": "cluster",
+      "plural": "clusters",
+      "message": "acme.workspace.v1.Cluster",
+      "parents": [
+        "workspace.acme.example/Region"
+      ],
+      "name_field": "name"
+    },
+    {
+      "type": "workspace.acme.example/Dataset",
+      "patterns": [
+        "projects/{project}/datasets/{dataset}"
+      ],
+      "singular": "dataset",
+      "plural": "datasets",
+      "message": "acme.workspace.v1.Dataset",
+      "parents": [
+        "workspace.acme.example/Project"
+      ],
+      "name_field": "name"
+    },
+    {
+      "type": "workspace.acme.example/DatasetAlias",
+      "patterns": [
+        "projects/{proj}/datasets/{alias}"
+      ],
+      "singular": "datasetAlias",
+      "plural": "datasetAliases",
+      "message": "acme.workspace.v1.DatasetAlias",
+      "parents": [
+        "workspace.acme.example/Project"
+      ],
+      "name_field": "name"
+    },
+    {
+      "type": "workspace.acme.example/Document",
+      "patterns": [
+        "projects/{project}/documents/{document}",
+        "folders/{folder}/documents/{document}"
+      ],
+      "singular": "document",
+      "plural": "documents",
+      "message": "acme.workspace.v1.Document",
+      "parents": [
+        "workspace.acme.example/Folder",
+        "workspace.acme.example/Project"
+      ],
+      "name_field": "name"
+    },
+    {
+      "type": "workspace.acme.example/Folder",
+      "patterns": [
+        "folders/{folder}"
+      ],
+      "singular": "folder",
+      "plural": "folders",
+      "message": "acme.workspace.v1.Folder",
+      "name_field": "name"
+    },
+    {
+      "type": "workspace.acme.example/Project",
+      "patterns": [
+        "projects/{project}"
+      ],
+      "singular": "project",
+      "plural": "projects",
+      "message": "acme.workspace.v1.Project",
+      "name_field": "name"
+    },
+    {
+      "type": "workspace.acme.example/Table",
+      "patterns": [
+        "projects/{project}/datasets/{dataset}/tables/{table}"
+      ],
+      "singular": "table",
+      "plural": "tables",
+      "message": "acme.workspace.v1.Table",
+      "parents": [
+        "workspace.acme.example/Dataset"
+      ],
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.workspace.v1.Cluster",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "Cluster",
+      "proto_name": "Cluster",
+      "resource": "workspace.acme.example/Cluster",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the cluster."
+        }
+      ],
+      "doc": "A cluster of a region."
+    },
+    {
+      "full_name": "acme.workspace.v1.Dataset",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "Dataset",
+      "proto_name": "Dataset",
+      "resource": "workspace.acme.example/Dataset",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the dataset."
+        },
+        {
+          "name": "region",
+          "json_name": "region",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/Region"
+          },
+          "doc": "The region the dataset is stored in."
+        }
+      ],
+      "doc": "A dataset of a project."
+    },
+    {
+      "full_name": "acme.workspace.v1.DatasetAlias",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/aliases.proto",
+      "name": "DatasetAlias",
+      "proto_name": "DatasetAlias",
+      "resource": "workspace.acme.example/DatasetAlias",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the alias."
+        },
+        {
+          "name": "target",
+          "json_name": "target",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/Dataset"
+          },
+          "doc": "The dataset the alias points at."
+        }
+      ],
+      "doc": "An alias of a dataset, under the same pattern shape as the dataset itself."
+    },
+    {
+      "full_name": "acme.workspace.v1.Document",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "name": "Document",
+      "proto_name": "Document",
+      "resource": "workspace.acme.example/Document",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the document, with either parent."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The title of the document."
+        }
+      ],
+      "doc": "A document, under a project or under a folder."
+    },
+    {
+      "full_name": "acme.workspace.v1.Folder",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "name": "Folder",
+      "proto_name": "Folder",
+      "resource": "workspace.acme.example/Folder",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the folder."
+        }
+      ],
+      "doc": "A folder."
+    },
+    {
+      "full_name": "acme.workspace.v1.GetClusterRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "GetClusterRequest",
+      "proto_name": "GetClusterRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/Cluster"
+          },
+          "doc": "The name of the cluster."
+        }
+      ],
+      "doc": "The request of GetCluster."
+    },
+    {
+      "full_name": "acme.workspace.v1.GetDatasetAliasRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/aliases.proto",
+      "name": "GetDatasetAliasRequest",
+      "proto_name": "GetDatasetAliasRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/DatasetAlias"
+          },
+          "doc": "The name of the alias."
+        }
+      ],
+      "doc": "The request of GetDatasetAlias."
+    },
+    {
+      "full_name": "acme.workspace.v1.GetDatasetRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "GetDatasetRequest",
+      "proto_name": "GetDatasetRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/Dataset"
+          },
+          "doc": "The name of the dataset."
+        }
+      ],
+      "doc": "The request of GetDataset."
+    },
+    {
+      "full_name": "acme.workspace.v1.GetDocumentRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "name": "GetDocumentRequest",
+      "proto_name": "GetDocumentRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/Document"
+          },
+          "doc": "The name of the document."
+        }
+      ],
+      "doc": "The request of GetDocument."
+    },
+    {
+      "full_name": "acme.workspace.v1.GetFolderRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "name": "GetFolderRequest",
+      "proto_name": "GetFolderRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/Folder"
+          },
+          "doc": "The name of the folder."
+        }
+      ],
+      "doc": "The request of GetFolder."
+    },
+    {
+      "full_name": "acme.workspace.v1.GetProjectRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "GetProjectRequest",
+      "proto_name": "GetProjectRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/Project"
+          },
+          "doc": "The name of the project."
+        }
+      ],
+      "doc": "The request of GetProject."
+    },
+    {
+      "full_name": "acme.workspace.v1.GetTableRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "GetTableRequest",
+      "proto_name": "GetTableRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "workspace.acme.example/Table"
+          },
+          "doc": "The name of the table."
+        }
+      ],
+      "doc": "The request of GetTable."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListClustersRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "ListClustersRequest",
+      "proto_name": "ListClustersRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "workspace.acme.example/Cluster"
+          },
+          "doc": "The region."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most clusters to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListClusters."
+        }
+      ],
+      "doc": "The request of ListClusters."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListClustersResponse",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "ListClustersResponse",
+      "proto_name": "ListClustersResponse",
+      "fields": [
+        {
+          "name": "clusters",
+          "json_name": "clusters",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.workspace.v1.Cluster",
+          "repeated": true,
+          "doc": "The clusters."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListClusters."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListDatasetAliasesRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/aliases.proto",
+      "name": "ListDatasetAliasesRequest",
+      "proto_name": "ListDatasetAliasesRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "workspace.acme.example/DatasetAlias"
+          },
+          "doc": "The project."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most aliases to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListDatasetAliases."
+        }
+      ],
+      "doc": "The request of ListDatasetAliases."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListDatasetAliasesResponse",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/aliases.proto",
+      "name": "ListDatasetAliasesResponse",
+      "proto_name": "ListDatasetAliasesResponse",
+      "fields": [
+        {
+          "name": "dataset_aliases",
+          "json_name": "datasetAliases",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.workspace.v1.DatasetAlias",
+          "repeated": true,
+          "doc": "The aliases."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListDatasetAliases."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListDatasetsRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "ListDatasetsRequest",
+      "proto_name": "ListDatasetsRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "workspace.acme.example/Dataset"
+          },
+          "doc": "The project."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most datasets to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListDatasets."
+        }
+      ],
+      "doc": "The request of ListDatasets."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListDatasetsResponse",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "ListDatasetsResponse",
+      "proto_name": "ListDatasetsResponse",
+      "fields": [
+        {
+          "name": "datasets",
+          "json_name": "datasets",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.workspace.v1.Dataset",
+          "repeated": true,
+          "doc": "The datasets."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListDatasets."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListDocumentsRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "name": "ListDocumentsRequest",
+      "proto_name": "ListDocumentsRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "workspace.acme.example/Document"
+          },
+          "doc": "The project or the folder."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most documents to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListDocuments."
+        }
+      ],
+      "doc": "The request of ListDocuments."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListDocumentsResponse",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "name": "ListDocumentsResponse",
+      "proto_name": "ListDocumentsResponse",
+      "fields": [
+        {
+          "name": "documents",
+          "json_name": "documents",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.workspace.v1.Document",
+          "repeated": true,
+          "doc": "The documents."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListDocuments."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListFoldersRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "name": "ListFoldersRequest",
+      "proto_name": "ListFoldersRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most folders to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListFolders."
+        }
+      ],
+      "doc": "The request of ListFolders."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListFoldersResponse",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/documents.proto",
+      "name": "ListFoldersResponse",
+      "proto_name": "ListFoldersResponse",
+      "fields": [
+        {
+          "name": "folders",
+          "json_name": "folders",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.workspace.v1.Folder",
+          "repeated": true,
+          "doc": "The folders."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListFolders."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListProjectsRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "ListProjectsRequest",
+      "proto_name": "ListProjectsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most projects to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListProjects."
+        }
+      ],
+      "doc": "The request of ListProjects."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListProjectsResponse",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "ListProjectsResponse",
+      "proto_name": "ListProjectsResponse",
+      "fields": [
+        {
+          "name": "projects",
+          "json_name": "projects",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.workspace.v1.Project",
+          "repeated": true,
+          "doc": "The projects."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListProjects."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListTablesRequest",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "ListTablesRequest",
+      "proto_name": "ListTablesRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "workspace.acme.example/Table"
+          },
+          "doc": "The dataset."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most tables to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListTables."
+        }
+      ],
+      "doc": "The request of ListTables."
+    },
+    {
+      "full_name": "acme.workspace.v1.ListTablesResponse",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "ListTablesResponse",
+      "proto_name": "ListTablesResponse",
+      "fields": [
+        {
+          "name": "tables",
+          "json_name": "tables",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.workspace.v1.Table",
+          "repeated": true,
+          "doc": "The tables."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListTables."
+    },
+    {
+      "full_name": "acme.workspace.v1.Project",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "Project",
+      "proto_name": "Project",
+      "resource": "workspace.acme.example/Project",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the project."
+        }
+      ],
+      "doc": "A project, the root of the tree."
+    },
+    {
+      "full_name": "acme.workspace.v1.Table",
+      "package": "acme.workspace.v1",
+      "file": "acme/workspace/v1/tree.proto",
+      "name": "Table",
+      "proto_name": "Table",
+      "resource": "workspace.acme.example/Table",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the table."
+        }
+      ],
+      "doc": "A table of a dataset."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/workspace/v1/aliases.proto",
+      "package": "acme.workspace.v1"
+    },
+    {
+      "path": "acme/workspace/v1/documents.proto",
+      "package": "acme.workspace.v1"
+    },
+    {
+      "path": "acme/workspace/v1/tree.proto",
+      "package": "acme.workspace.v1"
+    }
+  ],
+  "errors": null
+}

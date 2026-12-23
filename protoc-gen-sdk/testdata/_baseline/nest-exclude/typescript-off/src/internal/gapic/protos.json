@@ -1,0 +1,299 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "nest": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "ArchiveItemRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "CatalogService": {
+                  "options": {
+                    "(google.api.default_host)": "nest.acme.example"
+                  },
+                  "methods": {
+                    "GetItem": {
+                      "requestType": "acme.nest.v1.GetItemRequest",
+                      "responseType": "acme.nest.v1.Item",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=items/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=items/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListItems": {
+                      "requestType": "acme.nest.v1.ListItemsRequest",
+                      "responseType": "acme.nest.v1.ListItemsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/items"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/items"
+                          }
+                        }
+                      ]
+                    },
+                    "DeleteItem": {
+                      "requestType": "acme.nest.v1.DeleteItemRequest",
+                      "responseType": "google.protobuf.Empty",
+                      "options": {
+                        "(google.api.http).delete": "/v1/{name=items/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "delete": "/v1/{name=items/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ArchiveItem": {
+                      "requestType": "acme.nest.v1.ArchiveItemRequest",
+                      "responseType": "acme.nest.v1.Item",
+                      "options": {
+                        "(google.api.http).post": "/v1/{name=items/*}:archive",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{name=items/*}:archive",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    },
+                    "PreviewItem": {
+                      "requestType": "acme.nest.v1.PreviewItemRequest",
+                      "responseType": "acme.nest.v1.PreviewItemResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=items/*}:preview"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=items/*}:preview"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "DeleteItemRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetItemRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetReportRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Item": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "archived": {
+                      "type": "bool",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListItemsRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListItemsResponse": {
+                  "fields": {
+                    "items": {
+                      "rule": "repeated",
+                      "type": "acme.nest.v1.Item",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListReportsRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListReportsResponse": {
+                  "fields": {
+                    "reports": {
+                      "rule": "repeated",
+                      "type": "acme.nest.v1.Report",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "PreviewItemRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "PreviewItemResponse": {
+                  "fields": {
+                    "text": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "PruneReportsRequest": {
+                  "fields": {
+                    "olderThanDays": {
+                      "type": "int32",
+                      "id": 1
+                    }
+                  }
+                },
+                "PruneReportsResponse": {
+                  "fields": {
+                    "prunedCount": {
+                      "type": "int32",
+                      "id": 1
+                    }
+                  }
+                },
+                "Report": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ReportService": {
+                  "options": {
+                    "(google.api.default_host)": "nest.acme.example"
+                  },
+                  "methods": {
+                    "GetReport": {
+                      "requestType": "acme.nest.v1.GetReportRequest",
+                      "responseType": "acme.nest.v1.Report",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=reports/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=reports/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListReports": {
+                      "requestType": "acme.nest.v1.ListReportsRequest",
+                      "responseType": "acme.nest.v1.ListReportsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/reports"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/reports"
+                          }
+                        }
+                      ]
+                    },
+                    "PruneReports": {
+                      "requestType": "acme.nest.v1.PruneReportsRequest",
+                      "responseType": "acme.nest.v1.PruneReportsResponse",
+                      "options": {
+                        "(google.api.http).post": "/v1/reports:prune",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/reports:prune",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "google": {
+      "nested": {
+        "protobuf": {
+          "nested": {
+            "Empty": {
+              "fields": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,598 @@
+{
+  "name": "nest",
+  "title": "Acme Nest",
+  "description": "Two services: one nested under the other, a method excluded from each, and a method renamed.",
+  "client": {
+    "host": "nest.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "NEST",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Catalog",
+      "key": "catalog",
+      "type_name": "CatalogService",
+      "path": [
+        "Catalog"
+      ],
+      "proto": "acme.nest.v1.CatalogService",
+      "proto_name": "CatalogService",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "default_host": "nest.acme.example",
+      "resource": "nest.acme.example/Item",
+      "doc": "CatalogService manages items. The SDK nests ReportService under it, drops\nPreviewItem from its facade and gives ArchiveItem another name.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetItem",
+          "full_name": "acme.nest.v1.CatalogService.GetItem",
+          "grpc_path": "/acme.nest.v1.CatalogService/GetItem",
+          "kind": "get",
+          "input": "acme.nest.v1.GetItemRequest",
+          "output": "acme.nest.v1.Item",
+          "output_type": "acme.nest.v1.Item",
+          "resource": "nest.acme.example/Item",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=items/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an item."
+        },
+        {
+          "name": "List",
+          "rpc": "ListItems",
+          "full_name": "acme.nest.v1.CatalogService.ListItems",
+          "grpc_path": "/acme.nest.v1.CatalogService/ListItems",
+          "kind": "list",
+          "input": "acme.nest.v1.ListItemsRequest",
+          "output": "acme.nest.v1.ListItemsResponse",
+          "output_type": "acme.nest.v1.ListItemsResponse",
+          "resource": "nest.acme.example/Item",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "items",
+            "item_type": "acme.nest.v1.Item",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/items"
+          },
+          "doc": "Lists items."
+        },
+        {
+          "name": "Delete",
+          "rpc": "DeleteItem",
+          "full_name": "acme.nest.v1.CatalogService.DeleteItem",
+          "grpc_path": "/acme.nest.v1.CatalogService/DeleteItem",
+          "kind": "delete",
+          "input": "acme.nest.v1.DeleteItemRequest",
+          "output_type": "google.protobuf.Empty",
+          "resource": "nest.acme.example/Item",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "DELETE",
+            "path": "/v1/{name=items/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Deletes an item."
+        },
+        {
+          "name": "Retire",
+          "rpc": "ArchiveItem",
+          "full_name": "acme.nest.v1.CatalogService.ArchiveItem",
+          "grpc_path": "/acme.nest.v1.CatalogService/ArchiveItem",
+          "kind": "custom",
+          "verb": "archive",
+          "input": "acme.nest.v1.ArchiveItemRequest",
+          "output": "acme.nest.v1.Item",
+          "output_type": "acme.nest.v1.Item",
+          "resource": "nest.acme.example/Item",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/{name=items/*}:archive",
+            "body": "*",
+            "verb": "archive",
+            "path_params": [
+              "name"
+            ]
+          },
+          "doc": "Archives an item. The SDK calls it Retire."
+        }
+      ],
+      "nested": [
+        "Reports"
+      ]
+    },
+    {
+      "name": "Reports",
+      "key": "reports",
+      "type_name": "ReportService",
+      "path": [
+        "Reports"
+      ],
+      "proto": "acme.nest.v1.ReportService",
+      "proto_name": "ReportService",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/reports.proto",
+      "default_host": "nest.acme.example",
+      "resource": "nest.acme.example/Report",
+      "doc": "ReportService manages reports. The SDK reaches it as a field of the\ncatalog service, and leaves its method PruneReports out.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetReport",
+          "full_name": "acme.nest.v1.ReportService.GetReport",
+          "grpc_path": "/acme.nest.v1.ReportService/GetReport",
+          "kind": "get",
+          "input": "acme.nest.v1.GetReportRequest",
+          "output": "acme.nest.v1.Report",
+          "output_type": "acme.nest.v1.Report",
+          "resource": "nest.acme.example/Report",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=reports/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a report."
+        },
+        {
+          "name": "List",
+          "rpc": "ListReports",
+          "full_name": "acme.nest.v1.ReportService.ListReports",
+          "grpc_path": "/acme.nest.v1.ReportService/ListReports",
+          "kind": "list",
+          "input": "acme.nest.v1.ListReportsRequest",
+          "output": "acme.nest.v1.ListReportsResponse",
+          "output_type": "acme.nest.v1.ListReportsResponse",
+          "resource": "nest.acme.example/Report",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "reports",
+            "item_type": "acme.nest.v1.Report",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/reports"
+          },
+          "doc": "Lists reports."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "nest.acme.example/Item",
+      "patterns": [
+        "items/{item}"
+      ],
+      "singular": "item",
+      "plural": "items",
+      "message": "acme.nest.v1.Item",
+      "name_field": "name"
+    },
+    {
+      "type": "nest.acme.example/Report",
+      "patterns": [
+        "reports/{report}"
+      ],
+      "singular": "report",
+      "plural": "reports",
+      "message": "acme.nest.v1.Report",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.nest.v1.ArchiveItemRequest",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "name": "ArchiveItemRequest",
+      "proto_name": "ArchiveItemRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "nest.acme.example/Item"
+          },
+          "doc": "The name of the item."
+        }
+      ],
+      "doc": "The request of ArchiveItem."
+    },
+    {
+      "full_name": "acme.nest.v1.DeleteItemRequest",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "name": "DeleteItemRequest",
+      "proto_name": "DeleteItemRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "nest.acme.example/Item"
+          },
+          "doc": "The name of the item."
+        }
+      ],
+      "doc": "The request of DeleteItem."
+    },
+    {
+      "full_name": "acme.nest.v1.GetItemRequest",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "name": "GetItemRequest",
+      "proto_name": "GetItemRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "nest.acme.example/Item"
+          },
+          "doc": "The name of the item."
+        }
+      ],
+      "doc": "The request of GetItem."
+    },
+    {
+      "full_name": "acme.nest.v1.GetReportRequest",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/reports.proto",
+      "name": "GetReportRequest",
+      "proto_name": "GetReportRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "nest.acme.example/Report"
+          },
+          "doc": "The name of the report."
+        }
+      ],
+      "doc": "The request of GetReport."
+    },
+    {
+      "full_name": "acme.nest.v1.Item",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "name": "Item",
+      "proto_name": "Item",
+      "resource": "nest.acme.example/Item",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the item."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The title of the item."
+        },
+        {
+          "name": "archived",
+          "json_name": "archived",
+          "number": 3,
+          "type": "bool",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "Whether the item is archived."
+        }
+      ],
+      "doc": "An item."
+    },
+    {
+      "full_name": "acme.nest.v1.ListItemsRequest",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "name": "ListItemsRequest",
+      "proto_name": "ListItemsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most items to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListItems."
+        }
+      ],
+      "doc": "The request of ListItems."
+    },
+    {
+      "full_name": "acme.nest.v1.ListItemsResponse",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "name": "ListItemsResponse",
+      "proto_name": "ListItemsResponse",
+      "fields": [
+        {
+          "name": "items",
+          "json_name": "items",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.nest.v1.Item",
+          "repeated": true,
+          "doc": "The items."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListItems."
+    },
+    {
+      "full_name": "acme.nest.v1.ListReportsRequest",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/reports.proto",
+      "name": "ListReportsRequest",
+      "proto_name": "ListReportsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most reports to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListReports."
+        }
+      ],
+      "doc": "The request of ListReports."
+    },
+    {
+      "full_name": "acme.nest.v1.ListReportsResponse",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/reports.proto",
+      "name": "ListReportsResponse",
+      "proto_name": "ListReportsResponse",
+      "fields": [
+        {
+          "name": "reports",
+          "json_name": "reports",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.nest.v1.Report",
+          "repeated": true,
+          "doc": "The reports."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListReports."
+    },
+    {
+      "full_name": "acme.nest.v1.PreviewItemRequest",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "name": "PreviewItemRequest",
+      "proto_name": "PreviewItemRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "nest.acme.example/Item"
+          },
+          "doc": "The name of the item."
+        }
+      ],
+      "doc": "The request of PreviewItem."
+    },
+    {
+      "full_name": "acme.nest.v1.PreviewItemResponse",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/catalog.proto",
+      "name": "PreviewItemResponse",
+      "proto_name": "PreviewItemResponse",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "doc": "The preview, as text."
+        }
+      ],
+      "doc": "The response of PreviewItem."
+    },
+    {
+      "full_name": "acme.nest.v1.PruneReportsRequest",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/reports.proto",
+      "name": "PruneReportsRequest",
+      "proto_name": "PruneReportsRequest",
+      "fields": [
+        {
+          "name": "older_than_days",
+          "json_name": "olderThanDays",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "Prune the reports older than this many days."
+        }
+      ],
+      "doc": "The request of PruneReports."
+    },
+    {
+      "full_name": "acme.nest.v1.PruneReportsResponse",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/reports.proto",
+      "name": "PruneReportsResponse",
+      "proto_name": "PruneReportsResponse",
+      "fields": [
+        {
+          "name": "pruned_count",
+          "json_name": "prunedCount",
+          "number": 1,
+          "type": "int32",
+          "doc": "How many reports were pruned."
+        }
+      ],
+      "doc": "The response of PruneReports."
+    },
+    {
+      "full_name": "acme.nest.v1.Report",
+      "package": "acme.nest.v1",
+      "file": "acme/nest/v1/reports.proto",
+      "name": "Report",
+      "proto_name": "Report",
+      "resource": "nest.acme.example/Report",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the report."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The title of the report."
+        }
+      ],
+      "doc": "A report."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/nest/v1/catalog.proto",
+      "package": "acme.nest.v1"
+    },
+    {
+      "path": "acme/nest/v1/reports.proto",
+      "package": "acme.nest.v1"
+    }
+  ],
+  "errors": null
+}

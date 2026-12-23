@@ -1,0 +1,401 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "catalog": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "Alert": {
+                  "fields": {
+                    "text": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "CatalogService": {
+                  "options": {
+                    "(google.api.default_host)": "catalog.acme.example"
+                  },
+                  "methods": {
+                    "GetProduct": {
+                      "requestType": "acme.catalog.v1.GetProductRequest",
+                      "responseType": "acme.catalog.v1.Product",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=products/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=products/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListProducts": {
+                      "requestType": "acme.catalog.v1.ListProductsRequest",
+                      "responseType": "acme.catalog.v1.ListProductsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/products"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/products"
+                          }
+                        }
+                      ]
+                    },
+                    "GetOrder": {
+                      "requestType": "acme.catalog.v1.GetOrderRequest",
+                      "responseType": "acme.catalog.v1.Order",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=orders/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=orders/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListOrders": {
+                      "requestType": "acme.catalog.v1.ListOrdersRequest",
+                      "responseType": "acme.catalog.v1.ListOrdersResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/orders"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/orders"
+                          }
+                        }
+                      ]
+                    },
+                    "GetInvoice": {
+                      "requestType": "acme.catalog.v1.GetInvoiceRequest",
+                      "responseType": "acme.catalog.v1.Invoice",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=invoices/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=invoices/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListInvoices": {
+                      "requestType": "acme.catalog.v1.ListInvoicesRequest",
+                      "responseType": "acme.catalog.v1.ListInvoicesResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/invoices"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/invoices"
+                          }
+                        }
+                      ]
+                    },
+                    "GetRate": {
+                      "requestType": "acme.catalog.v1.GetRateRequest",
+                      "responseType": "acme.catalog.v1.Rate",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=rates/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=rates/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListRates": {
+                      "requestType": "acme.catalog.v1.ListRatesRequest",
+                      "responseType": "acme.catalog.v1.ListRatesResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/rates"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/rates"
+                          }
+                        }
+                      ]
+                    },
+                    "GetEvent": {
+                      "requestType": "acme.catalog.v1.GetEventRequest",
+                      "responseType": "acme.catalog.v1.Event",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=events/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=events/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListEvents": {
+                      "requestType": "acme.catalog.v1.ListEventsRequest",
+                      "responseType": "acme.catalog.v1.ListEventsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/events"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/events"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "Event": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetEventRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetInvoiceRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetOrderRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetProductRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetRateRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Invoice": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListEventsRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListEventsResponse": {
+                  "fields": {
+                    "events": {
+                      "rule": "repeated",
+                      "type": "acme.catalog.v1.Event",
+                      "id": 1
+                    },
+                    "alerts": {
+                      "rule": "repeated",
+                      "type": "acme.catalog.v1.Alert",
+                      "id": 2
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListInvoicesRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "uint32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListInvoicesResponse": {
+                  "fields": {
+                    "invoices": {
+                      "rule": "repeated",
+                      "type": "acme.catalog.v1.Invoice",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListOrdersRequest": {
+                  "fields": {
+                    "maxResults": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListOrdersResponse": {
+                  "fields": {
+                    "orders": {
+                      "rule": "repeated",
+                      "type": "acme.catalog.v1.Order",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListProductsRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListProductsResponse": {
+                  "fields": {
+                    "products": {
+                      "rule": "repeated",
+                      "type": "acme.catalog.v1.Product",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListRatesRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListRatesResponse": {
+                  "fields": {
+                    "rates": {
+                      "keyType": "string",
+                      "type": "acme.catalog.v1.Rate",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Order": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Product": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Rate": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

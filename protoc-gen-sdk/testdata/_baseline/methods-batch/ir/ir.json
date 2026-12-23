@@ -1,0 +1,521 @@
+{
+  "name": "tags",
+  "title": "Acme Tags",
+  "description": "The batch methods of one resource: BatchGet, BatchCreate, BatchUpdate and BatchDelete.",
+  "client": {
+    "host": "tags.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "TAGS",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Tags",
+      "key": "tags",
+      "type_name": "TagService",
+      "path": [
+        "Tags"
+      ],
+      "proto": "acme.tags.v1.TagService",
+      "proto_name": "TagService",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "default_host": "tags.acme.example",
+      "resource": "tags.acme.example/Tag",
+      "doc": "TagService manages tags in bulk. Tag is a top-level resource, so the batch\nmethods have no parent.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetTag",
+          "full_name": "acme.tags.v1.TagService.GetTag",
+          "grpc_path": "/acme.tags.v1.TagService/GetTag",
+          "kind": "get",
+          "input": "acme.tags.v1.GetTagRequest",
+          "output": "acme.tags.v1.Tag",
+          "output_type": "acme.tags.v1.Tag",
+          "resource": "tags.acme.example/Tag",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=tags/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a tag."
+        },
+        {
+          "name": "List",
+          "rpc": "ListTags",
+          "full_name": "acme.tags.v1.TagService.ListTags",
+          "grpc_path": "/acme.tags.v1.TagService/ListTags",
+          "kind": "list",
+          "input": "acme.tags.v1.ListTagsRequest",
+          "output": "acme.tags.v1.ListTagsResponse",
+          "output_type": "acme.tags.v1.ListTagsResponse",
+          "resource": "tags.acme.example/Tag",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "tags",
+            "item_type": "acme.tags.v1.Tag",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/tags"
+          },
+          "doc": "Lists tags."
+        },
+        {
+          "name": "BatchGet",
+          "rpc": "BatchGetTags",
+          "full_name": "acme.tags.v1.TagService.BatchGetTags",
+          "grpc_path": "/acme.tags.v1.TagService/BatchGetTags",
+          "kind": "batch_get",
+          "input": "acme.tags.v1.BatchGetTagsRequest",
+          "output": "acme.tags.v1.BatchGetTagsResponse",
+          "output_type": "acme.tags.v1.BatchGetTagsResponse",
+          "resource": "tags.acme.example/Tag",
+          "required": [
+            "names"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/tags:batchGet",
+            "verb": "batchGet"
+          },
+          "doc": "Gets several tags."
+        },
+        {
+          "name": "BatchNew",
+          "rpc": "BatchCreateTags",
+          "full_name": "acme.tags.v1.TagService.BatchCreateTags",
+          "grpc_path": "/acme.tags.v1.TagService/BatchCreateTags",
+          "kind": "batch_create",
+          "input": "acme.tags.v1.BatchCreateTagsRequest",
+          "output": "acme.tags.v1.BatchCreateTagsResponse",
+          "output_type": "acme.tags.v1.BatchCreateTagsResponse",
+          "resource": "tags.acme.example/Tag",
+          "required": [
+            "requests"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/tags:batchCreate",
+            "body": "*",
+            "verb": "batchCreate"
+          },
+          "doc": "Creates several tags."
+        },
+        {
+          "name": "BatchUpdate",
+          "rpc": "BatchUpdateTags",
+          "full_name": "acme.tags.v1.TagService.BatchUpdateTags",
+          "grpc_path": "/acme.tags.v1.TagService/BatchUpdateTags",
+          "kind": "batch_update",
+          "input": "acme.tags.v1.BatchUpdateTagsRequest",
+          "output": "acme.tags.v1.BatchUpdateTagsResponse",
+          "output_type": "acme.tags.v1.BatchUpdateTagsResponse",
+          "resource": "tags.acme.example/Tag",
+          "required": [
+            "requests"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/tags:batchUpdate",
+            "body": "*",
+            "verb": "batchUpdate"
+          },
+          "doc": "Updates several tags."
+        },
+        {
+          "name": "BatchDelete",
+          "rpc": "BatchDeleteTags",
+          "full_name": "acme.tags.v1.TagService.BatchDeleteTags",
+          "grpc_path": "/acme.tags.v1.TagService/BatchDeleteTags",
+          "kind": "batch_delete",
+          "input": "acme.tags.v1.BatchDeleteTagsRequest",
+          "output_type": "google.protobuf.Empty",
+          "resource": "tags.acme.example/Tag",
+          "required": [
+            "names"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/tags:batchDelete",
+            "body": "*",
+            "verb": "batchDelete"
+          },
+          "doc": "Deletes several tags."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "tags.acme.example/Tag",
+      "patterns": [
+        "tags/{tag}"
+      ],
+      "singular": "tag",
+      "plural": "tags",
+      "message": "acme.tags.v1.Tag",
+      "etag_field": "etag",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.tags.v1.BatchCreateTagsRequest",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "BatchCreateTagsRequest",
+      "proto_name": "BatchCreateTagsRequest",
+      "fields": [
+        {
+          "name": "requests",
+          "json_name": "requests",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.tags.v1.CreateTagRequest",
+          "repeated": true,
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The requests, one per tag to create."
+        }
+      ],
+      "doc": "The request of BatchCreateTags."
+    },
+    {
+      "full_name": "acme.tags.v1.BatchCreateTagsResponse",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "BatchCreateTagsResponse",
+      "proto_name": "BatchCreateTagsResponse",
+      "fields": [
+        {
+          "name": "tags",
+          "json_name": "tags",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.tags.v1.Tag",
+          "repeated": true,
+          "doc": "The tags created, in the order of the request."
+        }
+      ],
+      "doc": "The response of BatchCreateTags."
+    },
+    {
+      "full_name": "acme.tags.v1.BatchDeleteTagsRequest",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "BatchDeleteTagsRequest",
+      "proto_name": "BatchDeleteTagsRequest",
+      "fields": [
+        {
+          "name": "names",
+          "json_name": "names",
+          "number": 1,
+          "type": "string",
+          "repeated": true,
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "tags.acme.example/Tag"
+          },
+          "doc": "The names of the tags to delete."
+        }
+      ],
+      "doc": "The request of BatchDeleteTags."
+    },
+    {
+      "full_name": "acme.tags.v1.BatchGetTagsRequest",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "BatchGetTagsRequest",
+      "proto_name": "BatchGetTagsRequest",
+      "fields": [
+        {
+          "name": "names",
+          "json_name": "names",
+          "number": 1,
+          "type": "string",
+          "repeated": true,
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "tags.acme.example/Tag"
+          },
+          "doc": "The names of the tags."
+        }
+      ],
+      "doc": "The request of BatchGetTags."
+    },
+    {
+      "full_name": "acme.tags.v1.BatchGetTagsResponse",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "BatchGetTagsResponse",
+      "proto_name": "BatchGetTagsResponse",
+      "fields": [
+        {
+          "name": "tags",
+          "json_name": "tags",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.tags.v1.Tag",
+          "repeated": true,
+          "doc": "The tags, in the order of the request."
+        }
+      ],
+      "doc": "The response of BatchGetTags."
+    },
+    {
+      "full_name": "acme.tags.v1.BatchUpdateTagsRequest",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "BatchUpdateTagsRequest",
+      "proto_name": "BatchUpdateTagsRequest",
+      "fields": [
+        {
+          "name": "requests",
+          "json_name": "requests",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.tags.v1.UpdateTagRequest",
+          "repeated": true,
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The requests, one per tag to update."
+        }
+      ],
+      "doc": "The request of BatchUpdateTags."
+    },
+    {
+      "full_name": "acme.tags.v1.BatchUpdateTagsResponse",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "BatchUpdateTagsResponse",
+      "proto_name": "BatchUpdateTagsResponse",
+      "fields": [
+        {
+          "name": "tags",
+          "json_name": "tags",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.tags.v1.Tag",
+          "repeated": true,
+          "doc": "The tags updated, in the order of the request."
+        }
+      ],
+      "doc": "The response of BatchUpdateTags."
+    },
+    {
+      "full_name": "acme.tags.v1.CreateTagRequest",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "CreateTagRequest",
+      "proto_name": "CreateTagRequest",
+      "fields": [
+        {
+          "name": "tag_id",
+          "json_name": "tagId",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The id of the tag; the server chooses one when empty."
+        },
+        {
+          "name": "tag",
+          "json_name": "tag",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.tags.v1.Tag",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The tag to create."
+        }
+      ],
+      "doc": "The request of CreateTag, the element of BatchCreateTagsRequest."
+    },
+    {
+      "full_name": "acme.tags.v1.GetTagRequest",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "GetTagRequest",
+      "proto_name": "GetTagRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "tags.acme.example/Tag"
+          },
+          "doc": "The name of the tag."
+        }
+      ],
+      "doc": "The request of GetTag."
+    },
+    {
+      "full_name": "acme.tags.v1.ListTagsRequest",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "ListTagsRequest",
+      "proto_name": "ListTagsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most tags to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListTags."
+        }
+      ],
+      "doc": "The request of ListTags."
+    },
+    {
+      "full_name": "acme.tags.v1.ListTagsResponse",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "ListTagsResponse",
+      "proto_name": "ListTagsResponse",
+      "fields": [
+        {
+          "name": "tags",
+          "json_name": "tags",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.tags.v1.Tag",
+          "repeated": true,
+          "doc": "The tags."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListTags."
+    },
+    {
+      "full_name": "acme.tags.v1.Tag",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "Tag",
+      "proto_name": "Tag",
+      "resource": "tags.acme.example/Tag",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the tag."
+        },
+        {
+          "name": "label",
+          "json_name": "label",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The label the tag shows."
+        },
+        {
+          "name": "etag",
+          "json_name": "etag",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The etag of the tag (AIP-154)."
+        }
+      ],
+      "doc": "A tag."
+    },
+    {
+      "full_name": "acme.tags.v1.UpdateTagRequest",
+      "package": "acme.tags.v1",
+      "file": "acme/tags/v1/tags.proto",
+      "name": "UpdateTagRequest",
+      "proto_name": "UpdateTagRequest",
+      "fields": [
+        {
+          "name": "tag",
+          "json_name": "tag",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.tags.v1.Tag",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The tag, its name identifying which."
+        },
+        {
+          "name": "update_mask",
+          "json_name": "updateMask",
+          "number": 2,
+          "type": "message",
+          "type_name": "google.protobuf.FieldMask",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The fields to update."
+        }
+      ],
+      "doc": "The request of UpdateTag, the element of BatchUpdateTagsRequest."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/tags/v1/tags.proto",
+      "package": "acme.tags.v1"
+    }
+  ],
+  "errors": null
+}

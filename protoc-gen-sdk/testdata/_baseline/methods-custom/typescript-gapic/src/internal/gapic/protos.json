@@ -1,0 +1,335 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "docs": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "ArchiveDocRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Doc": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "archived": {
+                      "type": "bool",
+                      "id": 3
+                    }
+                  }
+                },
+                "DocService": {
+                  "options": {
+                    "(google.api.default_host)": "docs.acme.example"
+                  },
+                  "methods": {
+                    "GetFolder": {
+                      "requestType": "acme.docs.v1.GetFolderRequest",
+                      "responseType": "acme.docs.v1.Folder",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=folders/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=folders/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListFolders": {
+                      "requestType": "acme.docs.v1.ListFoldersRequest",
+                      "responseType": "acme.docs.v1.ListFoldersResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/folders"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/folders"
+                          }
+                        }
+                      ]
+                    },
+                    "GetDoc": {
+                      "requestType": "acme.docs.v1.GetDocRequest",
+                      "responseType": "acme.docs.v1.Doc",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=folders/*/docs/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=folders/*/docs/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListDocs": {
+                      "requestType": "acme.docs.v1.ListDocsRequest",
+                      "responseType": "acme.docs.v1.ListDocsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=folders/*}/docs"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=folders/*}/docs"
+                          }
+                        }
+                      ]
+                    },
+                    "ArchiveDoc": {
+                      "requestType": "acme.docs.v1.ArchiveDocRequest",
+                      "responseType": "acme.docs.v1.Doc",
+                      "options": {
+                        "(google.api.http).post": "/v1/{name=folders/*/docs/*}:archive",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{name=folders/*/docs/*}:archive",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    },
+                    "ImportDocs": {
+                      "requestType": "acme.docs.v1.ImportDocsRequest",
+                      "responseType": "acme.docs.v1.ImportDocsResponse",
+                      "options": {
+                        "(google.api.http).post": "/v1/{parent=folders/*}/docs:import",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{parent=folders/*}/docs:import",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    },
+                    "NormalizeText": {
+                      "requestType": "acme.docs.v1.NormalizeTextRequest",
+                      "responseType": "acme.docs.v1.NormalizeTextResponse",
+                      "options": {
+                        "(google.api.http).post": "/v1/text:normalize",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/text:normalize",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    },
+                    "ExportDoc": {
+                      "requestType": "acme.docs.v1.ExportDocRequest",
+                      "responseType": "acme.docs.v1.ExportDocResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=folders/*/docs/*}:export"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=folders/*/docs/*}:export",
+                            "additional_bindings": [
+                              {
+                                "post": "/v1/{name=folders/*/docs/*}:export",
+                                "body": "*"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "DuplicateDoc": {
+                      "requestType": "acme.docs.v1.DuplicateDocRequest",
+                      "responseType": "acme.docs.v1.Doc",
+                      "options": {
+                        "(google.api.http).post": "/v1/{name=folders/*/docs/*}/duplicate",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{name=folders/*/docs/*}/duplicate",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "DuplicateDocRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ExportDocRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "format": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ExportDocResponse": {
+                  "fields": {
+                    "content": {
+                      "type": "bytes",
+                      "id": 1
+                    }
+                  }
+                },
+                "Folder": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetDocRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetFolderRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ImportDocsRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "uris": {
+                      "rule": "repeated",
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ImportDocsResponse": {
+                  "fields": {
+                    "docs": {
+                      "rule": "repeated",
+                      "type": "acme.docs.v1.Doc",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListDocsRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListDocsResponse": {
+                  "fields": {
+                    "docs": {
+                      "rule": "repeated",
+                      "type": "acme.docs.v1.Doc",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListFoldersRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListFoldersResponse": {
+                  "fields": {
+                    "folders": {
+                      "rule": "repeated",
+                      "type": "acme.docs.v1.Folder",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "NormalizeTextRequest": {
+                  "fields": {
+                    "text": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "NormalizeTextResponse": {
+                  "fields": {
+                    "text": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,259 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "notes": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "CreateNoteRequest": {
+                  "fields": {
+                    "noteId": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "note": {
+                      "type": "acme.notes.v1.Note",
+                      "id": 2
+                    }
+                  }
+                },
+                "DeleteNoteRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "etag": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetNoteRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListNotesRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "showDeleted": {
+                      "type": "bool",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListNotesResponse": {
+                  "fields": {
+                    "notes": {
+                      "rule": "repeated",
+                      "type": "acme.notes.v1.Note",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Note": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "body": {
+                      "type": "string",
+                      "id": 3
+                    },
+                    "etag": {
+                      "type": "string",
+                      "id": 4
+                    },
+                    "createTime": {
+                      "type": "google.protobuf.Timestamp",
+                      "id": 5
+                    },
+                    "updateTime": {
+                      "type": "google.protobuf.Timestamp",
+                      "id": 6
+                    },
+                    "deleteTime": {
+                      "type": "google.protobuf.Timestamp",
+                      "id": 7
+                    },
+                    "expireTime": {
+                      "type": "google.protobuf.Timestamp",
+                      "id": 8
+                    }
+                  }
+                },
+                "NoteService": {
+                  "options": {
+                    "(google.api.default_host)": "notes.acme.example"
+                  },
+                  "methods": {
+                    "GetNote": {
+                      "requestType": "acme.notes.v1.GetNoteRequest",
+                      "responseType": "acme.notes.v1.Note",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=notes/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=notes/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListNotes": {
+                      "requestType": "acme.notes.v1.ListNotesRequest",
+                      "responseType": "acme.notes.v1.ListNotesResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/notes"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/notes"
+                          }
+                        }
+                      ]
+                    },
+                    "CreateNote": {
+                      "requestType": "acme.notes.v1.CreateNoteRequest",
+                      "responseType": "acme.notes.v1.Note",
+                      "options": {
+                        "(google.api.http).post": "/v1/notes",
+                        "(google.api.http).body": "note"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/notes",
+                            "body": "note"
+                          }
+                        }
+                      ]
+                    },
+                    "UpdateNote": {
+                      "requestType": "acme.notes.v1.UpdateNoteRequest",
+                      "responseType": "acme.notes.v1.Note",
+                      "options": {
+                        "(google.api.http).patch": "/v1/{note.name=notes/*}",
+                        "(google.api.http).body": "note"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "patch": "/v1/{note.name=notes/*}",
+                            "body": "note"
+                          }
+                        }
+                      ]
+                    },
+                    "DeleteNote": {
+                      "requestType": "acme.notes.v1.DeleteNoteRequest",
+                      "responseType": "acme.notes.v1.Note",
+                      "options": {
+                        "(google.api.http).delete": "/v1/{name=notes/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "delete": "/v1/{name=notes/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "UndeleteNote": {
+                      "requestType": "acme.notes.v1.UndeleteNoteRequest",
+                      "responseType": "acme.notes.v1.Note",
+                      "options": {
+                        "(google.api.http).post": "/v1/{name=notes/*}:undelete",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{name=notes/*}:undelete",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "UndeleteNoteRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "UpdateNoteRequest": {
+                  "fields": {
+                    "note": {
+                      "type": "acme.notes.v1.Note",
+                      "id": 1
+                    },
+                    "updateMask": {
+                      "type": "google.protobuf.FieldMask",
+                      "id": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "google": {
+      "nested": {
+        "protobuf": {
+          "nested": {
+            "FieldMask": {
+              "fields": {
+                "paths": {
+                  "rule": "repeated",
+                  "type": "string",
+                  "id": 1
+                }
+              }
+            },
+            "Timestamp": {
+              "fields": {
+                "seconds": {
+                  "type": "int64",
+                  "id": 1
+                },
+                "nanos": {
+                  "type": "int32",
+                  "id": 2
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

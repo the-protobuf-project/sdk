@@ -1,0 +1,13 @@
+--sdk_out: sdk: typescript:
+  acme.jobs.v1.JobService.CreateJob is long-running; the TypeScript backend does not support google.longrunning yet. Leave it out:
+    methods:
+      acme.jobs.v1.JobService.CreateJob: {exclude: true}
+  acme.jobs.v1.JobService.DeleteJob is long-running; the TypeScript backend does not support google.longrunning yet. Leave it out:
+    methods:
+      acme.jobs.v1.JobService.DeleteJob: {exclude: true}
+  acme.jobs.v1.JobService.RunJob is long-running; the TypeScript backend does not support google.longrunning yet. Leave it out:
+    methods:
+      acme.jobs.v1.JobService.RunJob: {exclude: true}
+  acme.jobs.v1.JobService.UpdateJob is long-running; the TypeScript backend does not support google.longrunning yet. Leave it out:
+    methods:
+      acme.jobs.v1.JobService.UpdateJob: {exclude: true}

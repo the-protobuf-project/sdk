@@ -1,0 +1,21 @@
+version: 2
+# Daily, so a fixed vulnerability in a dependency arrives within a day.
+# Updates come grouped; CI's checks gate them. Dependabot's pull requests
+# are not auto-merged: a person merges them once CI is green, and the
+# release workflow then releases the next patch version when Cargo.toml's
+# dependencies changed.
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: daily
+    groups:
+      dependencies:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

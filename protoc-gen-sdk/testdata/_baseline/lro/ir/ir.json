@@ -1,0 +1,566 @@
+{
+  "name": "jobs",
+  "title": "Acme Jobs",
+  "description": "Methods that return google.longrunning.Operation with operation_info: Create, Update, Delete and a custom method.",
+  "client": {
+    "host": "jobs.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "JOBS",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Jobs",
+      "key": "jobs",
+      "type_name": "JobService",
+      "path": [
+        "Jobs"
+      ],
+      "proto": "acme.jobs.v1.JobService",
+      "proto_name": "JobService",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "default_host": "jobs.acme.example",
+      "resource": "jobs.acme.example/Job",
+      "doc": "JobService runs jobs. Create, Update, Delete and the custom method Run\nreturn a long-running operation; Get and List return at once.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetJob",
+          "full_name": "acme.jobs.v1.JobService.GetJob",
+          "grpc_path": "/acme.jobs.v1.JobService/GetJob",
+          "kind": "get",
+          "input": "acme.jobs.v1.GetJobRequest",
+          "output": "acme.jobs.v1.Job",
+          "output_type": "acme.jobs.v1.Job",
+          "resource": "jobs.acme.example/Job",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=jobs/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a job."
+        },
+        {
+          "name": "List",
+          "rpc": "ListJobs",
+          "full_name": "acme.jobs.v1.JobService.ListJobs",
+          "grpc_path": "/acme.jobs.v1.JobService/ListJobs",
+          "kind": "list",
+          "input": "acme.jobs.v1.ListJobsRequest",
+          "output": "acme.jobs.v1.ListJobsResponse",
+          "output_type": "acme.jobs.v1.ListJobsResponse",
+          "resource": "jobs.acme.example/Job",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "jobs",
+            "item_type": "acme.jobs.v1.Job",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/jobs"
+          },
+          "doc": "Lists jobs."
+        },
+        {
+          "name": "New",
+          "rpc": "CreateJob",
+          "full_name": "acme.jobs.v1.JobService.CreateJob",
+          "grpc_path": "/acme.jobs.v1.JobService/CreateJob",
+          "kind": "create",
+          "input": "acme.jobs.v1.CreateJobRequest",
+          "output": "google.longrunning.Operation",
+          "output_type": "google.longrunning.Operation",
+          "resource": "jobs.acme.example/Job",
+          "resource_field": "job",
+          "id_field": "job_id",
+          "required": [
+            "job"
+          ],
+          "lro": true,
+          "http": {
+            "method": "POST",
+            "path": "/v1/jobs",
+            "body": "job"
+          },
+          "signatures": [
+            [
+              "job",
+              "job_id"
+            ]
+          ],
+          "doc": "Creates a job. The operation resolves to the job."
+        },
+        {
+          "name": "Update",
+          "rpc": "UpdateJob",
+          "full_name": "acme.jobs.v1.JobService.UpdateJob",
+          "grpc_path": "/acme.jobs.v1.JobService/UpdateJob",
+          "kind": "update",
+          "input": "acme.jobs.v1.UpdateJobRequest",
+          "output": "google.longrunning.Operation",
+          "output_type": "google.longrunning.Operation",
+          "resource": "jobs.acme.example/Job",
+          "resource_field": "job",
+          "update_mask_field": "update_mask",
+          "required": [
+            "job"
+          ],
+          "lro": true,
+          "http": {
+            "method": "PATCH",
+            "path": "/v1/{job.name=jobs/*}",
+            "body": "job",
+            "path_params": [
+              "job.name"
+            ]
+          },
+          "signatures": [
+            [
+              "job",
+              "update_mask"
+            ]
+          ],
+          "doc": "Updates a job. The operation resolves to the job."
+        },
+        {
+          "name": "Delete",
+          "rpc": "DeleteJob",
+          "full_name": "acme.jobs.v1.JobService.DeleteJob",
+          "grpc_path": "/acme.jobs.v1.JobService/DeleteJob",
+          "kind": "delete",
+          "input": "acme.jobs.v1.DeleteJobRequest",
+          "output": "google.longrunning.Operation",
+          "output_type": "google.longrunning.Operation",
+          "resource": "jobs.acme.example/Job",
+          "name_field": "name",
+          "etag_field": "etag",
+          "required": [
+            "name"
+          ],
+          "lro": true,
+          "http": {
+            "method": "DELETE",
+            "path": "/v1/{name=jobs/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Deletes a job. The operation resolves to an empty message."
+        },
+        {
+          "name": "Run",
+          "rpc": "RunJob",
+          "full_name": "acme.jobs.v1.JobService.RunJob",
+          "grpc_path": "/acme.jobs.v1.JobService/RunJob",
+          "kind": "custom",
+          "verb": "run",
+          "input": "acme.jobs.v1.RunJobRequest",
+          "output": "google.longrunning.Operation",
+          "output_type": "google.longrunning.Operation",
+          "resource": "jobs.acme.example/Job",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "lro": true,
+          "http": {
+            "method": "POST",
+            "path": "/v1/{name=jobs/*}:run",
+            "body": "*",
+            "verb": "run",
+            "path_params": [
+              "name"
+            ]
+          },
+          "doc": "Runs a job. Custom method; the operation resolves to the run, which is not\nthe job."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "jobs.acme.example/Job",
+      "patterns": [
+        "jobs/{job}"
+      ],
+      "singular": "job",
+      "plural": "jobs",
+      "message": "acme.jobs.v1.Job",
+      "etag_field": "etag",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.jobs.v1.CreateJobRequest",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "CreateJobRequest",
+      "proto_name": "CreateJobRequest",
+      "fields": [
+        {
+          "name": "job_id",
+          "json_name": "jobId",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The id of the job; the server chooses one when empty."
+        },
+        {
+          "name": "job",
+          "json_name": "job",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.jobs.v1.Job",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The job to create."
+        }
+      ],
+      "doc": "The request of CreateJob."
+    },
+    {
+      "full_name": "acme.jobs.v1.DeleteJobRequest",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "DeleteJobRequest",
+      "proto_name": "DeleteJobRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "jobs.acme.example/Job"
+          },
+          "doc": "The name of the job."
+        },
+        {
+          "name": "etag",
+          "json_name": "etag",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The etag the job must have."
+        }
+      ],
+      "doc": "The request of DeleteJob."
+    },
+    {
+      "full_name": "acme.jobs.v1.GetJobRequest",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "GetJobRequest",
+      "proto_name": "GetJobRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "jobs.acme.example/Job"
+          },
+          "doc": "The name of the job."
+        }
+      ],
+      "doc": "The request of GetJob."
+    },
+    {
+      "full_name": "acme.jobs.v1.Job",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "Job",
+      "proto_name": "Job",
+      "resource": "jobs.acme.example/Job",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the job."
+        },
+        {
+          "name": "command",
+          "json_name": "command",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The command the job runs."
+        },
+        {
+          "name": "etag",
+          "json_name": "etag",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The etag of the job (AIP-154)."
+        }
+      ],
+      "doc": "A job."
+    },
+    {
+      "full_name": "acme.jobs.v1.JobMetadata",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "JobMetadata",
+      "proto_name": "JobMetadata",
+      "fields": [
+        {
+          "name": "job",
+          "json_name": "job",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "reference": {
+            "type": "jobs.acme.example/Job"
+          },
+          "doc": "The job the operation is about."
+        },
+        {
+          "name": "start_time",
+          "json_name": "startTime",
+          "number": 2,
+          "type": "message",
+          "type_name": "google.protobuf.Timestamp",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "When the operation started."
+        }
+      ],
+      "doc": "What a job operation reports while it runs."
+    },
+    {
+      "full_name": "acme.jobs.v1.ListJobsRequest",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "ListJobsRequest",
+      "proto_name": "ListJobsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most jobs to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListJobs."
+        }
+      ],
+      "doc": "The request of ListJobs."
+    },
+    {
+      "full_name": "acme.jobs.v1.ListJobsResponse",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "ListJobsResponse",
+      "proto_name": "ListJobsResponse",
+      "fields": [
+        {
+          "name": "jobs",
+          "json_name": "jobs",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.jobs.v1.Job",
+          "repeated": true,
+          "doc": "The jobs."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListJobs."
+    },
+    {
+      "full_name": "acme.jobs.v1.RunJobMetadata",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "RunJobMetadata",
+      "proto_name": "RunJobMetadata",
+      "fields": [
+        {
+          "name": "job",
+          "json_name": "job",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "reference": {
+            "type": "jobs.acme.example/Job"
+          },
+          "doc": "The job that runs."
+        },
+        {
+          "name": "progress_percent",
+          "json_name": "progressPercent",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "How far the run is, from 0 to 100."
+        }
+      ],
+      "doc": "What RunJob reports while it runs."
+    },
+    {
+      "full_name": "acme.jobs.v1.RunJobRequest",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "RunJobRequest",
+      "proto_name": "RunJobRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "jobs.acme.example/Job"
+          },
+          "doc": "The name of the job."
+        },
+        {
+          "name": "args",
+          "json_name": "args",
+          "number": 2,
+          "type": "string",
+          "repeated": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The arguments of the run."
+        }
+      ],
+      "doc": "The request of RunJob."
+    },
+    {
+      "full_name": "acme.jobs.v1.RunJobResponse",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "RunJobResponse",
+      "proto_name": "RunJobResponse",
+      "fields": [
+        {
+          "name": "exit_code",
+          "json_name": "exitCode",
+          "number": 1,
+          "type": "int32",
+          "doc": "The exit code of the run."
+        },
+        {
+          "name": "output",
+          "json_name": "output",
+          "number": 2,
+          "type": "string",
+          "doc": "The output of the run."
+        }
+      ],
+      "doc": "What RunJob resolves to."
+    },
+    {
+      "full_name": "acme.jobs.v1.UpdateJobRequest",
+      "package": "acme.jobs.v1",
+      "file": "acme/jobs/v1/jobs.proto",
+      "name": "UpdateJobRequest",
+      "proto_name": "UpdateJobRequest",
+      "fields": [
+        {
+          "name": "job",
+          "json_name": "job",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.jobs.v1.Job",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The job, its name identifying which."
+        },
+        {
+          "name": "update_mask",
+          "json_name": "updateMask",
+          "number": 2,
+          "type": "message",
+          "type_name": "google.protobuf.FieldMask",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The fields to update."
+        }
+      ],
+      "doc": "The request of UpdateJob."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/jobs/v1/jobs.proto",
+      "package": "acme.jobs.v1"
+    }
+  ],
+  "errors": null
+}
