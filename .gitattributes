@@ -2,3 +2,10 @@
 *.proto text eol=lf
 testdata/** text eol=lf
 examples/** text eol=lf
+
+# The protoc-gen-sdk fixtures (cases, _refusals, _baseline) are compared byte
+# for byte too. The pattern above is anchored at the root, so name this one.
+protoc-gen-sdk/testdata/** text eol=lf
+
+# Descriptor sets are binary: never convert them.
+*.binpb binary
