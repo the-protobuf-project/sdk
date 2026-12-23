@@ -1,0 +1,164 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+edition = "2024";
+
+package acme.notes.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import option "google/api/field_info.proto";
+
+option go_package = "example.com/acme/notes/v1;notesv1";
+option java_outer_classname = "NotesProto";
+option java_package = "com.example.acme.notes.v1";
+
+// The file's features: a field has implicit presence unless it says
+// otherwise, and a top-level symbol is exported while a nested one is local.
+option features.field_presence = IMPLICIT;
+option features.default_symbol_visibility = EXPORT_TOP_LEVEL;
+
+// NoteService keeps notes. The same API is in the edition 2023 case; this
+// file sets features on the file, on messages and on fields.
+service NoteService {
+  option (google.api.default_host) = "notes.acme.example";
+
+  // Creates an note.
+  rpc CreateNote(CreateNoteRequest) returns (Note) {
+    option (google.api.http) = {
+      post: "/v1/notes"
+      body: "note"
+    };
+    option (google.api.method_signature) = "note,note_id";
+  }
+
+  // Gets an note.
+  rpc GetNote(GetNoteRequest) returns (Note) {
+    option (google.api.http) = {get: "/v1/{name=notes/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists notes.
+  rpc ListNotes(ListNotesRequest) returns (ListNotesResponse) {
+    option (google.api.http) = {get: "/v1/notes"};
+  }
+}
+
+// A note.
+message Note {
+  option (google.api.resource) = {
+    type: "notes.acme.example/Note"
+    pattern: "notes/{note}"
+    singular: "note"
+    plural: "notes"
+  };
+
+  // The state of a note: a closed enum, so a value not listed here is an
+  // unknown field, not a number.
+  export enum State {
+    option features.enum_type = CLOSED;
+
+    // Unset.
+    STATE_UNSPECIFIED = 0;
+
+    // Being written.
+    DRAFT = 1;
+
+    // Published.
+    PUBLISHED = 2;
+  }
+
+  // The body of a note: encoded with start and end markers (a group on the
+  // wire) when it is a field with message_encoding DELIMITED.
+  message Body {
+    // The text.
+    string text = 1 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // This message reads and writes JSON the legacy way.
+  option features.json_format = LEGACY_BEST_EFFORT;
+
+  // The name of the note: implicit presence, from the file.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the note. Edition 2023's version of this file makes it
+  // LEGACY_REQUIRED; kiln warns that required fields are deprecated in 2024.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The subtitle of the note: explicit presence, against the file's feature.
+  string subtitle = 3 [
+    features.field_presence = EXPLICIT,
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // The body of the note: a message field, DELIMITED.
+  Body body = 4 [
+    features.message_encoding = DELIMITED,
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // The revision numbers of the note: repeated, not packed.
+  repeated int32 revisions = 5 [
+    features.repeated_field_encoding = EXPANDED,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // The tags of the note.
+  repeated string tags = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // The state of the note: a closed enum needs explicit presence.
+  State state = 7 [
+    features.field_presence = EXPLICIT,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // When the note was created.
+  google.protobuf.Timestamp create_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // An ID the client picks, to retry a create safely: its option comes from a
+  // file imported with `import option`, which does not link it.
+  string request_id = 9 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_info).format = UUID4
+  ];
+}
+
+// The request of CreateNote: a top-level message marked local, which no
+// other file can import.
+local message CreateNoteRequest {
+  // The note to create.
+  Note note = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the note, unique among its siblings.
+  string note_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetNote.
+message GetNoteRequest {
+  // The name of the note.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "notes.acme.example/Note"
+  ];
+}
+
+// The request of ListNotes.
+message ListNotesRequest {
+  // The maximum number of notes to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The page token of a previous ListNotes call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListNotes.
+message ListNotesResponse {
+  // The notes.
+  repeated Note notes = 1;
+
+  // The token of the next page; empty on the last.
+  string next_page_token = 2;
+}

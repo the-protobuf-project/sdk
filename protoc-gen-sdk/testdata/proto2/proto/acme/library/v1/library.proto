@@ -1,0 +1,151 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto2";
+
+package acme.library.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/library/v1;libraryv1";
+option java_multiple_files = true;
+option java_outer_classname = "LibraryProto";
+option java_package = "com.example.acme.library.v1";
+
+// LibraryService keeps books. Its messages are proto2: required and optional
+// fields, defaults, a group, an extension and a closed enum.
+service LibraryService {
+  option (google.api.default_host) = "library.acme.example";
+
+  // Creates a book.
+  rpc CreateBook(CreateBookRequest) returns (Book) {
+    option (google.api.http) = {
+      post: "/v1/books"
+      body: "book"
+    };
+    option (google.api.method_signature) = "book,book_id";
+  }
+
+  // Gets a book.
+  rpc GetBook(GetBookRequest) returns (Book) {
+    option (google.api.http) = {get: "/v1/{name=books/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists books.
+  rpc ListBooks(ListBooksRequest) returns (ListBooksResponse) {
+    option (google.api.http) = {get: "/v1/books"};
+  }
+}
+
+// A book.
+message Book {
+  option (google.api.resource) = {
+    type: "library.acme.example/Book"
+    pattern: "books/{book}"
+    singular: "book"
+    plural: "books"
+  };
+
+  // A review of a book: a proto2 group, which is a field and a nested
+  // message in one.
+  optional group Review = 7 [(google.api.field_behavior) = OUTPUT_ONLY] {
+    // What the reviewer wrote.
+    optional string text = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The stars given, one to five.
+    optional int32 stars = 9 [
+      default = 3,
+      (google.api.field_behavior) = OUTPUT_ONLY
+    ];
+  }
+
+  // The name of the book.
+  optional string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the book: a required field.
+  required string title = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The number of pages: an optional field with a default.
+  optional int32 page_count = 3 [
+    default = 100,
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // The binding of the book: an optional field of a closed enum, with an
+  // enum default.
+  optional Binding binding = 4 [
+    default = BINDING_PAPERBACK,
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // The tags of the book.
+  repeated string tags = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // The ratings the book got, packed on the wire.
+  repeated int32 ratings = 6 [
+    packed = true,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // The extension range other files fill in.
+  extensions 100 to 199;
+}
+
+// The extension of a book: a field another file adds.
+extend Book {
+  // The ISBN of the book.
+  optional string isbn = 100;
+}
+
+// The request of CreateBook.
+message CreateBookRequest {
+  // The book to create.
+  optional Book book = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the book, unique among books.
+  optional string book_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetBook.
+message GetBookRequest {
+  // The name of the book.
+  optional string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "library.acme.example/Book"
+  ];
+}
+
+// The request of ListBooks.
+message ListBooksRequest {
+  // The maximum number of books to return.
+  optional int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The page token of a previous ListBooks call.
+  optional string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListBooks.
+message ListBooksResponse {
+  // The books.
+  repeated Book books = 1;
+
+  // The token of the next page; empty on the last.
+  optional string next_page_token = 2;
+}
+
+// The binding of a book. A proto2 enum is closed: a value not listed here is
+// an unknown field, not a number.
+enum Binding {
+  // Unset.
+  BINDING_UNSPECIFIED = 0;
+
+  // Soft covers.
+  BINDING_PAPERBACK = 1;
+
+  // Hard covers.
+  BINDING_HARDCOVER = 2;
+}

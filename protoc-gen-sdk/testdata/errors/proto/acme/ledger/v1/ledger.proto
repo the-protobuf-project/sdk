@@ -1,0 +1,111 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.ledger.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/ledger/v1;ledgerv1";
+option java_multiple_files = true;
+option java_outer_classname = "LedgerProto";
+option java_package = "com.example.acme.ledger.v1";
+
+// LedgerService keeps accounts. Its errors are the ErrorReason values of
+// errors.proto.
+service LedgerService {
+  option (google.api.default_host) = "ledger.acme.example";
+
+  // Creates an account.
+  rpc CreateAccount(CreateAccountRequest) returns (Account) {
+    option (google.api.http) = {
+      post: "/v1/accounts"
+      body: "account"
+    };
+    option (google.api.method_signature) = "account,account_id";
+  }
+
+  // Gets an account.
+  rpc GetAccount(GetAccountRequest) returns (Account) {
+    option (google.api.http) = {get: "/v1/{name=accounts/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists accounts.
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse) {
+    option (google.api.http) = {get: "/v1/accounts"};
+  }
+
+  // Freezes an account: a frozen account fails with ACCOUNT_FROZEN.
+  rpc FreezeAccount(FreezeAccountRequest) returns (Account) {
+    option (google.api.http) = {
+      post: "/v1/{name=accounts/*}:freeze"
+      body: "*"
+    };
+  }
+}
+
+// An account.
+message Account {
+  option (google.api.resource) = {
+    type: "ledger.acme.example/Account"
+    pattern: "accounts/{account}"
+    singular: "account"
+    plural: "accounts"
+  };
+
+  // The name of the account.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The display name of the account.
+  string display_name = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of CreateAccount.
+message CreateAccountRequest {
+  // The account to create.
+  Account account = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the account, unique among its siblings.
+  string account_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetAccount.
+message GetAccountRequest {
+  // The name of the account.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "ledger.acme.example/Account"
+  ];
+}
+
+// The request of ListAccounts.
+message ListAccountsRequest {
+  // The maximum number of accounts to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The page token of a previous ListAccounts call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListAccounts.
+message ListAccountsResponse {
+  // The accounts.
+  repeated Account accounts = 1;
+
+  // The token of the next page; empty on the last.
+  string next_page_token = 2;
+}
+
+// The request of FreezeAccount.
+message FreezeAccountRequest {
+  // The name of the account to freeze.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "ledger.acme.example/Account"
+  ];
+}

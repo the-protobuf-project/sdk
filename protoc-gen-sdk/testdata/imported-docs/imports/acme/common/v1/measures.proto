@@ -1,0 +1,58 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.common.v1;
+
+option go_package = "example.com/acme/common/v1;commonv1";
+option java_multiple_files = true;
+option java_outer_classname = "MeasuresProto";
+option java_package = "com.example.acme.common.v1";
+
+// A Weight is a mass with its unit.
+//
+// It is the one type the shop, the warehouse and the carriers agree on, so
+// it lives in the common package. The comment has several paragraphs, a list
+// and a code span, to see how each SDK renders an imported comment:
+//
+//   - the amount is never negative;
+//   - the unit is never UNIT_UNSPECIFIED once the weight is set.
+//
+// Use `value` with `unit`: 1.5 kg is {value: 1.5, unit: UNIT_KILOGRAM}.
+message Weight {
+  // The tolerance of a measurement.
+  message Tolerance {
+    // How far the true weight may be from the measured one, in the weight's
+    // unit.
+    double plus_minus = 1;
+  }
+
+  // The amount, in the unit below. Never negative.
+  double value = 1;
+
+  // The unit of the amount.
+  Unit unit = 2;
+
+  // How exact the measurement is.
+  Tolerance tolerance = 3;
+
+  // Whether the scale was calibrated. Not every scale is. // trailing
+  bool calibrated = 4; // A trailing comment, which protoc keeps apart.
+}
+
+// A Unit of mass.
+enum Unit {
+  // Unset: a weight with this unit is not valid.
+  UNIT_UNSPECIFIED = 0;
+
+  // Grams: a thousandth of a kilogram.
+  UNIT_GRAM = 1;
+
+  // Kilograms: the SI base unit of mass.
+  UNIT_KILOGRAM = 2;
+
+  UNIT_POUND = 3; // Pounds, a trailing comment only.
+
+  UNIT_OUNCE = 4;
+}
