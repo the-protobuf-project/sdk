@@ -26,33 +26,6 @@ import (
 //go:embed all:templates
 var templateFS embed.FS
 
-// fileImports collects one file's imports.
-type fileImports struct {
-	self  string // the file's own import path
-	paths map[string]bool
-	g     *gen
-}
-
-func (fi *fileImports) add(path string) {
-	if path != "" && path != fi.self {
-		fi.paths[path] = true
-	}
-}
-
-// typ is the Go expression for the protobuf type full in this file:
-// "Hold", "acme.Book" or "emptypb.Empty".
-func (fi *fileImports) typ(full string) (string, error) {
-	id, ok := fi.g.types.goName[full]
-	if !ok {
-		return "", fmt.Errorf("no Go type for %s", full)
-	}
-	if string(id.GoImportPath) == fi.self {
-		return id.GoName, nil
-	}
-	fi.add(string(id.GoImportPath))
-	return declaredName(string(id.GoImportPath), fi.g.types.pkgName) + "." + id.GoName, nil
-}
-
 // renderGo executes the named template for a file in package importPath.
 func (g *gen) renderGo(name, importPath string, data any) ([]byte, error) {
 	fi := &fileImports{self: importPath, paths: map[string]bool{}, g: g}
@@ -199,50 +172,4 @@ func (g *gen) templates(fi *fileImports) (*template.Template, error) {
 		return nil, err
 	}
 	return t, nil
-}
-
-// goComment renders text as a // comment, every line prefixed; empty text
-// renders nothing.
-func goComment(prefix, text string) string {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return ""
-	}
-	var b strings.Builder
-	for _, l := range strings.Split(text, "\n") {
-		l = strings.TrimRight(l, " \t")
-		if l == "" {
-			b.WriteString(prefix + "//\n")
-			continue
-		}
-		b.WriteString(prefix + "// " + l + "\n")
-	}
-	return b.String()
-}
-
-func indent(prefix, text string) string {
-	lines := strings.Split(text, "\n")
-	for i, l := range lines {
-		if l != "" {
-			lines[i] = prefix + l
-		}
-	}
-	return strings.Join(lines, "\n")
-}
-
-// markdownDoc is a proto comment fit for Markdown: unchanged but trimmed.
-func markdownDoc(s string) string { return strings.TrimSpace(s) }
-
-// firstSentence is a comment's first sentence (up to the first ". " or the
-// first blank line), for tables.
-func firstSentence(s string) string {
-	s = strings.TrimSpace(s)
-	if i := strings.Index(s, "\n\n"); i >= 0 {
-		s = s[:i]
-	}
-	s = strings.Join(strings.Fields(s), " ")
-	if i := strings.Index(s, ". "); i >= 0 {
-		s = s[:i+1]
-	}
-	return strings.ReplaceAll(s, "|", "\\|")
 }
