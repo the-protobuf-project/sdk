@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Every standard method of one resource: Get, List, Create, Update, Delete and Undelete.
+version: 1
+name: notes
+title: Acme Notes
+description: "Every standard method of one resource: Get, List, Create, Update, Delete and Undelete."
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/notes
+services:
+  - proto: acme.notes.v1.NoteService
+    nest: [Archive]
+  - proto: acme.notes.v1.ArchiveService
+    name: Archive
+methods:
+  acme.notes.v1.NoteService.GetNote: {name: Archive}
+languages:
+  go:
+    module: example.com/acme-notes-go
+  python:
+    package: acme-notes
+    repository: acme/acme-notes-python
+  typescript:
+    package: "@acme/notes"
+    repository: acme/acme-notes-typescript
+  rust:
+    crate: acme-notes
+    repository: acme/acme-notes-rust
