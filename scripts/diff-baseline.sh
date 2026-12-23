@@ -23,6 +23,12 @@
 # LANG-off (gapic=off) and LANG-gapic (the real GAPIC program, behind a stand-in
 # that writes what the plugin sent it to REQUESTS: program, call, bytes,
 # sha256; for librarian its arguments and the sha256 of each input file).
+# A _refusals/ case records an error, so it is not run in every mode like the
+# others: with GOLDEN_FROM=capture each mode is run once; a mode that writes no
+# ERROR.txt prints "noerror CASE/MODE" and is neither repeated nor stored, one
+# with ERROR.txt is repeated REPEAT times and stored. When comparing, only the
+# modes that have a baseline directory run; a case with none is NOBASE (status
+# 1). A case with a "params" file keeps its single mode, "params".
 # A plugin error is ERROR.txt, never a skipped case; its warnings are STDERR.txt.
 #
 # protoc runs with the .proto files of proto/ sorted by path, and -I proto/,
@@ -47,6 +53,10 @@
 #                    write, to REPORT, the files whose bytes differ between runs
 #                    (status 1). A run is never skipped, nor a difference left out.
 #   REPORT           that file (default: OUT/repeat-report.txt, else WORK/..)
+#   CASES            a file with one case name per line, used instead of the full
+#                    list when no CASE argument is given (blank lines and lines
+#                    starting with # are ignored); lets several copies run side
+#                    by side on parts of the list, each with its own WORK
 #   WORK             where runs happen (default: a directory of TMPDIR, kept
 #                    stable so paths in a request do not change between runs;
 #                    set it to run two at once)
@@ -87,6 +97,15 @@ REPORT=${REPORT:-${OUT:-$WORK}/repeat-report.txt}
 
 if [ -n "$want_case" ]; then
 	cases=$(resolve_case "$want_case") || { echo "$0: no such case: $want_case" >&2; exit 2; }
+elif [ -n "${CASES:-}" ]; then
+	[ -f "$CASES" ] || { echo "$0: CASES=$CASES is not a file" >&2; exit 2; }
+	cases=
+	while IFS= read -r w; do
+		case $w in '' | '#'*) continue ;; esac
+		n=$(resolve_case "$w") || { echo "$0: no such case in CASES: $w" >&2; exit 2; }
+		cases="$cases$n
+"
+	done <"$CASES"
 else
 	cases=$(list_cases)
 fi
@@ -107,6 +126,18 @@ for c in $cases; do
 	if [ -n "$want_mode" ]; then
 		case " $modes " in *" $want_mode "*) modes=$want_mode ;; *) continue ;; esac
 	fi
+	refusal=
+	case $c in _refusals/*) refusal=1 ;; esac
+	if [ -n "$refusal" ] && [ "${GOLDEN_FROM:-}" != capture ]; then
+		have=
+		for mode in $modes; do [ -d "$BASE/$c/$mode" ] && have="$have $mode"; done
+		if [ -z "$have" ]; then
+			echo "NOBASE  $c: no baseline"
+			[ -n "${OUT:-}" ] || set_status 1
+			continue
+		fi
+		modes=$have
+	fi
 	tags=run
 	t=2
 	while [ "$t" -le "$REPEAT" ]; do tags="$tags rep$t"; t=$((t + 1)); done
@@ -116,12 +147,20 @@ for c in $cases; do
 	done
 	for mode in $modes; do
 		runs=
+		noerror=
 		for tag in $tags; do
 			STAGE_REFS=$(cat "$WORK/$tag/stage/$c.refs")
 			out=$WORK/$tag/out/$c/$mode
 			run_mode "$c" "$mode" "$WORK/$tag/stage/$c" "$out" "$tag"
 			runs="$runs $out"
+			# a refusal records the error only
+			[ -n "$refusal" ] && [ -f "$out/ERROR.txt" ] && find "$out" -mindepth 1 ! -name 'ERROR.txt' -delete
+			if [ "$tag" = run ] && [ -n "$refusal" ] && [ "${GOLDEN_FROM:-}" = capture ] && [ ! -f "$out/ERROR.txt" ]; then
+				noerror=1
+				break
+			fi
 		done
+		[ -n "$noerror" ] && { echo "noerror $c/$mode"; continue; }
 		# shellcheck disable=SC2086
 		[ "$REPEAT" -gt 1 ] && ! repeat_report "$c/$mode" $runs && set_status 1
 		out=${runs# }
