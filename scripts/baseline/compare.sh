@@ -16,6 +16,18 @@ body() {
 		{ print }' "$1"
 }
 
+# fold FILE prints body FILE, and for ERROR.txt and STDERR.txt (and their
+# .altN) also folds "proto:" + U+00A0 into "proto:" + space: protobuf-go picks
+# one of the two by a hash of the binary, so it is not a difference.
+fold() {
+	local nb
+	nb=$(printf '\302\240')
+	case $(basename "$1") in
+	ERROR.txt* | STDERR.txt*) body "$1" | LC_ALL=C sed "s/proto:$nb/proto: /g" ;;
+	*) body "$1" ;;
+	esac
+}
+
 # variants WANTDIR FILE prints FILE and its stored variants FILE.alt2,
 # FILE.alt3, ... (those that exist in WANTDIR), one per line.
 variants() {
@@ -42,7 +54,7 @@ compare_dirs() {
 			echo "MISSING $label: ERROR.txt is in the baseline but not written"
 			return 1
 		fi
-		if diff -u --label "baseline/ERROR.txt" --label "output/ERROR.txt" <(head -n "$n" "$want/ERROR.txt") <(head -n "$n" "$got/ERROR.txt") >"$WORK/diff"; then
+		if diff -u --label "baseline/ERROR.txt" --label "output/ERROR.txt" <(fold "$want/ERROR.txt" | head -n "$n") <(fold "$got/ERROR.txt" | head -n "$n") >"$WORK/diff"; then
 			echo "unstable $label (first $n lines compared)"
 			return 0
 		fi
@@ -62,7 +74,7 @@ compare_dirs() {
 		else
 			same=
 			while IFS= read -r v; do
-				diff -u --label "baseline/$f" --label "output/$f" <(body "$v") <(body "$got/$f") >"$WORK/diff" && { same=1; break; }
+				diff -u --label "baseline/$f" --label "output/$f" <(fold "$v") <(fold "$got/$f") >"$WORK/diff" && { same=1; break; }
 				[ "$v" = "$want/$f" ] && cp "$WORK/diff" "$WORK/diff.first"
 			done < <(variants "$want" "$f")
 			if [ -z "$same" ]; then

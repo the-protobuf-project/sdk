@@ -34,6 +34,11 @@
 # N lines of ERROR.txt, ignores every other file and every .altN, and prints
 # "unstable CASE/MODE (first N lines compared)" instead of "ok"; a difference
 # in those lines is a DIFF (status 1).
+# Compare folds "proto:" + U+00A0 (bytes C2 A0) into "proto:" + space in
+# ERROR.txt and STDERR.txt (and .altN, UNSTABLE lines) on both sides: errors of
+# google.golang.org/protobuf use either, chosen by a hash of the running binary
+# (internal/detrand), so one source built twice can print both. Only the
+# comparison folds; the stored baseline and what capture writes keep the bytes.
 # A plugin error is ERROR.txt, never a skipped case; its warnings are STDERR.txt.
 #
 # protoc runs with the .proto files of proto/ sorted by path, and -I proto/,
