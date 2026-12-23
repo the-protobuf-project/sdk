@@ -64,7 +64,8 @@ normalise() {
 	local t=${TMPDIR:-/nonexistent}
 	sed -E -e "s#$WORK/(run|rep[0-9]+)#<TMP>#g" | sed -e "s|$WORK|<TMP>|g" -e "s|${WORK#/private}|<TMP>|g" \
 		-e "s|$ROOT|<ROOT>|g" -e "s|$BASELINE_PREFIX|<PREFIX>|g" \
-		-e "s|${t%/}/|<TMPDIR>/|g" |
+		-e "s|${t%/}/|<TMPDIR>/|g" \
+		-e "s|/private${HOME:-/nonexistent}|<HOME>|g" -e "s|${HOME:-/nonexistent}|<HOME>|g" |
 		sed -E -e 's#/private(<(TMP|TMPDIR|ROOT|PREFIX)>)#\1#g' \
 			-e 's|(/private)?/var/folders/[^/]+/[^/]+/T/|<TMPDIR>/|g' \
 			-e 's|protoc-gen-sdk-rust-[A-Za-z0-9]+|protoc-gen-sdk-rust-XXXX|g'

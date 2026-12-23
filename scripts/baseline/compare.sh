@@ -34,7 +34,22 @@ is_alt() {
 # output differs between runs has variants (NAME, NAME.alt2, ...; see
 # capture_dir): GOT may equal any of them. It returns 1 when it reported any.
 compare_dirs() {
-	local label=$1 want=$2 got=$3 f v bad=0 same
+	local label=$1 want=$2 got=$3 f v bad=0 same n
+	if [ -f "$want/UNSTABLE" ]; then
+		n=$(head -n 1 "$want/UNSTABLE" | tr -d ' ')
+		case $n in '' | *[!0-9]*) echo "DIFF    $label: UNSTABLE does not start with a number"; return 1 ;; esac
+		if [ ! -f "$got/ERROR.txt" ]; then
+			echo "MISSING $label: ERROR.txt is in the baseline but not written"
+			return 1
+		fi
+		if diff -u --label "baseline/ERROR.txt" --label "output/ERROR.txt" <(head -n "$n" "$want/ERROR.txt") <(head -n "$n" "$got/ERROR.txt") >"$WORK/diff"; then
+			echo "unstable $label (first $n lines compared)"
+			return 0
+		fi
+		echo "DIFF    $label: ERROR.txt (first $n lines)"
+		cat "$WORK/diff"
+		return 1
+	fi
 	while IFS= read -r f; do
 		[ -n "$f" ] || continue
 		is_alt "$want" "$f" && continue

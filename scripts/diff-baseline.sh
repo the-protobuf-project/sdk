@@ -29,6 +29,11 @@
 # with ERROR.txt is repeated REPEAT times and stored. When comparing, only the
 # modes that have a baseline directory run; a case with none is NOBASE (status
 # 1). A case with a "params" file keeps its single mode, "params".
+# A mode directory may hold a file UNSTABLE: its first line is a number N, the
+# rest the reason (capture never writes it). Compare then checks only the first
+# N lines of ERROR.txt, ignores every other file and every .altN, and prints
+# "unstable CASE/MODE (first N lines compared)" instead of "ok"; a difference
+# in those lines is a DIFF (status 1).
 # A plugin error is ERROR.txt, never a skipped case; its warnings are STDERR.txt.
 #
 # protoc runs with the .proto files of proto/ sorted by path, and -I proto/,
