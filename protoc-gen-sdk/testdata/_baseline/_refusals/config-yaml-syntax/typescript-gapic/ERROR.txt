@@ -1,0 +1,1 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-yaml-syntax/sdk.yaml: yaml: line 1: did not find expected ',' or ']'

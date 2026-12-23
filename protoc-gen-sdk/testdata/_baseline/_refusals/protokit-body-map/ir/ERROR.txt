@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (POST /v1/notes): body "labels" names a field of type map; a body field must be a message

@@ -1,0 +1,1 @@
+--sdk_out: sdk: no endpoint: set client.endpoint in sdk.yaml (no selected service has google.api.default_host)

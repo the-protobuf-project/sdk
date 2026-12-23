@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: the HEAD pattern has an empty path

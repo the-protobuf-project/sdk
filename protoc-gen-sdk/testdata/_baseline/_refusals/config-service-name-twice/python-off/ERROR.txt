@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-service-name-twice/sdk.yaml: invalid sdk.yaml:
+  services[1].name: Stock names two services

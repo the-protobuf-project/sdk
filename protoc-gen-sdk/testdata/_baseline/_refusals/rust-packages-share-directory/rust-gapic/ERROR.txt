@@ -1,0 +1,1 @@
+--sdk_out: sdk: rust: proto packages acme.notes.v1 and acme.notes.v2 share the directory acme/notes/v1; librarian generates one directory per crate

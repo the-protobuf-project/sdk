@@ -1,0 +1,13 @@
+--sdk_out: sdk: typescript: GAPIC (<TMP>/shims/_refusals/typescript-service-config-missing/typescript-gapic/protoc-gen-typescript_gapic) on acme.notes.v1: exit status 1
+file://<PREFIX>/gapic-ts/protoc-gen-typescript_gapic-5.3.0/build/typescript/src/generator.js:105
+                throw new Error(`ERROR: File ${filename} cannot be opened.`);
+                      ^
+
+Error: ERROR: File <TMP>/stage/_refusals/typescript-service-config-missing/missing-service-config.json cannot be opened.
+    at Generator.readGrpcServiceConfig (file://<PREFIX>/gapic-ts/protoc-gen-typescript_gapic-5.3.0/build/typescript/src/generator.js:105:23)
+    at Generator.initializeFromStdin (file://<PREFIX>/gapic-ts/protoc-gen-typescript_gapic-5.3.0/build/typescript/src/generator.js:229:24)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async main (file://<PREFIX>/gapic-ts/protoc-gen-typescript_gapic-5.3.0/build/typescript/src/protoc-plugin.js:18:5)
+
+Node.js v26.15.1
+

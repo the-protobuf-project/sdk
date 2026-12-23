@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-python-version-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.python.python_version: "4.0" is not 3.<minor>

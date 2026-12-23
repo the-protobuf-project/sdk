@@ -1,0 +1,1 @@
+--sdk_out: sdk: no lang= parameter; one of go, python, rust, typescript, ir

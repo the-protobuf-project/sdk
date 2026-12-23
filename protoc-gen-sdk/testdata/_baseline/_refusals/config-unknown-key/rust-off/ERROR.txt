@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-unknown-key/sdk.yaml: yaml: unmarshal errors:
+  line 3: field nmae not found in type config.SDK

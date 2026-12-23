@@ -1,0 +1,1 @@
+--sdk_out: sdk: descriptors: Go package "example.com/acme/notes/v1" has inconsistent names notesv1 (acme/notes/v1/notes.proto) and other (acme/notes/v1/extra.proto)

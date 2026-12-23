@@ -1,0 +1,4 @@
+--sdk_out: sdk: enum acme.notes.v1.ErrorReason takes the name ErrorReason, already a name the SDK itself declares; rename it in sdk.yaml:
+  naming:
+    rename:
+      acme.notes.v1.ErrorReason: <NewName>

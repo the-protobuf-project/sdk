@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1/{note}): path variable "note" binds field "note" of type message, which cannot be parsed from a path segment

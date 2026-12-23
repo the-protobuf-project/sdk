@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-python-client-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.python.client: "acme_client" must be a PascalCase identifier

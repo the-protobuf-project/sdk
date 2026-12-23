@@ -1,0 +1,1 @@
+--sdk_out: sdk: languages.typescript.gapic.service_config: open <TMP>/stage/_refusals/typescript-service-config-missing/missing-service-config.json: no such file or directory

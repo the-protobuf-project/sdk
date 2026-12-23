@@ -1,0 +1,1 @@
+--sdk_out: sdk: no config: pass config=<path to sdk.yaml>

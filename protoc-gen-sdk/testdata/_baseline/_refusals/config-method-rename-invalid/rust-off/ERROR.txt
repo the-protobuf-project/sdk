@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-method-rename-invalid/sdk.yaml: invalid sdk.yaml:
+  methods[acme.notes.v1.NoteService.GetNote].name: "fetch" must be a PascalCase identifier

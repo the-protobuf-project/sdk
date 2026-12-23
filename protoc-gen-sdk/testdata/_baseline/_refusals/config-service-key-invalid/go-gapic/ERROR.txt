@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-service-key-invalid/sdk.yaml: invalid sdk.yaml:
+  services[0].key: "Notes-Key" must be snake_case

@@ -1,0 +1,4 @@
+--sdk_out: sdk: rust:
+  acme.notes.v1.NoteService.GetNote becomes Notes.clone, a name the Rust SDK uses itself; rename it:
+    methods:
+      acme.notes.v1.NoteService.GetNote: {name: <Verb>}

@@ -1,0 +1,1 @@
+--sdk_out: sdk: rust: acme.notes.v1.NoteService.Ping: request google.protobuf.Empty is not an API message

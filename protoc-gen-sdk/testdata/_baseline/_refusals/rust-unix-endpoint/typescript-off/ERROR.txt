@@ -1,0 +1,2 @@
+--sdk_out: sdk: typescript:
+  client.endpoint unix:///var/run/notes.sock is a Unix socket, which the TypeScript backend cannot dial (GAPIC's clients take a host and port, and browsers have no sockets); set host:port in sdk.yaml (the Go and Python SDKs take unix: endpoints)

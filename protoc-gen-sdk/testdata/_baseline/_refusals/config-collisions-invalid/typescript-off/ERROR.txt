@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-collisions-invalid/sdk.yaml: invalid sdk.yaml:
+  naming.collisions[0]: needs a package and a PascalCase prefix

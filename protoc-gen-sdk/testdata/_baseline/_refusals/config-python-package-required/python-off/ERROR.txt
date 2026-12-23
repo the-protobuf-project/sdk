@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-python-package-required/sdk.yaml: invalid sdk.yaml:
+  languages.python.package: required

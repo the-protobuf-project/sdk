@@ -1,0 +1,4 @@
+--sdk_out: sdk: python:
+  acme.notes.v1.NoteService.GetNote becomes Notes.with_options, a name the Python SDK uses itself; rename it:
+    methods:
+      acme.notes.v1.NoteService.GetNote: {name: <Verb>}

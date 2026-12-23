@@ -1,0 +1,2 @@
+--sdk_out: sdk: go:
+  Notes has both a method and a nested service named Archive

@@ -1,0 +1,3 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1//notes): invalid path template: expected a path component, found '/'
+	/v1//notes
+	    ^

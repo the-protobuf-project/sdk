@@ -1,0 +1,1 @@
+--sdk_out: sdk: reference image: open <TMP>/stage/_refusals/gen-reference-missing/missing.binpb: no such file or directory (build it with buf build <module> -o <TMP>/stage/_refusals/gen-reference-missing/missing.binpb)

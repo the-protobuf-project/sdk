@@ -1,0 +1,1 @@
+--sdk_out: sdk: services acme.notes.v1.NoteService and acme.memo.v1.MemoService both take the client field Notes; set name: on one in sdk.yaml

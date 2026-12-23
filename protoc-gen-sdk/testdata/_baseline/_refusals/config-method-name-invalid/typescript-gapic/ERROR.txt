@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-method-name-invalid/sdk.yaml: invalid sdk.yaml:
+  methods: "GetNote" is not a full method name (package.Service.Method)

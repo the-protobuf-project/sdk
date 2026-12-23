@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-typescript-package-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.typescript.package: "Acme Notes" is not an npm package name

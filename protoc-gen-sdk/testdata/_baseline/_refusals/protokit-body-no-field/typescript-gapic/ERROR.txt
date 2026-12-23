@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (POST /v1/notes): body "nosuch": message acme.notes.v1.GetNoteRequest has no field "nosuch"

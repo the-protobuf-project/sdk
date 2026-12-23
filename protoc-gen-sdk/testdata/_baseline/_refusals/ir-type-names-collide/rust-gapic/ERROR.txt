@@ -1,0 +1,11 @@
+--sdk_out: sdk: type names collide in the SDK's one namespace:
+  GetNoteRequest is declared by acme.memo.v1.GetNoteRequest, acme.notes.v1.GetNoteRequest
+  Note is declared by acme.memo.v1.Note, acme.notes.v1.Note
+resolve each in sdk.yaml, either with a prefix for one package's colliding names:
+  naming:
+    collisions:
+      - {package: <proto package>, prefix: <Prefix>}
+or by renaming one type:
+  naming:
+    rename:
+      <full name>: <NewName>

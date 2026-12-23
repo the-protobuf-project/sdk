@@ -1,0 +1,1 @@
+--sdk_out: sdk: typescript: no free name for google.protobuf.Timestamp (Timestamp and GoogleTimestamp are taken)

@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1/{name.x}): path variable "name.x": "name" is not a message, so "name.x" cannot be reached through it

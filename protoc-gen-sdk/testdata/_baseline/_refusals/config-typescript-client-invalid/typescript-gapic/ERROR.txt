@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-typescript-client-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.typescript.client: "acmeClient" must be a PascalCase identifier

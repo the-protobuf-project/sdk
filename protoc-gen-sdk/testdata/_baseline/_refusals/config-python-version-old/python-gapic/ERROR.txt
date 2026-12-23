@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-python-version-old/sdk.yaml: invalid sdk.yaml:
+  languages.python.python_version: 3.9 is older than 3.10, the oldest the SDK supports

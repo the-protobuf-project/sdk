@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1/{notes.name}): path variable "notes.name": field "notes" is repeated, so "notes.name" cannot be reached through it

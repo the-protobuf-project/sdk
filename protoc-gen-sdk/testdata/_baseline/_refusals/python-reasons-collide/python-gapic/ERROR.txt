@@ -1,0 +1,4 @@
+--sdk_out: sdk: python: error reasons BUSY_A and BUSY_B both become ErrorReason.HTTP_ERROR; rename one:
+    errors:
+      rename:
+        BUSY_B: <Name>

@@ -1,0 +1,1 @@
+--sdk_out: sdk: ambiguous routes: GET "/v1/{name=notes/*}" (acme.notes.v1.NoteService.GetNote binding 0) and GET "/v1/{name=notes/*}" (acme.notes.v1.NoteService.GetNote binding 1) both match "/v1/notes/x", and neither is more specific

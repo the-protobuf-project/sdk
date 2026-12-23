@@ -1,0 +1,4 @@
+--sdk_out: sdk: go:
+  acme.notes.v1.NoteService.ExportNotes is long-running; the Go backend does not support google.longrunning yet. Leave it out:
+    methods:
+      acme.notes.v1.NoteService.ExportNotes: {exclude: true}

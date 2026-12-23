@@ -1,0 +1,4 @@
+--sdk_out: sdk: go: GAPIC plugin "protoc-gen-go_gapic-not-installed" not found: exec: "protoc-gen-go_gapic-not-installed": executable file not found in $PATH
+install it (brew install the-protobuf-project/tap/protoc-gen-go-gapic, or
+go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.65.0),
+or set languages.go.gapic.plugin / the gapic= parameter

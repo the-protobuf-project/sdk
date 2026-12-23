@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-rename-value-invalid/sdk.yaml: invalid sdk.yaml:
+  naming.rename[acme.notes.v1.Note]: "memo" must be a PascalCase identifier

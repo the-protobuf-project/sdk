@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NOTE_ERROR_GONE: code "GONE" is not a google.rpc.Code name

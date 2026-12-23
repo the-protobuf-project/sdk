@@ -1,0 +1,1 @@
+--sdk_out: sdk: client.endpoint: bad port in "notes.acme.example:https"
