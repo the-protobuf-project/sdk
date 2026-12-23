@@ -22,6 +22,32 @@ step_gapic_python() {
   record protoc-gen-python_gapic "$got" "$(sha_file "$exe")" "https://pypi.org/project/gapic-generator/$v/ (pip into venv-gapic-py)" "default from protoc-gen-sdk: $v; sha256 is of the console script"
 }
 
+# step_pandoc: pypandoc_binary bundles a pandoc for one CPU; where that one
+# cannot run (an x86_64 pandoc on arm64 with no Rosetta, as in the arm64
+# wheel of 1.17), the same pandoc version is fetched for this machine into
+# pandoc/bin/pandoc, checked against the release's digest. env.sh then points
+# PYPANDOC_PANDOC at it, only when the bundled one cannot run.
+step_pandoc() {
+  b=$(ls "$PREFIX"/venv-gapic-py/lib/python*/site-packages/pypandoc/files/pandoc 2>/dev/null | head -1)
+  [ -n "$b" ] || { echo "pandoc: no pypandoc_binary in venv-gapic-py"; return 0; }
+  if "$b" --version >/dev/null 2>&1; then rm -f "$REC/pandoc"; echo "pandoc: the bundled one runs"; return 0; fi
+  v=$(strings "$b" | sed -n 's/^pandoc-\([0-9][0-9.]*\)-inplace$/\1/p' | head -1)
+  [ -n "$v" ] || { echo "pandoc: cannot read the bundled version"; return 1; }
+  if recorded pandoc "$v" && [ -x "$PREFIX/pandoc/bin/pandoc" ]; then echo "pandoc $v: up to date"; return 0; fi
+  [ "$(host_os)/$(host_arch)" = darwin/arm64 ] || { echo "pandoc: no recipe for $(host_os)/$(host_arch)"; return 1; }
+  asset=pandoc-$v-arm64-macOS.zip
+  want=$(gh api "repos/jgm/pandoc/releases/tags/$v" --jq ".assets[] | select(.name==\"$asset\") | .digest" | sed 's/^sha256://')
+  [ -n "$want" ] || { echo "pandoc: no digest for $asset"; return 1; }
+  mkdir -p "$PREFIX/dl"; rm -rf "$PREFIX/pandoc" "$PREFIX/dl/pandoc-x"
+  curl -fsSL -o "$PREFIX/dl/$asset" "https://github.com/jgm/pandoc/releases/download/$v/$asset"
+  [ "$(sha_file "$PREFIX/dl/$asset")" = "$want" ] || { echo "pandoc: sha256 of $asset differs from the release digest $want"; return 1; }
+  mkdir -p "$PREFIX/dl/pandoc-x" "$PREFIX/pandoc/bin"
+  unzip -q "$PREFIX/dl/$asset" -d "$PREFIX/dl/pandoc-x"
+  cp "$PREFIX/dl/pandoc-x/pandoc-$v-arm64/bin/pandoc" "$PREFIX/pandoc/bin/pandoc"
+  [ "$("$PREFIX/pandoc/bin/pandoc" --version | head -1)" = "pandoc $v" ] || { echo "pandoc: wrong version"; return 1; }
+  record pandoc "$v" "$want" "https://github.com/jgm/pandoc/releases/download/$v/$asset" "used only because the pandoc bundled in pypandoc_binary $("$PREFIX/venv-gapic-py/bin/pip" show pypandoc_binary | awk '/^Version:/{print $2}') (pypandoc/files/pandoc) is $(file -b "$b" | sed 's/Mach-O 64-bit executable //') and cannot run here (no Rosetta); same version $v; sha256 is of the zip, checked against the release digest"
+}
+
 step_gapic_typescript() {
   v=$(gapic_version typescript)
   if recorded protoc-gen-typescript_gapic "$v" && [ -x "$PREFIX/bin/protoc-gen-typescript_gapic" ]; then echo "typescript gapic $v: up to date"; return 0; fi

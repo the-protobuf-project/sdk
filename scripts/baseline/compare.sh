@@ -16,33 +16,59 @@ body() {
 		{ print }' "$1"
 }
 
+# variants WANTDIR FILE prints FILE and its stored variants FILE.alt2,
+# FILE.alt3, ... (those that exist in WANTDIR), one per line.
+variants() {
+	local n=2
+	echo "$1/$2"
+	while [ -f "$1/$2.alt$n" ]; do echo "$1/$2.alt$n"; n=$((n + 1)); done
+}
+
+# is_alt WANTDIR FILE succeeds when FILE is NAME.altN and NAME is in WANTDIR.
+is_alt() {
+	case $2 in *.alt[0-9]*) [ -f "$1/${2%.alt*}" ] ;; *) return 1 ;; esac
+}
+
 # compare_dirs LABEL WANT GOT reports EXTRA, MISSING and DIFF between the
-# baseline WANT and the capture GOT, below the file header. It returns 1
-# when it reported any.
+# baseline WANT and the capture GOT, below the file header. A file whose
+# output differs between runs has variants (NAME, NAME.alt2, ...; see
+# capture_dir): GOT may equal any of them. It returns 1 when it reported any.
 compare_dirs() {
-	local label=$1 want=$2 got=$3 f bad=0
+	local label=$1 want=$2 got=$3 f v bad=0 same
 	while IFS= read -r f; do
 		[ -n "$f" ] || continue
+		is_alt "$want" "$f" && continue
 		if [ ! -f "$want/$f" ]; then
 			echo "EXTRA   $label: $f is written but not in the baseline"
 			bad=1
 		elif [ ! -f "$got/$f" ]; then
 			echo "MISSING $label: $f is in the baseline but not written"
 			bad=1
-		elif ! diff -u --label "baseline/$f" --label "output/$f" <(body "$want/$f") <(body "$got/$f") >"$WORK/diff"; then
-			echo "DIFF    $label: $f"
-			cat "$WORK/diff"
-			bad=1
+		else
+			same=
+			while IFS= read -r v; do
+				diff -u --label "baseline/$f" --label "output/$f" <(body "$v") <(body "$got/$f") >"$WORK/diff" && { same=1; break; }
+				[ "$v" = "$want/$f" ] && cp "$WORK/diff" "$WORK/diff.first"
+			done < <(variants "$want" "$f")
+			if [ -z "$same" ]; then
+				echo "DIFF    $label: $f"
+				cat "$WORK/diff.first"
+				bad=1
+			fi
 		fi
 	done < <(printf '%s\n%s\n' "$(files "$want")" "$(files "$got")" | LC_ALL=C sort -u)
 	[ "$bad" = 0 ] && echo "ok      $label"
 	return "$bad"
 }
 
-# capture_dir LABEL GOT DEST copies a capture to DEST, a baseline that does not
-# exist yet. It refuses (status 2) to write into a DEST that holds a file.
+# capture_dir LABEL DEST RUN... copies a capture to DEST, a baseline that does
+# not exist yet: the files of the first RUN. A file whose bytes differ in
+# another RUN is kept in each distinct content: the first as NAME, the others
+# as NAME.alt2, NAME.alt3, ... It refuses (status 2) to write into a DEST that
+# holds a file.
 capture_dir() {
-	local label=$1 got=$2 dest=$3
+	local label=$1 dest=$2 r f n s k alts=0 stored
+	shift 2
 	if [ -n "$(find "$dest" -type f -print -quit 2>/dev/null)" ]; then
 		echo "REFUSED $label: $dest exists; capture only creates a baseline that is not there"
 		set_status 2
@@ -50,6 +76,25 @@ capture_dir() {
 	fi
 	rm -rf "$dest"
 	mkdir -p "$dest"
-	cp -R "$got/." "$dest/"
-	echo "captured $label ($(files "$got" | wc -l | tr -d ' ') files)"
+	cp -R "$1/." "$dest/"
+	for r in "${@:2}"; do
+		while IFS= read -r f; do
+			[ -n "$f" ] || continue
+			if [ ! -f "$dest/$f" ]; then
+				mkdir -p "$dest/$(dirname "$f")"
+				cp "$r/$f" "$dest/$f"
+				continue
+			fi
+			s=
+			while IFS= read -r stored; do
+				cmp -s "$stored" "$r/$f" && { s=1; break; }
+			done < <(variants "$dest" "$f")
+			[ -n "$s" ] && continue
+			k=2
+			while [ -f "$dest/$f.alt$k" ]; do k=$((k + 1)); done
+			cp "$r/$f" "$dest/$f.alt$k"
+			alts=$((alts + 1))
+		done < <(files "$r")
+	done
+	echo "captured $label ($(files "$1" | wc -l | tr -d ' ') files, $alts variants)"
 }

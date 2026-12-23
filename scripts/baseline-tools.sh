@@ -61,6 +61,7 @@ run_step taplo step_taplo
 run_step ruff step_ruff
 run_step prettier step_prettier
 run_step protoc-gen-python_gapic step_gapic_python
+run_step pandoc step_pandoc
 run_step protoc-gen-typescript_gapic step_gapic_typescript
 run_step include step_include
 run_step toolchain step_toolchain

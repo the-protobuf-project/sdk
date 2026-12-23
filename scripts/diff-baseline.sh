@@ -37,7 +37,10 @@
 #   PROTOC           the protoc to run (default: BASELINE_PREFIX/toolchain/bin/protoc)
 #   GOLDEN_FROM      "capture": write the baseline of what has none yet,
 #                    instead of comparing. It never overwrites: a MODE with a
-#                    file prints REFUSED and the status is 2.
+#                    file prints REFUSED and the status is 2. With REPEAT>1 a file
+#                    whose bytes differ between runs is stored as NAME (the
+#                    first) and NAME.alt2, NAME.alt3, ... (each other distinct
+#                    content); compare accepts any of them.
 #   BASELINE_DIR     the baselines (default: protoc-gen-sdk/testdata/_baseline)
 #   OUT              write captures to OUT/CASE/MODE instead (for trials)
 #   REPEAT           N: run each case and mode N times in fresh directories and
@@ -124,7 +127,8 @@ for c in $cases; do
 		out=${runs# }
 		out=${out%% *}
 		if [ "${GOLDEN_FROM:-}" = capture ]; then
-			capture_dir "$c/$mode" "$out" "$dest/$c/$mode"
+			# shellcheck disable=SC2086
+			capture_dir "$c/$mode" "$dest/$c/$mode" $runs
 		elif [ -n "${OUT:-}" ]; then
 			rm -rf "${OUT:?}/$c/$mode"
 			mkdir -p "$OUT/$c/$mode"

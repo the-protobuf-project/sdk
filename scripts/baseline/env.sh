@@ -22,6 +22,15 @@ export BASELINE_SHA
 # sha_of FILE prints the sha256 of FILE.
 sha_of() { $BASELINE_SHA "$1" | cut -d' ' -f1; }
 
+# Python GAPIC renders comments with the pandoc of pypandoc_binary. When that
+# one cannot run on this machine (a wrong CPU), the same version that
+# scripts/baseline-tools.sh put in BASELINE_PREFIX/pandoc is used instead.
+_bundled=$(ls "$BASELINE_PREFIX"/venv-gapic-py/lib/python*/site-packages/pypandoc/files/pandoc 2>/dev/null | head -1)
+if [ -n "$_bundled" ] && ! "$_bundled" --version >/dev/null 2>&1 && [ -x "$BASELINE_PREFIX/pandoc/bin/pandoc" ]; then
+	export PYPANDOC_PANDOC=$BASELINE_PREFIX/pandoc/bin/pandoc
+fi
+unset _bundled
+
 # find_tool NAME prints where NAME is on RUN_PATH, or nothing.
 find_tool() ( PATH=$RUN_PATH; command -v "$1" 2>/dev/null )
 
@@ -56,7 +65,8 @@ normalise() {
 	sed -E -e "s#$WORK/(run|rep[0-9]+)#<TMP>#g" | sed -e "s|$WORK|<TMP>|g" -e "s|${WORK#/private}|<TMP>|g" \
 		-e "s|$ROOT|<ROOT>|g" -e "s|$BASELINE_PREFIX|<PREFIX>|g" \
 		-e "s|${t%/}/|<TMPDIR>/|g" |
-		sed -E -e 's|(/private)?/var/folders/[^/]+/[^/]+/T/|<TMPDIR>/|g' \
+		sed -E -e 's#/private(<(TMP|TMPDIR|ROOT|PREFIX)>)#\1#g' \
+			-e 's|(/private)?/var/folders/[^/]+/[^/]+/T/|<TMPDIR>/|g' \
 			-e 's|protoc-gen-sdk-rust-[A-Za-z0-9]+|protoc-gen-sdk-rust-XXXX|g'
 }
 

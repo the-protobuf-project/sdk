@@ -69,8 +69,21 @@ list_cases() {
 	done
 }
 
-# stage_case NAME DIR copies a case into DIR (proto/, imports/, sdk.yaml) and
-# builds the images of refs/ into DIR/images/MODULE.binpb. It sets
+# copy_case SRC DST copies what is in SRC into DST (over what is there),
+# except golden/, out/ and README.md: a file that sdk.yaml names by relative
+# path must be there too.
+copy_case() {
+	local e
+	for e in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+		[ -e "$e" ] || [ -L "$e" ] || continue
+		case ${e##*/} in golden | out | README.md) continue ;; esac
+		cp -RL "$e" "$2/" || return 1
+	done
+}
+
+# stage_case NAME DIR copies the whole case into DIR (see copy_case; with a
+# "source" file, the source directory first, then the case's own files over
+# it) and builds the images of refs/ into DIR/images/MODULE.binpb. It sets
 # STAGE_REFS to the references= value (images, colon-separated, by module name).
 stage_case() {
 	local name=$1 st=$2 d src cfg m img inc mp f refs=
@@ -79,18 +92,17 @@ stage_case() {
 	[ -f "$d/source" ] && src=$ROOT/$(head -n 1 "$d/source" | tr -d '\r')
 	rm -rf "$st"
 	mkdir -p "$st/images"
-	cp -RL "$src/proto" "$st/proto" || return 1
-	cfg=$d/sdk.yaml
-	[ -f "$cfg" ] || cfg=$src/sdk.yaml
-	cp "$cfg" "$st/sdk.yaml" || return 1
+	[ "$src" = "$d" ] || copy_case "$src" "$st" || return 1
+	copy_case "$d" "$st" || return 1
+	rm -f "$st/source"
+	[ -d "$st/proto" ] && [ -f "$st/sdk.yaml" ] || { echo "$0: $name has no proto/ or sdk.yaml" >&2; return 1; }
 	[ -f "$d/params" ] && { head -n 1 "$d/params" | tr -d '\r' >"$st/params" || return 1; }
-	[ -d "$d/imports" ] && cp -RL "$d/imports" "$st/imports"
-	for m in "$d"/refs/*/; do
+	for m in "$st"/refs/*/; do
 		[ -d "$m" ] || continue
 		m=${m%/}
 		img=$st/images/${m##*/}.binpb
 		inc=(-I "$m")
-		[ -d "$d/imports" ] && inc+=(-I "$d/imports")
+		[ -d "$st/imports" ] && inc+=(-I "$st/imports")
 		inc+=(-I "$BASELINE_PREFIX/include")
 		mp=()
 		while IFS= read -r f; do mp+=("$f"); done < <(cd "$m" && find . -name '*.proto' | sed 's|^\./||' | LC_ALL=C sort)
