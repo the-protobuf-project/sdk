@@ -1,0 +1,52 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.memo.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/memo/v1;memov1";
+option java_multiple_files = true;
+option java_outer_classname = "MemoProto";
+option java_package = "com.example.acme.memo.v1";
+
+// MemoService manages memos.
+service MemoService {
+  option (google.api.default_host) = "memo.acme.example";
+
+  // Gets a memo.
+  rpc GetMemo(GetMemoRequest) returns (Memo) {
+    option (google.api.http) = {get: "/v2/{name=memos/*}"};
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// A memo.
+message Memo {
+  option (google.api.resource) = {
+    type: "memo.acme.example/Memo"
+    pattern: "memos/{memo}"
+    singular: "memo"
+    plural: "memos"
+  };
+
+  // The name of the memo.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the memo.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of GetMemo.
+message GetMemoRequest {
+  // The name of the memo.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "memo.acme.example/Memo"
+  ];
+}

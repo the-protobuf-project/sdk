@@ -1,0 +1,52 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.notes.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/notes/v1;other";
+option java_multiple_files = true;
+option java_outer_classname = "ExtraProto";
+option java_package = "com.example.acme.notes.v1";
+
+// ExtraService manages extras.
+service ExtraService {
+  option (google.api.default_host) = "notes.acme.example";
+
+  // Gets a extra.
+  rpc GetExtra(GetExtraRequest) returns (Extra) {
+    option (google.api.http) = {get: "/v2/{name=extras/*}"};
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// A extra.
+message Extra {
+  option (google.api.resource) = {
+    type: "notes.acme.example/Extra"
+    pattern: "extras/{extra}"
+    singular: "extra"
+    plural: "extras"
+  };
+
+  // The name of the extra.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the extra.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of GetExtra.
+message GetExtraRequest {
+  // The name of the extra.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "notes.acme.example/Extra"
+  ];
+}
