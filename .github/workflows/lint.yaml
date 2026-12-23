@@ -14,6 +14,16 @@ permissions:
   contents: read
 
 jobs:
+  lines:
+    name: Lint (200 lines)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Go, Starlark, shell, workflow and action files: none passes 200 lines.
+      - name: No hand-written file passes 200 lines
+        run: scripts/check-lines.sh
+
   go:
     name: Lint (Go)
     runs-on: ubuntu-latest
