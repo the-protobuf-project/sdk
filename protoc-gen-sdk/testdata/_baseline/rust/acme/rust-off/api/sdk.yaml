@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# The acme example's sdk.yaml with languages.rust: the Rust golden case.
+#
+# The Acme Shop SDK: the example API under proto/ (api-linter clean, see
+# scripts/aip.sh), generated with `buf generate` in this directory.
+version: 1
+name: acme
+title: Acme Shop
+description: Shelves, books and stock.
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+  notice: true
+client:
+  auth:
+    type: api_key
+    header: x-api-key
+  metadata:
+    x-sdk: acme-rust
+source:
+  input: buf.build/acme/shop
+services:
+  - proto: acme.shop.v1.ShelfService
+  - proto: acme.inventory.v1.Inventory
+    name: Stock
+naming:
+  collisions:
+    - {package: acme.inventory.v1, prefix: Inventory}
+docs:
+  recipes:
+    - title: Lending a book
+      body: |
+        `client.shelves().books().lend` is the custom method `:lend`; a
+        book already lent fails with `Code::FailedPrecondition` and
+        `err.is_reason(ErrorReason::BookLent)`.
+languages:
+  go:
+    module: example.com/acme-go
+  rust:
+    crate: acme-shop
+    repository: acme/acme-rust
