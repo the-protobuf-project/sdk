@@ -35,6 +35,7 @@ check() {
     [ -x "$PREFIX/toolchain/bin/$t" ] || miss "toolchain/bin/$t"
     [ -f "$REC/toolchain-$t" ] || miss "VERSIONS entry toolchain-$t"
   done
+  [ -f "$REC/venv-gapic-py-python" ] || miss "VERSIONS entry venv-gapic-py-python"
   [ -f "$REC/src" ] && [ -f "$REC/include" ] || miss "VERSIONS entries src, include"
   [ -s "$PREFIX/VERSIONS" ] || miss "VERSIONS"
   for f in "$FAIL"/*; do [ -f "$f" ] && { echo "failed step: $(head -1 "$f")"; missing=1; }; done

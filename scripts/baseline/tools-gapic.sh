@@ -8,9 +8,24 @@ gapic_version() {
   "$PREFIX/bin/protoc-gen-sdk" --gapic-version "$1" "$PREFIX/src/testdata/$1/acme/sdk.yaml"
 }
 
+# record_venv_python: the interpreter the GAPIC venv really uses, read from its
+# pyvenv.cfg (never from toolchain/bin/python3, which can be another Python:
+# the venv is made by the python3 first on PATH when it is built, the link by
+# the python3 first on PATH of a later run). Does not touch the venv.
+record_venv_python() {
+  cfg=$PREFIX/venv-gapic-py/pyvenv.cfg
+  [ -f "$cfg" ] || { echo "no pyvenv.cfg in venv-gapic-py"; return 1; }
+  pv=$(awk -F' = ' '$1=="version"{print $2}' "$cfg")
+  pe=$(awk -F' = ' '$1=="executable"{print $2}' "$cfg")
+  [ -n "$pv" ] && [ -x "$pe" ] || { echo "pyvenv.cfg has no usable version or executable"; return 1; }
+  record venv-gapic-py-python "Python $pv" "$(sha_file "$pe")" "$pe (pyvenv.cfg of venv-gapic-py)" "the interpreter of the GAPIC venv; the python3 link in toolchain/bin may be another Python"
+}
+
 step_gapic_python() {
   v=$(gapic_version python)
-  if recorded protoc-gen-python_gapic "$v" && [ -x "$PREFIX/bin/protoc-gen-python_gapic" ]; then echo "python gapic $v: up to date"; return 0; fi
+  if recorded protoc-gen-python_gapic "$v" && [ -x "$PREFIX/bin/protoc-gen-python_gapic" ]; then
+    record_venv_python; echo "python gapic $v: up to date"; return 0
+  fi
   rm -rf "$PREFIX/venv-gapic-py"; mkdir -p "$PREFIX/bin"
   python3 -m venv "$PREFIX/venv-gapic-py"
   # As action.yaml installs it (pypandoc_binary bundles pandoc).
@@ -20,6 +35,7 @@ step_gapic_python() {
   wrapper protoc-gen-python_gapic "$exe"
   got=$("$PREFIX/venv-gapic-py/bin/pip" show gapic-generator | awk '/^Version:/{print $2}')
   record protoc-gen-python_gapic "$got" "$(sha_file "$exe")" "https://pypi.org/project/gapic-generator/$v/ (pip into venv-gapic-py)" "default from protoc-gen-sdk: $v; sha256 is of the console script"
+  record_venv_python
 }
 
 # step_pandoc: pypandoc_binary bundles a pandoc for one CPU; where that one
