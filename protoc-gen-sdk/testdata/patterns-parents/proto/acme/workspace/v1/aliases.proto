@@ -1,0 +1,86 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.workspace.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/workspace/v1;workspacev1";
+option java_multiple_files = true;
+option java_outer_classname = "AliasesProto";
+option java_package = "com.example.acme.workspace.v1";
+
+// AliasService manages dataset aliases. DatasetAlias is a different resource
+// from Dataset whose pattern has the same shape: projects/*/datasets/*.
+service AliasService {
+  option (google.api.default_host) = "workspace.acme.example";
+
+  // Gets a dataset alias.
+  rpc GetDatasetAlias(GetDatasetAliasRequest) returns (DatasetAlias) {
+    option (google.api.http) = {get: "/v1alias/{name=projects/*/datasets/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the dataset aliases of a project.
+  rpc ListDatasetAliases(ListDatasetAliasesRequest) returns (ListDatasetAliasesResponse) {
+    option (google.api.http) = {get: "/v1alias/{parent=projects/*}/datasets"};
+    option (google.api.method_signature) = "parent";
+  }
+}
+
+// An alias of a dataset, under the same pattern shape as the dataset itself.
+message DatasetAlias {
+  option (google.api.resource) = {
+    type: "workspace.acme.example/DatasetAlias"
+    pattern: "projects/{proj}/datasets/{alias}"
+    singular: "datasetAlias"
+    plural: "datasetAliases"
+  };
+
+  // The name of the alias.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The dataset the alias points at.
+  string target = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.acme.example/Dataset"
+  ];
+}
+
+// The request of GetDatasetAlias.
+message GetDatasetAliasRequest {
+  // The name of the alias.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.acme.example/DatasetAlias"
+  ];
+}
+
+// The request of ListDatasetAliases.
+message ListDatasetAliasesRequest {
+  // The project.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "workspace.acme.example/DatasetAlias"
+  ];
+
+  // The most aliases to return.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListDatasetAliases.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListDatasetAliases.
+message ListDatasetAliasesResponse {
+  // The aliases.
+  repeated DatasetAlias dataset_aliases = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}

@@ -1,0 +1,177 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.tags.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+
+option go_package = "example.com/acme/tags/v1;tagsv1";
+option java_multiple_files = true;
+option java_outer_classname = "TagsProto";
+option java_package = "com.example.acme.tags.v1";
+
+// TagService manages tags in bulk. Tag is a top-level resource, so the batch
+// methods have no parent.
+service TagService {
+  option (google.api.default_host) = "tags.acme.example";
+
+  // Gets a tag.
+  rpc GetTag(GetTagRequest) returns (Tag) {
+    option (google.api.http) = {get: "/v1/{name=tags/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists tags.
+  rpc ListTags(ListTagsRequest) returns (ListTagsResponse) {
+    option (google.api.http) = {get: "/v1/tags"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Gets several tags.
+  rpc BatchGetTags(BatchGetTagsRequest) returns (BatchGetTagsResponse) {
+    option (google.api.http) = {get: "/v1/tags:batchGet"};
+  }
+
+  // Creates several tags.
+  rpc BatchCreateTags(BatchCreateTagsRequest) returns (BatchCreateTagsResponse) {
+    option (google.api.http) = {
+      post: "/v1/tags:batchCreate"
+      body: "*"
+    };
+  }
+
+  // Updates several tags.
+  rpc BatchUpdateTags(BatchUpdateTagsRequest) returns (BatchUpdateTagsResponse) {
+    option (google.api.http) = {
+      post: "/v1/tags:batchUpdate"
+      body: "*"
+    };
+  }
+
+  // Deletes several tags.
+  rpc BatchDeleteTags(BatchDeleteTagsRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/tags:batchDelete"
+      body: "*"
+    };
+  }
+}
+
+// A tag.
+message Tag {
+  option (google.api.resource) = {
+    type: "tags.acme.example/Tag"
+    pattern: "tags/{tag}"
+    singular: "tag"
+    plural: "tags"
+  };
+
+  // The name of the tag.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The label the tag shows.
+  string label = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The etag of the tag (AIP-154).
+  string etag = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of GetTag.
+message GetTagRequest {
+  // The name of the tag.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tags.acme.example/Tag"
+  ];
+}
+
+// The request of CreateTag, the element of BatchCreateTagsRequest.
+message CreateTagRequest {
+  // The id of the tag; the server chooses one when empty.
+  string tag_id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The tag to create.
+  Tag tag = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of UpdateTag, the element of BatchUpdateTagsRequest.
+message UpdateTagRequest {
+  // The tag, its name identifying which.
+  Tag tag = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of ListTags.
+message ListTagsRequest {
+  // The most tags to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListTags.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListTags.
+message ListTagsResponse {
+  // The tags.
+  repeated Tag tags = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of BatchGetTags.
+message BatchGetTagsRequest {
+  // The names of the tags.
+  repeated string names = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tags.acme.example/Tag"
+  ];
+}
+
+// The response of BatchGetTags.
+message BatchGetTagsResponse {
+  // The tags, in the order of the request.
+  repeated Tag tags = 1;
+}
+
+// The request of BatchCreateTags.
+message BatchCreateTagsRequest {
+  // The requests, one per tag to create.
+  repeated CreateTagRequest requests = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of BatchCreateTags.
+message BatchCreateTagsResponse {
+  // The tags created, in the order of the request.
+  repeated Tag tags = 1;
+}
+
+// The request of BatchUpdateTags.
+message BatchUpdateTagsRequest {
+  // The requests, one per tag to update.
+  repeated UpdateTagRequest requests = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of BatchUpdateTags.
+message BatchUpdateTagsResponse {
+  // The tags updated, in the order of the request.
+  repeated Tag tags = 1;
+}
+
+// The request of BatchDeleteTags.
+message BatchDeleteTagsRequest {
+  // The names of the tags to delete.
+  repeated string names = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "tags.acme.example/Tag"
+  ];
+}

@@ -1,0 +1,142 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.workspace.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/workspace/v1;workspacev1";
+option java_multiple_files = true;
+option java_outer_classname = "DocumentsProto";
+option java_package = "com.example.acme.workspace.v1";
+
+// DocumentService manages documents. A document lives under a project or
+// under a folder, so its resource has two patterns and so two parents.
+service DocumentService {
+  option (google.api.default_host) = "workspace.acme.example";
+
+  // Gets a folder.
+  rpc GetFolder(GetFolderRequest) returns (Folder) {
+    option (google.api.http) = {get: "/v1/{name=folders/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists folders.
+  rpc ListFolders(ListFoldersRequest) returns (ListFoldersResponse) {
+    option (google.api.http) = {get: "/v1/folders"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Gets a document, under a project or under a folder.
+  rpc GetDocument(GetDocumentRequest) returns (Document) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/documents/*}"
+      additional_bindings {get: "/v1/{name=folders/*/documents/*}"}
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the documents of a project or of a folder.
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*}/documents"
+      additional_bindings {get: "/v1/{parent=folders/*}/documents"}
+    };
+    option (google.api.method_signature) = "parent";
+  }
+}
+
+// A folder.
+message Folder {
+  option (google.api.resource) = {
+    type: "workspace.acme.example/Folder"
+    pattern: "folders/{folder}"
+    singular: "folder"
+    plural: "folders"
+  };
+
+  // The name of the folder.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// A document, under a project or under a folder.
+message Document {
+  option (google.api.resource) = {
+    type: "workspace.acme.example/Document"
+    pattern: "projects/{project}/documents/{document}"
+    pattern: "folders/{folder}/documents/{document}"
+    singular: "document"
+    plural: "documents"
+  };
+
+  // The name of the document, with either parent.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the document.
+  string title = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetFolder.
+message GetFolderRequest {
+  // The name of the folder.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.acme.example/Folder"
+  ];
+}
+
+// The request of ListFolders.
+message ListFoldersRequest {
+  // The most folders to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListFolders.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListFolders.
+message ListFoldersResponse {
+  // The folders.
+  repeated Folder folders = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of GetDocument.
+message GetDocumentRequest {
+  // The name of the document.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "workspace.acme.example/Document"
+  ];
+}
+
+// The request of ListDocuments.
+message ListDocumentsRequest {
+  // The project or the folder.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "workspace.acme.example/Document"
+  ];
+
+  // The most documents to return.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListDocuments.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListDocuments.
+message ListDocumentsResponse {
+  // The documents.
+  repeated Document documents = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}

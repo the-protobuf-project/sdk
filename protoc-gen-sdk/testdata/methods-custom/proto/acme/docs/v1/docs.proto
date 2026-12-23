@@ -1,0 +1,254 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.docs.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/docs/v1;docsv1";
+option java_multiple_files = true;
+option java_outer_classname = "DocsProto";
+option java_package = "com.example.acme.docs.v1";
+
+// DocService manages documents in folders. Beyond the standard Gets it has one
+// custom method of each shape the SDK has to place: on a resource, on a
+// collection, on no resource, with an additional binding, and with no verb
+// suffix.
+service DocService {
+  option (google.api.default_host) = "docs.acme.example";
+
+  // Gets a folder.
+  rpc GetFolder(GetFolderRequest) returns (Folder) {
+    option (google.api.http) = {get: "/v1/{name=folders/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists folders.
+  rpc ListFolders(ListFoldersRequest) returns (ListFoldersResponse) {
+    option (google.api.http) = {get: "/v1/folders"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Gets a document.
+  rpc GetDoc(GetDocRequest) returns (Doc) {
+    option (google.api.http) = {get: "/v1/{name=folders/*/docs/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the documents of a folder.
+  rpc ListDocs(ListDocsRequest) returns (ListDocsResponse) {
+    option (google.api.http) = {get: "/v1/{parent=folders/*}/docs"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Archives a document. Custom method on a resource: it names the document.
+  rpc ArchiveDoc(ArchiveDocRequest) returns (Doc) {
+    option (google.api.http) = {
+      post: "/v1/{name=folders/*/docs/*}:archive"
+      body: "*"
+    };
+  }
+
+  // Imports documents into a folder. Custom method on a collection: it names
+  // the parent folder.
+  rpc ImportDocs(ImportDocsRequest) returns (ImportDocsResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=folders/*}/docs:import"
+      body: "*"
+    };
+  }
+
+  // Normalizes a text. Custom method bound to no resource.
+  rpc NormalizeText(NormalizeTextRequest) returns (NormalizeTextResponse) {
+    option (google.api.http) = {
+      post: "/v1/text:normalize"
+      body: "*"
+    };
+  }
+
+  // Exports a document, by GET or, for a long list of options, by POST.
+  // Custom method with an additional binding.
+  rpc ExportDoc(ExportDocRequest) returns (ExportDocResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=folders/*/docs/*}:export"
+      additional_bindings {
+        post: "/v1/{name=folders/*/docs/*}:export"
+        body: "*"
+      }
+    };
+  }
+
+  // Duplicates a document. Custom method whose path has no :verb suffix.
+  rpc DuplicateDoc(DuplicateDocRequest) returns (Doc) {
+    option (google.api.http) = {
+      post: "/v1/{name=folders/*/docs/*}/duplicate"
+      body: "*"
+    };
+  }
+}
+
+// A folder.
+message Folder {
+  option (google.api.resource) = {
+    type: "docs.acme.example/Folder"
+    pattern: "folders/{folder}"
+    singular: "folder"
+    plural: "folders"
+  };
+
+  // The name of the folder.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the folder.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// A document in a folder.
+message Doc {
+  option (google.api.resource) = {
+    type: "docs.acme.example/Doc"
+    pattern: "folders/{folder}/docs/{doc}"
+    singular: "doc"
+    plural: "docs"
+  };
+
+  // The name of the document.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the document.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Whether the document is archived.
+  bool archived = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of GetFolder.
+message GetFolderRequest {
+  // The name of the folder.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "docs.acme.example/Folder"
+  ];
+}
+
+// The request of ListFolders.
+message ListFoldersRequest {
+  // The most folders to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListFolders.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListFolders.
+message ListFoldersResponse {
+  // The folders.
+  repeated Folder folders = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of ListDocs.
+message ListDocsRequest {
+  // The folder.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "docs.acme.example/Doc"
+  ];
+
+  // The most documents to return.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListDocs.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListDocs.
+message ListDocsResponse {
+  // The documents.
+  repeated Doc docs = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of GetDoc.
+message GetDocRequest {
+  // The name of the document.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "docs.acme.example/Doc"
+  ];
+}
+
+// The request of ArchiveDoc.
+message ArchiveDocRequest {
+  // The name of the document.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "docs.acme.example/Doc"
+  ];
+}
+
+// The request of ImportDocs.
+message ImportDocsRequest {
+  // The folder to import into.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "docs.acme.example/Doc"
+  ];
+
+  // The locations of the documents to import.
+  repeated string uris = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ImportDocs.
+message ImportDocsResponse {
+  // The documents imported.
+  repeated Doc docs = 1;
+}
+
+// The request of NormalizeText.
+message NormalizeTextRequest {
+  // The text to normalize.
+  string text = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of NormalizeText.
+message NormalizeTextResponse {
+  // The normalized text.
+  string text = 1;
+}
+
+// The request of ExportDoc.
+message ExportDocRequest {
+  // The name of the document.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "docs.acme.example/Doc"
+  ];
+
+  // The format to export to, such as "pdf".
+  string format = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ExportDoc.
+message ExportDocResponse {
+  // The exported content.
+  bytes content = 1;
+}
+
+// The request of DuplicateDoc.
+message DuplicateDocRequest {
+  // The name of the document.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "docs.acme.example/Doc"
+  ];
+}

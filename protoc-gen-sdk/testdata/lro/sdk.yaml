@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Methods that return google.longrunning.Operation with operation_info: Create, Update, Delete and a custom method.
+version: 1
+name: jobs
+title: Acme Jobs
+description: "Methods that return google.longrunning.Operation with operation_info: Create, Update, Delete and a custom method."
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/jobs
+services:
+  - proto: acme.jobs.v1.JobService
+languages:
+  go:
+    module: example.com/acme-jobs-go
+  python:
+    package: acme-jobs
+    repository: acme/acme-jobs-python
+  typescript:
+    package: "@acme/jobs"
+    repository: acme/acme-jobs-typescript
+  rust:
+    crate: acme-jobs
+    repository: acme/acme-jobs-rust
