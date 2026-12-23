@@ -62,3 +62,28 @@ func (t *TypeScript) validate(add func(string, ...any)) {
 
 // ExamplesEnabled reports whether examples are written.
 func (t *TypeScript) ExamplesEnabled() bool { return t.Examples == nil || *t.Examples }
+
+// TypeScript is the TypeScript SDK's settings (see typescript.go for its
+// defaults).
+type TypeScript struct {
+	// Package on npm: "@acme/shop".
+	Package string `yaml:"package" json:"package"`
+	// Repository on GitHub, "owner/name"; default
+	// <organization>/<name>-typescript.
+	Repository string `yaml:"repository" json:"repository,omitempty"`
+	// CustomFiles as for Go.
+	CustomFiles string `yaml:"custom_files" json:"custom_files,omitempty"`
+	// Client is the client class's name ("Acme"); its errors' base class is
+	// <Client>Error. Default: the SDK name in PascalCase.
+	Client string `yaml:"client" json:"client,omitempty"`
+	// NodeVersion is the Node.js major CI runs on and package.json's engines
+	// floor; default "22".
+	NodeVersion string `yaml:"node_version" json:"node_version,omitempty"`
+	// GAPIC configures the protoc-gen-typescript_gapic subprocess; Version is
+	// the release (the-protobuf-project/gapic ts-v<Version>) CI installs.
+	GAPIC GAPIC `yaml:"gapic" json:"gapic"`
+	// Dependencies overrides package.json versions by npm package name.
+	Dependencies map[string]string `yaml:"dependencies" json:"dependencies,omitempty"`
+	// Examples writes examples/<service>.ts; default true.
+	Examples *bool `yaml:"examples" json:"examples,omitempty"`
+}
