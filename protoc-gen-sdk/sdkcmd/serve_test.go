@@ -1,0 +1,143 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+package sdkcmd
+
+import (
+	"bytes"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/pluginpb"
+
+	"github.com/the-protobuf-project/kiln/abi/go/factsv1"
+	"github.com/the-protobuf-project/kiln/abi/go/irv1"
+	"github.com/the-protobuf-project/kiln/abi/go/plugin"
+	"github.com/the-protobuf-project/kiln/abi/go/pluginv1"
+	"github.com/the-protobuf-project/sdk/internal/testproto"
+)
+
+// request is what protoc sends for the acme example with the parameter and
+// the sdk.yaml of lang (examples/acme's for ""): the descriptors of
+// examples/acme/proto and no Context.
+func request(t *testing.T, param, lang string) []byte {
+	t.Helper()
+	dir := filepath.Join(root(), "examples", "acme", "proto")
+	var module []string
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".proto") {
+			rel, _ := filepath.Rel(dir, p)
+			module = append(module, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	cfg := filepath.Join(root(), "examples", "acme", "sdk.yaml")
+	if lang != "" {
+		cfg = filepath.Join(root(), "testdata", lang, "acme", "sdk.yaml")
+	}
+	param += ",config=" + cfg
+	req, err := testproto.Request(dir, []string{filepath.Join(root(), "testdata", "cases", "acme", "imports")}, module, param)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := proto.Marshal(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+// attach adds an (empty) kiln Context to an encoded request, as kiln does.
+func attach(t *testing.T, req []byte) []byte {
+	t.Helper()
+	a, err := proto.Marshal(&pluginv1.Attachment{KilnContext: &pluginv1.Context{IrFormat: irv1.Version, FactsFormat: factsv1.Version}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append(append([]byte(nil), req...), a...)
+}
+
+func respond(t *testing.T, req []byte) *pluginpb.CodeGeneratorResponse {
+	t.Helper()
+	var out bytes.Buffer
+	if err := serve(bytes.NewReader(req), &out, "test"); err != nil {
+		t.Fatal(err)
+	}
+	resp := &pluginpb.CodeGeneratorResponse{}
+	if err := proto.Unmarshal(out.Bytes(), resp); err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
+// TestForwardedRequest: what the plugin sends a GAPIC program is the same
+// bytes whether kiln attached its Context to the request or protoc did not.
+// The Python and TypeScript backends send their request cut down; the Go
+// backend builds its own, and the Rust one sends librarian a descriptor set.
+func TestForwardedRequest(t *testing.T) {
+	if _, err := plugin.FindKiln(); err != nil {
+		t.Skip("a request without a Context needs kiln: ", err)
+	}
+	stub := filepath.Join(t.TempDir(), "gapic-stub")
+	if err := os.WriteFile(stub, []byte("#!/bin/sh\ncat >> \"$STUB_OUT\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range []string{"python", "typescript"} {
+		t.Run(lang, func(t *testing.T) {
+			forwarded := func(req []byte) []byte {
+				out := filepath.Join(t.TempDir(), "forwarded")
+				t.Setenv("STUB_OUT", out)
+				respond(t, req)
+				b, err := os.ReadFile(out)
+				if err != nil || len(b) == 0 {
+					t.Fatalf("the plugin sent the GAPIC stub nothing: %v", err)
+				}
+				return b
+			}
+			bare := request(t, "lang="+lang+",gapic="+stub, lang)
+			attached := attach(t, bare)
+			if !bytes.Contains(attached, protowire.AppendTag(nil, contextField, protowire.BytesType)) || len(attached) == len(bare) {
+				t.Fatal("the test request holds no Context")
+			}
+			if with, without := forwarded(attached), forwarded(bare); !bytes.Equal(with, without) {
+				t.Errorf("forwarded %d bytes with a Context and %d without: they differ", len(with), len(without))
+			}
+		})
+	}
+}
+
+// TestNoKiln: under protoc or buf with no kiln to run, the error says kiln
+// must be installed, and how.
+func TestNoKiln(t *testing.T) {
+	t.Setenv(plugin.KilnEnv, "")
+	t.Setenv("PATH", t.TempDir())
+	resp := respond(t, request(t, "lang=ir", ""))
+	for _, want := range []string{"kiln", "is not installed", "install it", "brew install --cask the-protobuf-project/tap/kiln", "set KILN to its path"} {
+		if !strings.Contains(resp.GetError(), want) {
+			t.Errorf("error = %q, want it to hold %q", resp.GetError(), want)
+		}
+	}
+	if len(resp.File) != 0 {
+		t.Errorf("wrote %d files with no kiln", len(resp.File))
+	}
+}
+
+// TestResponseDeclaresNoEditions: the response says what it said before the
+// move to abi/go: proto3 optional, and no edition support. protoc then
+// refuses an editions file with its usual text.
+func TestResponseDeclaresNoEditions(t *testing.T) {
+	for _, req := range [][]byte{attach(t, request(t, "lang=ir", "")), attach(t, request(t, "lang=nosuch", ""))} {
+		resp := respond(t, req)
+		if resp.GetSupportedFeatures() != uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL) {
+			t.Errorf("supported_features = %d, want only FEATURE_PROTO3_OPTIONAL", resp.GetSupportedFeatures())
+		}
+		if resp.MinimumEdition != nil || resp.MaximumEdition != nil {
+			t.Errorf("response names editions %v..%v, want none", resp.MinimumEdition, resp.MaximumEdition)
+		}
+	}
+}
