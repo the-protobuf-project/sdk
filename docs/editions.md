@@ -13,7 +13,7 @@ the file's `syntax` line.
 Each language's client is written by a GAPIC program, run at the version
 sdk.yaml pins (the defaults below). What each takes was observed by running it:
 the program was given the request protoc builds for
-`protoc-gen-sdk/testdata/edition-2023` and `edition-2024` (a
+`protoc-gen-sdk/testdata/_cases/edition-2023` and `edition-2024` (a
 `CodeGeneratorRequest` with the files and their imports, the case's
 parameters), and its response was read: `supported_features`,
 `minimum_edition`, `maximum_edition`, `error`, and the files.

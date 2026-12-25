@@ -56,7 +56,9 @@ the version 0.3.0 in the header.
 
 1. `protoc-gen-sdk/testdata/_cases/NAME/{proto,sdk.yaml}` (`imports/` for what is
    only imported), and
-   `NAME-ir`, `NAME-go` as above.
+   `NAME-ir`, `NAME-go` as above. A case's `imports/` belongs to the baseline input
+   (the scripts pass it as `-I`); a kiln plugin test case links its own, never the
+   case's (`errors-ir/imports` points at `testdata/cases/acme/imports`).
 2. Capture the old plugin's output for it (`scripts/diff-baseline.sh`) or, for a
    new behaviour, say why in the case's README.
 3. `kiln plugin test --update` writes goldens of every case: run it in a copy
