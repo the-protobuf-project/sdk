@@ -31,8 +31,8 @@ func (b *builder) collectErrors() error {
 		return err
 	}
 	pkgs := map[string]bool{}
-	for _, sd := range b.services {
-		pkgs[string(sd.ParentFile().Package())] = true
+	for _, s := range b.services {
+		pkgs[k.serviceFile(s).Package] = true
 	}
 	for _, f := range b.api.Files {
 		pkgs[f.Package] = true

@@ -3,23 +3,12 @@
 
 package ir
 
-// build.go turns descriptors and sdk.yaml into an API. Everything that can
+// build.go turns kiln's graph and sdk.yaml into an API. Everything that can
 // be wrong with the inputs fails here, with a message that names the proto
 // element and the sdk.yaml key that fixes it, so backends only render.
 
 import (
-	"errors"
-	"fmt"
-	"net"
-	"sort"
-	"strconv"
-	"strings"
-
-	"google.golang.org/protobuf/reflect/protodesc"
-	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
-	"google.golang.org/protobuf/types/descriptorpb"
-
+	"github.com/the-protobuf-project/kiln/abi/go/irv1"
 	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/plugin/config"
 )
@@ -36,6 +25,11 @@ type Options struct {
 	// (Go: one package each) leaves it false; the IR still carries the
 	// resolved names.
 	Flatten bool
+	// CheckFiles, if set, is called with the paths of the files that declare
+	// the selected services, once the services are selected and before
+	// anything else is built. It is the driver's check of what only
+	// descriptors can tell (protogen's rules); its error ends the build.
+	CheckFiles func(paths []string) error
 }
 
 // Graph returns the Gen of the request being built: kiln's graph and facts for
@@ -43,18 +37,12 @@ type Options struct {
 // with a reference image's files added) is made only when something reads it.
 type Graph func() (*plugin.Gen, error)
 
-// Build builds the API from the files of a CodeGeneratorRequest (in
-// dependency order, as protoc sends them), the files to generate, and the
-// config. graph gives the Gen of that request: kiln's graph and facts, which the
-// build reads instead of the descriptors, step by step.
-func Build(graph Graph, files []*descriptorpb.FileDescriptorProto, toGenerate []string, cfg *config.SDK, opts Options) (*API, error) {
-	reg, err := protodesc.NewFiles(&descriptorpb.FileDescriptorSet{File: files})
-	if err != nil {
-		return nil, fmt.Errorf("sdk: descriptors: %w", err)
-	}
+// Build builds the API from the files to generate and the config. graph gives
+// the Gen of the request: kiln's graph and facts, which every step reads.
+func Build(graph Graph, toGenerate []string, cfg *config.SDK, opts Options) (*API, error) {
 	b := &builder{
 		graph: graph,
-		cfg:   cfg, reg: reg, opts: opts,
+		cfg:   cfg, opts: opts,
 		api: &API{
 			Name: cfg.Name, Title: cfg.Title, Description: cfg.Description,
 		},
@@ -62,12 +50,9 @@ func Build(graph Graph, files []*descriptorpb.FileDescriptorProto, toGenerate []
 		resourceByMsg: map[string]string{},
 		protoNames:    map[string][2]string{},
 	}
-	for _, f := range files {
-		b.order = append(b.order, f.GetName())
-	}
 	steps := []func() error{
 		func() error { return b.selectServices(toGenerate) },
-		func() error { return b.checkDescriptors(files) },
+		b.checkFiles,
 		b.checkBindings,
 		b.collectResources,
 		b.collectTypes,
@@ -89,12 +74,11 @@ func Build(graph Graph, files []*descriptorpb.FileDescriptorProto, toGenerate []
 type builder struct {
 	graph Graph // kiln's graph and facts for the request
 	cfg   *config.SDK
-	reg   *protoregistry.Files
 	opts  Options
 	api   *API
 
 	order    []string // file paths in dependency order
-	services []protoreflect.ServiceDescriptor
+	services []*irv1.Service
 	// typeFiles are the files whose types are part of the API.
 	typeFiles map[string]bool
 
@@ -107,435 +91,24 @@ type builder struct {
 	protoNames map[string][2]string
 }
 
-func (b *builder) file(path string) protoreflect.FileDescriptor {
-	fd, err := b.reg.FindFileByPath(path)
-	if err != nil {
+// checkFiles hands the files of the selected services to opts.CheckFiles.
+func (b *builder) checkFiles() error {
+	if b.opts.CheckFiles == nil {
 		return nil
 	}
-	return fd
+	return b.opts.CheckFiles(b.serviceFiles())
 }
 
-// selectServices resolves sdk.yaml's services (from any file of the input,
-// reference images included), or, without any, every service of the files
-// to generate.
-func (b *builder) selectServices(toGenerate []string) error {
-	if len(b.cfg.Services) == 0 {
-		for _, p := range toGenerate {
-			fd := b.file(p)
-			if fd == nil {
-				continue
-			}
-			for i := 0; i < fd.Services().Len(); i++ {
-				b.services = append(b.services, fd.Services().Get(i))
-			}
-		}
-		if len(b.services) == 0 {
-			return errors.New("sdk: no services: the files generated declare none; list them under services: in sdk.yaml (services of reference images too)")
-		}
-		for _, sd := range b.services {
-			b.cfg.Services = append(b.cfg.Services, config.Service{Proto: string(sd.FullName())})
-		}
-		return nil
-	}
-	for _, s := range b.cfg.Services {
-		d, err := b.reg.FindDescriptorByName(protoreflect.FullName(s.Proto))
-		if err != nil {
-			return fmt.Errorf("sdk: services: %s is not in the input; generate its module, or add the module's image under source.references", s.Proto)
-		}
-		sd, ok := d.(protoreflect.ServiceDescriptor)
-		if !ok {
-			return fmt.Errorf("sdk: services: %s is not a service", s.Proto)
-		}
-		b.services = append(b.services, sd)
-	}
-	return nil
-}
-
-// nameTypes gives every top-level type its SDK name: sdk.yaml's rename
-// first, then the collision rules, in order, to names two packages declare.
-// Nested types follow their top-level ancestor.
-func (b *builder) nameTypes() error {
-	type decl struct{ full, pkg string }
-	var decls []*decl
-	topNames := map[string]string{} // top-level full name -> SDK name
-	for _, m := range b.api.Messages {
-		if len(m.Path) == 0 {
-			decls = append(decls, &decl{full: m.FullName, pkg: m.Package})
+// serviceFiles are the paths of the files that declare the selected
+// services, in the order of the services, each once.
+func (b *builder) serviceFiles() []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, s := range b.services {
+		if p := b.k.fileOf[s.Name]; !seen[p] {
+			seen[p] = true
+			out = append(out, p)
 		}
 	}
-	for _, e := range b.api.Enums {
-		if len(e.Path) == 0 {
-			decls = append(decls, &decl{full: e.FullName, pkg: e.Package})
-		}
-	}
-	for _, d := range decls {
-		name := d.full[strings.LastIndex(d.full, ".")+1:]
-		if n, ok := b.cfg.Naming.Rename[d.full]; ok {
-			name = n
-		}
-		topNames[d.full] = name
-	}
-	for full := range b.cfg.Naming.Rename {
-		if _, ok := topNames[full]; !ok {
-			b.api.Warnings = append(b.api.Warnings, fmt.Sprintf("naming.rename: %s is not a top-level type of the API; ignored", full))
-		}
-	}
-	matches := func(rule config.CollisionRule, pkg string) bool {
-		if p, ok := strings.CutSuffix(rule.Package, ".*"); ok {
-			return pkg == p || strings.HasPrefix(pkg, p+".")
-		}
-		return pkg == rule.Package
-	}
-	collisions := func() map[string][]*decl {
-		by := map[string][]*decl{}
-		for _, d := range decls {
-			by[topNames[d.full]] = append(by[topNames[d.full]], d)
-		}
-		for n, ds := range by {
-			if len(ds) < 2 {
-				delete(by, n)
-			}
-		}
-		return by
-	}
-	for _, rule := range b.cfg.Naming.Collisions {
-		if rule.All {
-			for _, d := range decls {
-				if matches(rule, d.pkg) {
-					if _, renamed := b.cfg.Naming.Rename[d.full]; !renamed {
-						topNames[d.full] = rule.Prefix + topNames[d.full]
-					}
-				}
-			}
-			continue
-		}
-		for _, ds := range collisions() {
-			for _, d := range ds {
-				if matches(rule, d.pkg) {
-					topNames[d.full] = rule.Prefix + topNames[d.full]
-				}
-			}
-		}
-	}
-	if left := collisions(); len(left) > 0 && b.opts.Flatten {
-		var lines []string
-		for n, ds := range left {
-			var fulls []string
-			for _, d := range ds {
-				fulls = append(fulls, d.full)
-			}
-			sort.Strings(fulls)
-			lines = append(lines, fmt.Sprintf("%s is declared by %s", n, strings.Join(fulls, ", ")))
-		}
-		sort.Strings(lines)
-		return fmt.Errorf("sdk: type names collide in the SDK's one namespace:\n  %s\n"+
-			"resolve each in sdk.yaml, either with a prefix for one package's colliding names:\n"+
-			"  naming:\n    collisions:\n      - {package: <proto package>, prefix: <Prefix>}\n"+
-			"or by renaming one type:\n  naming:\n    rename:\n      <full name>: <NewName>",
-			strings.Join(lines, "\n  "))
-	}
-	for _, m := range b.api.Messages {
-		top := m.FullName
-		if len(m.Path) > 0 {
-			top = strings.TrimSuffix(m.FullName, "."+strings.Join(m.Path, "."))
-		}
-		m.Name = topNames[top]
-	}
-	for _, e := range b.api.Enums {
-		top := e.FullName
-		if len(e.Path) > 0 {
-			top = strings.TrimSuffix(e.FullName, "."+strings.Join(e.Path, "."))
-		}
-		e.Name = topNames[top]
-	}
-	return nil
-}
-
-// buildServices builds each selected service's tree.
-func (b *builder) buildServices() error {
-	byName := map[string]*Service{}
-	for i, sd := range b.services {
-		sc := b.cfg.Services[i]
-		svc, err := b.service(sd, sc)
-		if err != nil {
-			return err
-		}
-		if other, ok := byName[svc.Name]; ok {
-			return fmt.Errorf("sdk: services %s and %s both take the client field %s; set name: on one in sdk.yaml", other.Proto, svc.Proto, svc.Name)
-		}
-		byName[svc.Name] = svc
-		b.api.Services = append(b.api.Services, svc)
-	}
-	for i, sc := range b.cfg.Services {
-		svc := b.api.Services[i]
-		for _, n := range sc.Nest {
-			if _, ok := byName[n]; !ok {
-				return fmt.Errorf("sdk: services[%s].nest: %s is not the name of a selected service", svc.Name, n)
-			}
-			if n == svc.Name {
-				return fmt.Errorf("sdk: services[%s].nest: a service cannot nest itself", svc.Name)
-			}
-			svc.Nested = append(svc.Nested, n)
-		}
-	}
-	var types []string
-	for _, r := range b.resources {
-		types = append(types, r.Type)
-	}
-	sort.Strings(types)
-	used := map[string]bool{}
-	b.api.Walk(func(s *Service) {
-		if s.Resource != "" {
-			used[s.Resource] = true
-		}
-		for _, m := range s.Methods {
-			if m.Resource != "" {
-				used[m.Resource] = true
-			}
-		}
-	})
-	for _, t := range types {
-		if used[t] {
-			b.api.Resources = append(b.api.Resources, b.resources[t])
-		}
-	}
-	return nil
-}
-
-// methodPlan is one method before placement in the tree.
-type methodPlan struct {
-	method   *Method
-	resource string
-}
-
-func (b *builder) service(sd protoreflect.ServiceDescriptor, sc config.Service) (*Service, error) {
-	var plans []*methodPlan
-	k, err := b.kiln()
-	if err != nil {
-		return nil, err
-	}
-	gs := k.services[string(sd.FullName())]
-	if gs == nil {
-		return nil, fmt.Errorf("sdk: kiln has no service %s", sd.FullName())
-	}
-	for i := range gs.Methods {
-		gm := &gs.Methods[i]
-		mc := b.cfg.Methods[gm.Name]
-		if mc.Exclude {
-			continue
-		}
-		m, err := b.method(gm)
-		if err != nil {
-			return nil, err
-		}
-		if mc.Name != "" {
-			m.Name = mc.Name
-		}
-		plans = append(plans, &methodPlan{method: m, resource: m.Resource})
-	}
-
-	// The service's resources and the tree they form.
-	inService := map[string]bool{}
-	for _, p := range plans {
-		if p.resource != "" {
-			inService[p.resource] = true
-		}
-	}
-	parentIn := func(t string) string {
-		for _, p := range b.resources[t].Parents {
-			if inService[p] {
-				return p
-			}
-		}
-		return ""
-	}
-	var tops []string
-	for t := range inService {
-		if parentIn(t) == "" {
-			tops = append(tops, t)
-		}
-	}
-	sort.Strings(tops)
-	primary := ""
-	switch {
-	case len(tops) == 1:
-		primary = tops[0]
-	case len(tops) > 1:
-		// The resource the service is named after.
-		stem := strings.TrimSuffix(string(sd.Name()), "Service")
-		for _, t := range tops {
-			r := b.resources[t]
-			if Pascal(r.Singular) == stem || Pascal(r.Plural) == stem {
-				primary = t
-			}
-		}
-	}
-
-	root := &Service{
-		Proto: string(sd.FullName()), ProtoName: string(sd.Name()), Package: string(sd.ParentFile().Package()),
-		File: sd.ParentFile().Path(), DefaultHost: defaultHost(sd), Resource: primary,
-		Doc: comment(sd), Deprecated: deprecated(sd), Hidden: sc.Hidden,
-	}
-	if sc.Doc != "" {
-		root.Doc = sc.Doc
-	}
-	root.Name = sc.Name
-	if root.Name == "" {
-		if primary != "" {
-			root.Name = Pascal(b.resources[primary].Plural)
-		} else {
-			root.Name = Pascal(strings.TrimSuffix(string(sd.Name()), "Service"))
-		}
-	}
-	root.Key = sc.Key
-	if root.Key == "" {
-		root.Key = Snake(root.Name)
-	}
-	root.TypeName = sc.Type
-	if root.TypeName == "" {
-		root.TypeName = b.singularName(root.Name, primary) + "Service"
-	}
-	root.Path = []string{root.Name}
-
-	nodes := map[string]*Service{}
-	if primary != "" {
-		nodes[primary] = root
-	}
-	var node func(t string) *Service
-	node = func(t string) *Service {
-		if n, ok := nodes[t]; ok {
-			return n
-		}
-		parent := root
-		if p := parentIn(t); p != "" {
-			parent = node(p)
-		}
-		r := b.resources[t]
-		n := &Service{
-			Name: Pascal(r.Plural), Key: root.Key, Proto: root.Proto, ProtoName: root.ProtoName,
-			Package: root.Package, File: root.File, DefaultHost: root.DefaultHost, Resource: t,
-		}
-		n.TypeName = strings.TrimSuffix(parent.TypeName, "Service") + Pascal(r.Singular) + "Service"
-		n.Path = append(append([]string(nil), parent.Path...), n.Name)
-		parent.Children = append(parent.Children, n)
-		nodes[t] = n
-		return n
-	}
-	for _, p := range plans {
-		target := root
-		if p.resource != "" {
-			target = node(p.resource)
-		}
-		target.Methods = append(target.Methods, p.method)
-	}
-	// Two methods of one node must not share a verb.
-	var check func(*Service) error
-	check = func(s *Service) error {
-		seen := map[string]string{}
-		for _, m := range s.Methods {
-			if other, ok := seen[m.Name]; ok {
-				return fmt.Errorf("sdk: %s and %s both become %s.%s; rename one in sdk.yaml:\n  methods:\n    %s: {name: <Verb>}",
-					other, m.FullName, strings.Join(s.Path, "."), m.Name, m.FullName)
-			}
-			seen[m.Name] = m.FullName
-			if m.Pagination != nil {
-				seen[m.Name+"AutoPaging"] = m.FullName
-			}
-		}
-		for _, c := range s.Children {
-			if err := check(c); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	return root, check(root)
-}
-
-// singularName is a field name's singular: the resource's singular when the
-// name is the resource's plural, else Singular.
-func (b *builder) singularName(name, resource string) string {
-	if resource != "" {
-		r := b.resources[resource]
-		if Pascal(r.Plural) == name {
-			return Pascal(r.Singular)
-		}
-	}
-	return Singular(name)
-}
-
-func (b *builder) buildClient() error {
-	c := b.cfg.Client
-	endpoint := c.Endpoint
-	if endpoint == "" {
-		for _, s := range b.api.Services {
-			if s.DefaultHost != "" {
-				endpoint = s.DefaultHost
-				break
-			}
-		}
-	}
-	if endpoint == "" {
-		return errors.New("sdk: no endpoint: set client.endpoint in sdk.yaml (no selected service has google.api.default_host)")
-	}
-	host, port, target := endpoint, 443, ""
-	if strings.HasPrefix(endpoint, "unix:") {
-		// A Unix socket, as gRPC names it: unix:path or unix:///abs/path.
-		if strings.TrimPrefix(strings.TrimPrefix(endpoint, "unix:"), "//") == "" {
-			return fmt.Errorf("sdk: client.endpoint: no socket path in %q (unix:///abs/path.sock or unix:rel/path.sock)", endpoint)
-		}
-		host, port, target = "localhost", 0, endpoint
-	} else if h, p, err := net.SplitHostPort(endpoint); err == nil {
-		n, err := strconv.Atoi(p)
-		if err != nil {
-			return fmt.Errorf("sdk: client.endpoint: bad port in %q", endpoint)
-		}
-		host, port = h, n
-	}
-	b.api.Client = Client{
-		Host: host, Port: port, Target: target, TLS: c.TLSEnabled(), EnvPrefix: c.EnvPrefix,
-		Auth: c.Auth.Type, Metadata: c.Metadata, TimeoutSeconds: c.TimeoutDuration().Seconds(),
-		MaxRetries: c.Retries(),
-	}
-	if c.Auth.Type != config.AuthNone {
-		b.api.Client.AuthHeader, b.api.Client.AuthEnv = c.Auth.Header, c.Auth.Env
-	}
-	return nil
-}
-
-// checkNames refuses an SDK whose service type names collide with each
-// other, with an API type, or with a name the backend reserves.
-func (b *builder) checkNames() error {
-	taken := map[string]string{}
-	for _, r := range b.opts.Reserved {
-		taken[r] = "a name the SDK itself declares"
-	}
-	for _, m := range b.api.Messages {
-		if len(m.Path) == 0 && b.opts.Flatten {
-			if what, ok := taken[m.Name]; ok {
-				return fmt.Errorf("sdk: message %s takes the name %s, already %s; rename it in sdk.yaml:\n  naming:\n    rename:\n      %s: <NewName>", m.FullName, m.Name, what, m.FullName)
-			}
-			taken[m.Name] = "message " + m.FullName
-		}
-	}
-	for _, e := range b.api.Enums {
-		if len(e.Path) == 0 && b.opts.Flatten {
-			if what, ok := taken[e.Name]; ok {
-				return fmt.Errorf("sdk: enum %s takes the name %s, already %s; rename it in sdk.yaml:\n  naming:\n    rename:\n      %s: <NewName>", e.FullName, e.Name, what, e.FullName)
-			}
-			taken[e.Name] = "enum " + e.FullName
-		}
-	}
-	var err error
-	b.api.Walk(func(s *Service) {
-		if err != nil {
-			return
-		}
-		if what, ok := taken[s.TypeName]; ok {
-			err = fmt.Errorf("sdk: service %s (%s) takes the type name %s, already %s; set type: for it in sdk.yaml", strings.Join(s.Path, "."), s.Proto, s.TypeName, what)
-			return
-		}
-		taken[s.TypeName] = "service " + strings.Join(s.Path, ".")
-	})
-	return err
+	return out
 }

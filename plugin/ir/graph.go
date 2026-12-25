@@ -16,10 +16,12 @@ import (
 
 	"github.com/the-protobuf-project/kiln/abi/go/factsv1"
 	"github.com/the-protobuf-project/kiln/abi/go/irv1"
+	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 )
 
 // kiln is kiln's output for every file of the request.
 type kiln struct {
+	gen   *plugin.Gen
 	ir    *irv1.Document
 	facts *factsv1.Document
 	nodes map[factsv1.Name]*factsv1.Node
@@ -32,6 +34,7 @@ type kiln struct {
 	services map[string]*irv1.Service
 	files    map[string]*irv1.File
 	fileOf   map[string]string
+	names    map[string]bool // every declared name, made by declares
 }
 
 // kiln returns kiln's graph and facts, reading them on first use.
@@ -60,7 +63,7 @@ func (b *builder) kiln() (*kiln, error) {
 		k.files[f.Name] = f
 		for j := range f.Services {
 			s := &f.Services[j]
-			k.services[s.Name] = s
+			k.services[s.Name], k.fileOf[s.Name] = s, f.Name
 			for l := range s.Methods {
 				k.methods[s.Methods[l].Name] = &s.Methods[l]
 				k.fileOf[s.Methods[l].Name] = f.Name
@@ -69,6 +72,10 @@ func (b *builder) kiln() (*kiln, error) {
 		walkGraph(f.Messages, func(m *irv1.Message) { k.msgs[m.Name], k.fileOf[m.Name] = m, f.Name })
 		walkEnums(f, func(e *irv1.Enum) { k.enums[e.Name], k.fileOf[e.Name] = e, f.Name })
 	}
+	for _, f := range g.Request.GetProtoFile() {
+		b.order = append(b.order, f.GetName())
+	}
+	k.gen = g
 	b.k = k
 	return b.k, nil
 }

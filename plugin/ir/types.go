@@ -39,8 +39,8 @@ func (b *builder) collectTypes() error {
 		b.typeFiles[path] = true
 		queue = append(queue, f)
 	}
-	for _, sd := range b.services {
-		for _, m := range k.services[string(sd.FullName())].Methods {
+	for _, s := range b.services {
+		for _, m := range s.Methods {
 			enqueue(k.fileOf[m.Input])
 			enqueue(k.fileOf[m.Output])
 		}

@@ -11,7 +11,10 @@ import (
 	"sort"
 	"strings"
 
+	"google.golang.org/genproto/googleapis/api/annotations"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/the-protobuf-project/kiln/abi/go/factsv1"
 	"github.com/the-protobuf-project/kiln/abi/go/irv1"
@@ -130,9 +133,10 @@ func (b *builder) collectParents(k *kiln, decls []resourceDecl) error {
 }
 
 // nameField is the resource's name_field. kiln's graph does not carry it
-// (TEMPORARY, kiln issue to file), so it is read from the descriptor.
+// (TEMPORARY: kiln's Resource has no name_field), so it is read from the
+// message's google.api.resource option, through the request's descriptors.
 func (b *builder) nameField(msg string) string {
-	d, err := b.reg.FindDescriptorByName(protoreflect.FullName(msg))
+	d, err := b.k.gen.Files.FindDescriptorByName(protoreflect.FullName(msg))
 	if err != nil {
 		return ""
 	}
@@ -140,8 +144,7 @@ func (b *builder) nameField(msg string) string {
 	if !ok {
 		return ""
 	}
-	if rd := messageResource(md); rd != nil {
-		return rd.GetNameField()
-	}
-	return ""
+	opts, _ := md.Options().(*descriptorpb.MessageOptions)
+	r, _ := proto.GetExtension(opts, annotations.E_Resource).(*annotations.ResourceDescriptor)
+	return r.GetNameField()
 }

@@ -25,8 +25,8 @@ func (b *builder) checkBindings() error {
 		return err
 	}
 	selected := map[string]bool{}
-	for _, sd := range b.services {
-		selected[sd.ParentFile().Path()] = true
+	for _, p := range b.serviceFiles() {
+		selected[p] = true
 	}
 	var routes []*httprule.Route
 	for i := range k.ir.Files {
