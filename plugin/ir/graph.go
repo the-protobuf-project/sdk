@@ -10,6 +10,7 @@ package ir
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/the-protobuf-project/kiln/abi/go/factsv1"
 	"github.com/the-protobuf-project/kiln/abi/go/irv1"
@@ -20,6 +21,9 @@ type kiln struct {
 	ir    *irv1.Document
 	facts *factsv1.Document
 	nodes map[factsv1.Name]*factsv1.Node
+	// methods and msgs index the graph by full name.
+	methods map[string]*irv1.Method
+	msgs    map[string]*irv1.Message
 }
 
 // kiln returns kiln's graph and facts, reading them on first use.
@@ -39,7 +43,18 @@ func (b *builder) kiln() (*kiln, error) {
 	if err != nil {
 		return nil, fmt.Errorf("sdk: kiln: %w", err)
 	}
-	b.k = &kiln{ir: doc, facts: facts, nodes: facts.Index()}
+	k := &kiln{ir: doc, facts: facts, nodes: facts.Index(),
+		methods: map[string]*irv1.Method{}, msgs: map[string]*irv1.Message{}}
+	for i := range doc.Files {
+		f := &doc.Files[i]
+		for j := range f.Services {
+			for l := range f.Services[j].Methods {
+				k.methods[f.Services[j].Methods[l].Name] = &f.Services[j].Methods[l]
+			}
+		}
+		walkGraph(f.Messages, func(m *irv1.Message) { k.msgs[m.Name] = m })
+	}
+	b.k = k
 	return b.k, nil
 }
 
@@ -58,6 +73,24 @@ func (k *kiln) fact(kind, name, file, key string, v any) (bool, error) {
 		return false, fmt.Errorf("sdk: kiln fact %s of %s: %w", key, name, err)
 	}
 	return true, nil
+}
+
+// lastName is the last part of a full name: a field's own name.
+func lastName(full string) string {
+	if i := strings.LastIndexByte(full, '.'); i >= 0 {
+		return full[i+1:]
+	}
+	return full
+}
+
+// fieldNamed is the field of m with that own name.
+func fieldNamed(m *irv1.Message, name string) *irv1.Field {
+	for i := range m.Fields {
+		if lastName(m.Fields[i].Name) == name {
+			return &m.Fields[i]
+		}
+	}
+	return nil
 }
 
 // walkGraph calls fn for each message and, after it, those nested in it.

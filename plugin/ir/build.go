@@ -11,19 +11,14 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"path"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/the-protobuf-project/protokit/service"
-	"google.golang.org/protobuf/compiler/protogen"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
-	"google.golang.org/protobuf/types/pluginpb"
 
 	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/plugin/config"
@@ -72,7 +67,6 @@ func Build(graph Graph, files []*descriptorpb.FileDescriptorProto, toGenerate []
 	}
 	steps := []func() error{
 		func() error { return b.selectServices(toGenerate) },
-		func() error { return b.protokit(files) },
 		b.collectResources,
 		b.collectTypes,
 		b.nameTypes,
@@ -109,9 +103,6 @@ type builder struct {
 	// or implies them, before sdk.yaml's overrides: methods are named after
 	// these (CreateOrganizationalUnit), whatever the SDK calls the resource.
 	protoNames map[string][2]string
-	// pk is protokit's service IR of the selected services' methods, by
-	// full method name: AIP classification, HTTP bindings, signatures.
-	pk map[string]*service.Method
 }
 
 func (b *builder) file(path string) protoreflect.FileDescriptor {
@@ -642,258 +633,6 @@ func (b *builder) singularName(name, resource string) string {
 	return Singular(name)
 }
 
-// standard maps protokit's AIP classification to the SDK's kind and verb,
-// and whether the method is named after the resource's plural.
-var standard = map[service.MethodPattern]struct {
-	prefix string
-	kind   Kind
-	plural bool
-	sdk    string
-}{
-	service.PatternCreate:      {"Create", KindCreate, false, "New"},
-	service.PatternGet:         {"Get", KindGet, false, "Get"},
-	service.PatternUpdate:      {"Update", KindUpdate, false, "Update"},
-	service.PatternDelete:      {"Delete", KindDelete, false, "Delete"},
-	service.PatternUndelete:    {"Undelete", KindUndelete, false, "Undelete"},
-	service.PatternList:        {"List", KindList, true, "List"},
-	service.PatternBatchGet:    {"BatchGet", KindBatchGet, true, "BatchGet"},
-	service.PatternBatchCreate: {"BatchCreate", KindBatchCreate, true, "BatchNew"},
-	service.PatternBatchUpdate: {"BatchUpdate", KindBatchUpdate, true, "BatchUpdate"},
-	service.PatternBatchDelete: {"BatchDelete", KindBatchDelete, true, "BatchDelete"},
-}
-
-// method classifies one RPC.
-func (b *builder) method(md protoreflect.MethodDescriptor) (*Method, error) {
-	m := &Method{
-		RPC: string(md.Name()), FullName: string(md.FullName()),
-		GRPCPath: fmt.Sprintf("/%s/%s", md.Parent().FullName(), md.Name()),
-		Input:    string(md.Input().FullName()), OutputType: string(md.Output().FullName()),
-		Doc: comment(md), Deprecated: deprecated(md),
-	}
-	pm := b.pk[string(md.FullName())]
-	if pm != nil {
-		for i, bd := range pm.Bindings {
-			h := &HTTPRule{Method: bd.HTTPMethod, Path: bd.Template.Raw, Verb: bd.Verb}
-			if bd.Body != nil {
-				if bd.Body.Wildcard {
-					h.Body = "*"
-				} else if bd.Body.Field != nil {
-					h.Body = strings.Join(bd.Body.Field.Proto, ".")
-				}
-			}
-			for _, pp := range bd.PathParams {
-				h.PathParams = append(h.PathParams, strings.Join(pp.Path.Proto, "."))
-			}
-			if i == 0 {
-				m.HTTP = h
-			} else {
-				m.AdditionalHTTP = append(m.AdditionalHTTP, h)
-			}
-		}
-		m.Signatures = pm.Signatures
-	}
-	if m.OutputType != "google.protobuf.Empty" {
-		m.Output = m.OutputType
-	}
-	switch {
-	case md.IsStreamingClient() && md.IsStreamingServer():
-		m.Streaming = BidiStreaming
-	case md.IsStreamingClient():
-		m.Streaming = ClientStreaming
-	case md.IsStreamingServer():
-		m.Streaming = ServerStreaming
-	}
-	m.LRO = m.OutputType == "google.longrunning.Operation"
-	in := md.Input()
-
-	for i := 0; i < in.Fields().Len(); i++ {
-		f := in.Fields().Get(i)
-		for _, bh := range fieldBehaviors(f) {
-			if bh == "REQUIRED" {
-				m.Required = append(m.Required, string(f.Name()))
-			}
-		}
-	}
-
-	// Standard methods, as protokit classifies them, on the resource their
-	// name names.
-	name := string(md.Name())
-	if pm != nil {
-		if v, ok := standard[pm.Pattern]; ok {
-			if rest, ok := strings.CutPrefix(name, v.prefix); ok && rest != "" {
-				if t := b.resourceNamed(rest, v.plural); t != "" {
-					m.Kind, m.Name, m.Resource = v.kind, v.sdk, t
-				}
-			}
-		}
-	}
-	if m.Kind == "" {
-		// Custom methods: on a resource named by `name`, or on a collection
-		// named by `parent`.
-		if t := b.referenced(in, "name", false); t != "" {
-			m.Kind, m.Resource = KindCustom, t
-		} else if t := b.referenced(in, "parent", true); t != "" {
-			m.Kind, m.Resource = KindCustom, t
-		} else {
-			m.Kind = KindService
-			m.Name = name
-		}
-		if m.Kind == KindCustom {
-			if m.HTTP != nil {
-				m.Verb = m.HTTP.Verb
-			}
-			r := b.resources[m.Resource]
-			switch {
-			case m.Verb != "":
-				m.Name = Pascal(m.Verb)
-			default:
-				pn := b.protoNames[m.Resource]
-				m.Name = stripWord(name, Pascal(r.Singular), Pascal(r.Plural), Pascal(pn[0]), Pascal(pn[1]))
-			}
-			if m.Name == "" {
-				m.Name = name
-			}
-		}
-	}
-
-	// Roles of request fields.
-	if f := in.Fields().ByName("name"); f != nil && f.Kind() == protoreflect.StringKind {
-		m.NameField = "name"
-	}
-	if f := in.Fields().ByName("parent"); f != nil && f.Kind() == protoreflect.StringKind {
-		m.ParentField = "parent"
-	}
-	if m.Resource != "" {
-		r := b.resources[m.Resource]
-		if r.Message != "" {
-			for i := 0; i < in.Fields().Len(); i++ {
-				f := in.Fields().Get(i)
-				if f.Message() != nil && string(f.Message().FullName()) == r.Message && !f.IsList() {
-					m.ResourceField = string(f.Name())
-					break
-				}
-			}
-		}
-		for _, sing := range []string{r.Singular, b.protoNames[m.Resource][0]} {
-			if id := in.Fields().ByName(protoreflect.Name(Snake(sing) + "_id")); id != nil && m.Kind == KindCreate {
-				m.IDField = string(id.Name())
-			}
-		}
-	}
-	if f := in.Fields().ByName("update_mask"); f != nil && f.Message() != nil && f.Message().FullName() == "google.protobuf.FieldMask" {
-		m.UpdateMaskField = "update_mask"
-	}
-	if f := in.Fields().ByName("etag"); f != nil && f.Kind() == protoreflect.StringKind {
-		m.EtagField = "etag"
-	}
-	m.Pagination = pagination(md)
-	return m, nil
-}
-
-// resourceNamed finds the resource whose singular (or plural) is rest in
-// PascalCase.
-func (b *builder) resourceNamed(rest string, plural bool) string {
-	var found []string
-	for t, r := range b.resources {
-		names := [][2]string{{r.Singular, r.Plural}, b.protoNames[t]}
-		for _, nm := range names {
-			n := nm[0]
-			if plural {
-				n = nm[1]
-			}
-			if Pascal(n) == rest {
-				found = append(found, t)
-				break
-			}
-		}
-	}
-	if len(found) == 0 {
-		return ""
-	}
-	sort.Strings(found)
-	// Prefer a resource backed by a message in the input.
-	for _, t := range found {
-		if b.resources[t].Message != "" {
-			return t
-		}
-	}
-	return found[0]
-}
-
-// referenced is the resource type field's resource_reference names (its
-// type, or child type for a parent).
-func (b *builder) referenced(in protoreflect.MessageDescriptor, field string, child bool) string {
-	f := in.Fields().ByName(protoreflect.Name(field))
-	if f == nil || f.Kind() != protoreflect.StringKind {
-		return ""
-	}
-	ref := resourceReference(f)
-	if ref == nil {
-		return ""
-	}
-	t := ref.Type
-	if child {
-		t = ref.ChildType
-	}
-	if _, ok := b.resources[t]; !ok {
-		return ""
-	}
-	return t
-}
-
-// stripWord removes the first of words found in name: RotateWebhookSecret
-// without Webhook is RotateSecret.
-func stripWord(name string, words ...string) string {
-	for _, w := range words {
-		if w != "" && strings.Contains(name, w) {
-			return strings.Replace(name, w, "", 1)
-		}
-	}
-	return name
-}
-
-// pagination recognizes AIP-158 paging.
-func pagination(md protoreflect.MethodDescriptor) *Pagination {
-	in, out := md.Input(), md.Output()
-	size := in.Fields().ByName("page_size")
-	if size == nil {
-		size = in.Fields().ByName("max_results")
-	}
-	tok, next := in.Fields().ByName("page_token"), out.Fields().ByName("next_page_token")
-	if size == nil || tok == nil || next == nil || md.IsStreamingServer() || md.IsStreamingClient() {
-		return nil
-	}
-	if (size.Kind() != protoreflect.Int32Kind && size.Kind() != protoreflect.Uint32Kind) ||
-		tok.Kind() != protoreflect.StringKind || next.Kind() != protoreflect.StringKind {
-		return nil
-	}
-	// The items: the repeated field, or with several, the first by number
-	// (GAPIC's choice).
-	var items protoreflect.FieldDescriptor
-	for i := 0; i < out.Fields().Len(); i++ {
-		f := out.Fields().Get(i)
-		if !f.IsList() && !f.IsMap() {
-			continue
-		}
-		if items == nil || f.Number() < items.Number() {
-			items = f
-		}
-	}
-	if items == nil || items.IsMap() {
-		return nil
-	}
-	p := &Pagination{
-		PageSizeField: string(size.Name()), PageTokenField: string(tok.Name()),
-		NextPageTokenField: string(next.Name()), ItemsField: string(items.Name()),
-	}
-	if items.Message() != nil {
-		p.ItemType, p.ItemIsMessage = string(items.Message().FullName()), true
-	} else {
-		p.ItemType = kindName(items)
-	}
-	return p
-}
-
 // collectErrors reads the error domains of every package a selected service
 // or an API type lives in.
 func (b *builder) collectErrors() error {
@@ -1083,45 +822,4 @@ func (b *builder) checkNames() error {
 		taken[s.TypeName] = "service " + strings.Join(s.Path, ".")
 	})
 	return err
-}
-
-// protokit builds protokit's service IR over the selected services' files:
-// the AIP classification, HTTP bindings and method signatures of every
-// method, read the way the rest of the-protobuf-project's generators read
-// them.
-func (b *builder) protokit(files []*descriptorpb.FileDescriptorProto) error {
-	gen := map[string]bool{}
-	for _, sd := range b.services {
-		gen[sd.ParentFile().Path()] = true
-	}
-	req := &pluginpb.CodeGeneratorRequest{}
-	for _, f := range files {
-		f = proto.Clone(f).(*descriptorpb.FileDescriptorProto)
-		if f.GetOptions().GetGoPackage() == "" {
-			// protogen insists on a Go package; this one is never emitted.
-			if f.Options == nil {
-				f.Options = &descriptorpb.FileOptions{}
-			}
-			f.Options.GoPackage = proto.String("sdk.invalid/" + path.Dir(f.GetName()) + ";p")
-		}
-		req.ProtoFile = append(req.ProtoFile, f)
-		if gen[f.GetName()] {
-			req.FileToGenerate = append(req.FileToGenerate, f.GetName())
-		}
-	}
-	plugin, err := protogen.Options{}.New(req)
-	if err != nil {
-		return fmt.Errorf("sdk: descriptors: %w", err)
-	}
-	ir, err := service.Build(plugin, service.Options{})
-	if err != nil {
-		return fmt.Errorf("sdk: %w", err)
-	}
-	b.pk = map[string]*service.Method{}
-	for _, s := range ir.Services {
-		for _, m := range s.Methods {
-			b.pk[m.FullName] = m
-		}
-	}
-	return nil
 }
