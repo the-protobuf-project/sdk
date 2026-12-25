@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"strings"
 
-	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/the-protobuf-project/sdk/plugin/ir"
@@ -68,34 +67,25 @@ func (g *gen) methodView(s *svcView, m *ir.Method) (*methodView, error) {
 			continue
 		}
 		mv.Fill = append(mv.Fill, name)
-		if f.Oneof != nil && !f.Oneof.Desc.IsSynthetic() {
+		if o := f.ContainingOneof(); o != nil && !o.IsSynthetic() {
 			continue
 		}
 		check := ""
 		switch {
-		case f.Desc.IsList() || f.Desc.IsMap():
-			check = "len(params.Get" + f.GoName + "()) == 0"
-		case f.Desc.Kind() == protoreflect.StringKind:
-			check = "params.Get" + f.GoName + `() == ""`
-		case f.Desc.Kind() == protoreflect.BytesKind:
-			check = "len(params.Get" + f.GoName + "()) == 0"
-		case f.Desc.Kind() == protoreflect.MessageKind:
-			check = "params.Get" + f.GoName + "() == nil"
+		case f.IsList() || f.IsMap():
+			check = "len(params.Get" + g.field(f) + "()) == 0"
+		case f.Kind() == protoreflect.StringKind:
+			check = "params.Get" + g.field(f) + `() == ""`
+		case f.Kind() == protoreflect.BytesKind:
+			check = "len(params.Get" + g.field(f) + "()) == 0"
+		case f.Kind() == protoreflect.MessageKind:
+			check = "params.Get" + g.field(f) + "() == nil"
 		default:
 			continue // a scalar's zero value may be meant
 		}
-		mv.Required = append(mv.Required, requiredField{Proto: name, GoName: f.GoName, Check: check})
+		mv.Required = append(mv.Required, requiredField{Proto: name, GoName: g.field(f), Check: check})
 	}
 	return mv, nil
-}
-
-func fieldByName(m *protogen.Message, name string) *protogen.Field {
-	for _, f := range m.Fields {
-		if string(f.Desc.Name()) == name {
-			return f
-		}
-	}
-	return nil
 }
 
 func scalarGo(kind string) string {
@@ -156,5 +146,5 @@ func (g *gen) modifyView(s *svcView) *modifyView {
 	if rf == nil || mf == nil {
 		return nil
 	}
-	return &modifyView{Get: get, Update: upd, ResourceField: upd.M.ResourceField, ResourceGo: rf.GoName, MaskGo: mf.GoName, NameGo: "Name"}
+	return &modifyView{Get: get, Update: upd, ResourceField: upd.M.ResourceField, ResourceGo: g.field(rf), MaskGo: g.field(mf), NameGo: "Name"}
 }

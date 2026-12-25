@@ -6,7 +6,6 @@ package golang
 import (
 	"strings"
 
-	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -22,13 +21,12 @@ var wellKnown = map[string]string{
 }
 
 // placeholder is an example value of a field for snippets.
-func (g *gen) placeholder(f *protogen.Field, depth int) string {
+func (g *gen) placeholder(f protoreflect.FieldDescriptor, depth int) string {
 	switch {
-	case f.Desc.IsMap():
-		k, v := f.Message.Fields[0], f.Message.Fields[1]
-		return g.fieldGoType(f) + "{" + g.scalar(k, "key") + ": " + g.elem(v, depth) + "}"
-	case f.Desc.IsList():
-		if f.Desc.Kind() == protoreflect.MessageKind {
+	case f.IsMap():
+		return g.fieldGoType(f) + "{" + g.scalar(f.MapKey(), "key") + ": " + g.elem(f.MapValue(), depth) + "}"
+	case f.IsList():
+		if f.Kind() == protoreflect.MessageKind {
 			return g.fieldGoType(f) + "{" + strings.TrimPrefix(g.elem(f, depth), "&"+strings.TrimPrefix(strings.TrimPrefix(g.fieldGoType(f), "[]"), "*")) + "}"
 		}
 		return g.fieldGoType(f) + "{" + g.elem(f, depth) + "}"
@@ -37,35 +35,36 @@ func (g *gen) placeholder(f *protogen.Field, depth int) string {
 }
 
 // elem is a value of one element of f.
-func (g *gen) elem(f *protogen.Field, depth int) string {
-	switch f.Desc.Kind() {
+func (g *gen) elem(f protoreflect.FieldDescriptor, depth int) string {
+	switch f.Kind() {
 	case protoreflect.MessageKind, protoreflect.GroupKind:
-		if v, ok := wellKnown[string(f.Message.Desc.FullName())]; ok {
+		if v, ok := wellKnown[string(f.Message().FullName())]; ok {
 			return v
 		}
-		if f.Message.Desc.FullName() == "google.protobuf.FieldMask" {
+		if f.Message().FullName() == "google.protobuf.FieldMask" {
 			return `&fieldmaskpb.FieldMask{Paths: []string{"display_name"}}`
 		}
-		t := "&" + g.qualified(f.Message.GoIdent)
+		t := "&" + g.qualified(g.types.names.Message(f.Message()))
 		if depth > 2 {
 			return t + "{}"
 		}
-		return t + g.literal(f.Message, nil, depth, nil)
+		return t + g.literal(f.Message(), nil, depth, nil)
 	case protoreflect.EnumKind:
-		for _, v := range f.Enum.Values {
-			if v.Desc.Number() != 0 {
-				return g.qualified(v.GoIdent)
+		vs := f.Enum().Values()
+		for i := 0; i < vs.Len(); i++ {
+			if vs.Get(i).Number() != 0 {
+				return g.qualified(g.types.names.EnumValue(vs.Get(i)))
 			}
 		}
-		return g.qualified(f.Enum.Values[0].GoIdent)
+		return g.qualified(g.types.names.EnumValue(vs.Get(0)))
 	}
-	return g.scalar(f, kebab(string(f.Desc.Name())))
+	return g.scalar(f, kebab(string(f.Name())))
 }
 
 // scalar is a value of a scalar field; text is what a string holds when the
 // field names no resource.
-func (g *gen) scalar(f *protogen.Field, text string) string {
-	switch f.Desc.Kind() {
+func (g *gen) scalar(f protoreflect.FieldDescriptor, text string) string {
+	switch f.Kind() {
 	case protoreflect.StringKind:
 		if p := g.examplePattern(f); p != "" {
 			return `"` + p + `"`

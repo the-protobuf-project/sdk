@@ -27,9 +27,9 @@ func (fi *fileImports) typ(full string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("no Go type for %s", full)
 	}
-	if string(id.GoImportPath) == fi.self {
-		return id.GoName, nil
+	if id.ImportPath == fi.self {
+		return id.Name, nil
 	}
-	fi.add(string(id.GoImportPath))
-	return declaredName(string(id.GoImportPath), fi.g.types.pkgName) + "." + id.GoName, nil
+	fi.add(id.ImportPath)
+	return declaredName(id.ImportPath, fi.g.types.pkgName) + "." + id.Name, nil
 }

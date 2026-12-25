@@ -20,7 +20,7 @@ func (g *gen) testCases(v *sdkView) {
 				tc.NextTokenGo = ir.Pascal(p.NextPageTokenField)
 				if out := g.message(m.Result); out != nil {
 					if f := fieldByName(out, p.NextPageTokenField); f != nil {
-						tc.NextTokenGo = f.GoName
+						tc.NextTokenGo = g.field(f)
 					}
 				}
 			}

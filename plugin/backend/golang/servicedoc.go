@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"strings"
 
-	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/the-protobuf-project/sdk/plugin/ir"
@@ -35,14 +34,15 @@ func (g *gen) serviceDoc(s *svcView) (*serviceDoc, error) {
 			required[f] = true
 		}
 		if in != nil {
-			for _, f := range in.Fields {
+			for i := 0; i < in.Fields().Len(); i++ {
+				f := in.Fields().Get(i)
 				req := ""
-				if required[string(f.Desc.Name())] {
+				if required[string(f.Name())] {
 					req = "yes"
 				}
 				md.Fields = append(md.Fields, fieldDoc{
-					Name: string(f.Desc.Name()), GoName: f.GoName, Type: g.fieldGoType(f), Required: req,
-					Doc: firstSentence(strings.TrimSpace(f.Comments.Leading.String())),
+					Name: string(f.Name()), GoName: g.field(f), Type: g.fieldGoType(f), Required: req,
+					Doc: firstSentence(strings.TrimSpace(leading(f))),
 				})
 			}
 		}
@@ -87,12 +87,12 @@ func (g *gen) snippet(s *svcView, m *methodView) string {
 // literal is the body of a composite literal of msg setting fields (or,
 // when fields is nil, msg's own REQUIRED fields), indented for depth. names
 // are example values of string fields, by field name.
-func (g *gen) literal(msg *protogen.Message, fields []string, depth int, names map[string]string) string {
+func (g *gen) literal(msg protoreflect.MessageDescriptor, fields []string, depth int, names map[string]string) string {
 	if msg == nil {
 		return "{}"
 	}
 	if fields == nil {
-		if im := g.api.Message(string(msg.Desc.FullName())); im != nil {
+		if im := g.api.Message(string(msg.FullName())); im != nil {
 			for _, f := range im.Fields {
 				if hasBehavior(f, "REQUIRED") && !hasBehavior(f, "OUTPUT_ONLY") {
 					fields = append(fields, f.Name)
@@ -108,12 +108,12 @@ func (g *gen) literal(msg *protogen.Message, fields []string, depth int, names m
 			continue
 		}
 		v, ok := names[name]
-		if ok && f.Desc.Kind() == protoreflect.StringKind && !f.Desc.IsList() {
+		if ok && f.Kind() == protoreflect.StringKind && !f.IsList() {
 			v = `"` + v + `"`
 		} else {
 			v = g.placeholder(f, depth+1)
 		}
-		lines = append(lines, fmt.Sprintf("%s%s: %s,", ind, f.GoName, v))
+		lines = append(lines, fmt.Sprintf("%s%s: %s,", ind, g.field(f), v))
 	}
 	if len(lines) == 0 {
 		return "{}"

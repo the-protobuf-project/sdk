@@ -39,7 +39,7 @@ func (ts *typeSet) resourceNames(api *ir.API) ([]genFile, error) {
 			continue
 		}
 		id, ok := ts.goName[r.Message]
-		if !ok || !strings.HasPrefix(string(id.GoImportPath), ts.module+"/pb/") {
+		if !ok || !strings.HasPrefix(id.ImportPath, ts.module+"/pb/") {
 			continue
 		}
 		p := r.Patterns[0]
@@ -50,13 +50,13 @@ func (ts *typeSet) resourceNames(api *ir.API) ([]genFile, error) {
 		if len(vars) == 0 {
 			continue
 		}
-		e := entry{goName: id.GoName, pattern: p, vars: vars}
+		e := entry{goName: id.Name, pattern: p, vars: vars}
 		if m := api.Message(r.Message); m != nil {
 			if f := m.Field("name"); f != nil && f.Type == "string" && !f.Repeated {
 				e.hasName = true
 			}
 		}
-		byPkg[string(id.GoImportPath)] = append(byPkg[string(id.GoImportPath)], e)
+		byPkg[id.ImportPath] = append(byPkg[id.ImportPath], e)
 	}
 	paths := make([]string, 0, len(byPkg))
 	for p := range byPkg {

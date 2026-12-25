@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/the-protobuf-project/sdk/plugin/ir"
 )
@@ -67,16 +67,12 @@ func singularKebab(collection string) string {
 // examplePattern is an example name for a field referring to a resource:
 // its pattern with each variable filled in ("organizationalUnits/{site}" is
 // "organizationalUnits/my-site"), or "" when the field refers to none.
-func (g *gen) examplePattern(f *protogen.Field) string {
-	parent := f.Parent
-	if parent == nil {
-		return ""
-	}
-	im := g.api.Message(string(parent.Desc.FullName()))
+func (g *gen) examplePattern(f protoreflect.FieldDescriptor) string {
+	im := g.api.Message(string(f.ContainingMessage().FullName()))
 	if im == nil {
 		return ""
 	}
-	fd := im.Field(string(f.Desc.Name()))
+	fd := im.Field(string(f.Name()))
 	if fd == nil {
 		return ""
 	}

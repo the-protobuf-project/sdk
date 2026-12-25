@@ -25,9 +25,12 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/the-protobuf-project/kiln/abi/go/gonames"
 	"google.golang.org/protobuf/cmd/protoc-gen-go/internal_gengo"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 
@@ -40,7 +43,11 @@ type typeSet struct {
 	// and import path of every message and enum.
 	plugin *protogen.Plugin
 	// goName maps a message or enum full name to its Go identifier.
-	goName map[string]protogen.GoIdent
+	goName map[string]gonames.Ident
+	// names gives the Go names of the rewritten request; files holds its
+	// descriptors (with their comments).
+	names *gonames.Names
+	files *protoregistry.Files
 	// pkgName maps an import path to the package name it declares.
 	pkgName map[string]string
 	// gapicReq is the request GAPIC is run on: go_package rewritten, no
@@ -101,7 +108,7 @@ func prepareTypes(api *ir.API, req *pluginpb.CodeGeneratorRequest, module string
 			pkgs = append(pkgs, p)
 		}
 	}
-	ts := &typeSet{goName: map[string]protogen.GoIdent{}, pkgName: map[string]string{}, pbPkg: shortNames(pkgs), module: module}
+	ts := &typeSet{goName: map[string]gonames.Ident{}, pkgName: map[string]string{}, pbPkg: shortNames(pkgs), module: module}
 	out := &pluginpb.CodeGeneratorRequest{CompilerVersion: req.GetCompilerVersion()} // cleared below, after gapicReq is cloned
 	byPath := map[string]*descriptorpb.FileDescriptorProto{}
 	for _, f := range req.GetProtoFile() {
@@ -136,22 +143,12 @@ func prepareTypes(api *ir.API, req *pluginpb.CodeGeneratorRequest, module string
 		return nil, fmt.Errorf("sdk: go: %w", err)
 	}
 	ts.plugin = gen
+	var descs []protoreflect.FileDescriptor
 	for _, f := range gen.Files {
-		ts.pkgName[string(f.GoImportPath)] = string(f.GoPackageName)
-		var walk func(ms []*protogen.Message)
-		walk = func(ms []*protogen.Message) {
-			for _, m := range ms {
-				ts.goName[string(m.Desc.FullName())] = m.GoIdent
-				for _, e := range m.Enums {
-					ts.goName[string(e.Desc.FullName())] = e.GoIdent
-				}
-				walk(m.Messages)
-			}
-		}
-		walk(f.Messages)
-		for _, e := range f.Enums {
-			ts.goName[string(e.Desc.FullName())] = e.GoIdent
-		}
+		descs = append(descs, f.Desc)
+	}
+	if err := ts.readNames(out, descs); err != nil {
+		return nil, fmt.Errorf("sdk: go: %w", err)
 	}
 	return ts, nil
 }

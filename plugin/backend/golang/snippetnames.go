@@ -7,8 +7,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-
-	"google.golang.org/protobuf/compiler/protogen"
 )
 
 // snippetPackages are the packages snippet values may use, by name.
@@ -63,24 +61,4 @@ func (g *gen) goName(full string) (string, bool) {
 		return full, false
 	}
 	return g.qualified(id), true
-}
-
-func (g *gen) message(full string) *protogen.Message {
-	for _, f := range g.types.plugin.Files {
-		var found *protogen.Message
-		var walk func(ms []*protogen.Message)
-		walk = func(ms []*protogen.Message) {
-			for _, m := range ms {
-				if string(m.Desc.FullName()) == full {
-					found = m
-				}
-				walk(m.Messages)
-			}
-		}
-		walk(f.Messages)
-		if found != nil {
-			return found
-		}
-	}
-	return nil
 }

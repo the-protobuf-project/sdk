@@ -6,40 +6,39 @@ package golang
 import (
 	"strings"
 
-	"google.golang.org/protobuf/compiler/protogen"
+	"github.com/the-protobuf-project/kiln/abi/go/gonames"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/the-protobuf-project/sdk/plugin/ir"
 )
 
 // fieldGoType is a field's Go type as the root package spells it.
-func (g *gen) fieldGoType(f *protogen.Field) string {
-	elem := func(fd protoreflect.FieldDescriptor, msg *protogen.Message, enum *protogen.Enum) string {
+func (g *gen) fieldGoType(f protoreflect.FieldDescriptor) string {
+	elem := func(fd protoreflect.FieldDescriptor) string {
 		switch fd.Kind() {
 		case protoreflect.MessageKind, protoreflect.GroupKind:
-			return "*" + g.qualified(msg.GoIdent)
+			return "*" + g.qualified(g.types.names.Message(fd.Message()))
 		case protoreflect.EnumKind:
-			return g.qualified(enum.GoIdent)
+			return g.qualified(g.types.names.Enum(fd.Enum()))
 		}
 		return scalarGo(fd.Kind().String())
 	}
 	switch {
-	case f.Desc.IsMap():
-		k, v := f.Message.Fields[0], f.Message.Fields[1]
-		return "map[" + elem(k.Desc, k.Message, k.Enum) + "]" + elem(v.Desc, v.Message, v.Enum)
-	case f.Desc.IsList():
-		return "[]" + elem(f.Desc, f.Message, f.Enum)
+	case f.IsMap():
+		return "map[" + elem(f.MapKey()) + "]" + elem(f.MapValue())
+	case f.IsList():
+		return "[]" + elem(f)
 	}
-	return elem(f.Desc, f.Message, f.Enum)
+	return elem(f)
 }
 
 // qualified spells an identifier from the root package: bare for the root
 // package's own, pkg.Name otherwise.
-func (g *gen) qualified(id protogen.GoIdent) string {
-	if string(id.GoImportPath) == g.module {
-		return id.GoName
+func (g *gen) qualified(id gonames.Ident) string {
+	if id.ImportPath == g.module {
+		return id.Name
 	}
-	return declaredName(string(id.GoImportPath), g.types.pkgName) + "." + id.GoName
+	return declaredName(id.ImportPath, g.types.pkgName) + "." + id.Name
 }
 
 func (g *gen) exampleViews(v *sdkView) []exampleView {
@@ -54,7 +53,7 @@ func (g *gen) exampleViews(v *sdkView) []exampleView {
 				ok := true
 				for _, r := range m.Required {
 					f := fieldByName(g.message(m.Params), r.Proto)
-					if f == nil || f.Desc.Kind() != protoreflect.StringKind || f.Desc.IsList() {
+					if f == nil || f.Kind() != protoreflect.StringKind || f.IsList() {
 						ok = false
 					}
 				}
@@ -76,7 +75,7 @@ func (g *gen) exampleViews(v *sdkView) []exampleView {
 			in := g.message(m.Params)
 			for _, r := range m.Required {
 				f := fieldByName(in, r.Proto)
-				ex.Flags = append(ex.Flags, exampleFlag{Name: strings.ReplaceAll(r.Proto, "_", "-"), GoName: f.GoName, Help: g.examplePattern(f)})
+				ex.Flags = append(ex.Flags, exampleFlag{Name: strings.ReplaceAll(r.Proto, "_", "-"), GoName: g.field(f), Help: g.examplePattern(f)})
 			}
 			if ex.Kind == "list" && m.Item != "" {
 				if it := g.message(m.Item); it != nil && fieldByName(it, "name") != nil {
