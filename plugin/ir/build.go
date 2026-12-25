@@ -25,6 +25,7 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 
+	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/plugin/config"
 )
 
@@ -42,16 +43,23 @@ type Options struct {
 	Flatten bool
 }
 
+// Graph returns the Gen of the request being built: kiln's graph and facts for
+// all its files. It is a function so a Gen that has to be made (a request
+// with a reference image's files added) is made only when something reads it.
+type Graph func() (*plugin.Gen, error)
+
 // Build builds the API from the files of a CodeGeneratorRequest (in
 // dependency order, as protoc sends them), the files to generate, and the
-// config.
-func Build(files []*descriptorpb.FileDescriptorProto, toGenerate []string, cfg *config.SDK, opts Options) (*API, error) {
+// config. graph gives the Gen of that request: kiln's graph and facts, which the
+// build reads instead of the descriptors, step by step.
+func Build(graph Graph, files []*descriptorpb.FileDescriptorProto, toGenerate []string, cfg *config.SDK, opts Options) (*API, error) {
 	reg, err := protodesc.NewFiles(&descriptorpb.FileDescriptorSet{File: files})
 	if err != nil {
 		return nil, fmt.Errorf("sdk: descriptors: %w", err)
 	}
 	b := &builder{
-		cfg: cfg, reg: reg, opts: opts,
+		graph: graph,
+		cfg:   cfg, reg: reg, opts: opts,
 		api: &API{
 			Name: cfg.Name, Title: cfg.Title, Description: cfg.Description,
 		},
@@ -83,10 +91,11 @@ func Build(files []*descriptorpb.FileDescriptorProto, toGenerate []string, cfg *
 }
 
 type builder struct {
-	cfg  *config.SDK
-	reg  *protoregistry.Files
-	opts Options
-	api  *API
+	graph Graph // kiln's graph and facts for the request
+	cfg   *config.SDK
+	reg   *protoregistry.Files
+	opts  Options
+	api   *API
 
 	order    []string // file paths in dependency order
 	services []protoreflect.ServiceDescriptor

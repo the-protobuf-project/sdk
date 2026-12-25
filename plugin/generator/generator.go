@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/pluginpb"
 
+	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/plugin/backend"
 	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/ir"
@@ -28,7 +29,11 @@ func Register(b backend.Backend) { Backends[b.Name()] = b }
 
 // Run handles one CodeGeneratorRequest.
 func Run(req *pluginpb.CodeGeneratorRequest, version string) *pluginpb.CodeGeneratorResponse {
-	files, err := Generate(req, version)
+	var files []backend.File
+	g, err := plugin.NewGen(req)
+	if err == nil {
+		files, err = GenerateGen(g, version)
+	}
 	resp := &pluginpb.CodeGeneratorResponse{
 		SupportedFeatures: proto.Uint64(uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)),
 	}
@@ -44,9 +49,29 @@ func Run(req *pluginpb.CodeGeneratorRequest, version string) *pluginpb.CodeGener
 	return resp
 }
 
-// Generate builds the IR and runs the backend, returning the files sorted by
-// path.
+// Generate is GenerateGen for a request that no kiln sent: NewGen makes the
+// Gen, and asks kiln for the graph only when something reads it.
 func Generate(req *pluginpb.CodeGeneratorRequest, version string) ([]backend.File, error) {
+	g, err := plugin.NewGen(req)
+	if err != nil {
+		return nil, err
+	}
+	return GenerateGen(g, version)
+}
+
+// GenerateGen builds the IR and runs the backend, returning the files sorted
+// by path. g carries the request and kiln's graph and facts for it. What goes
+// to a backend, and on to GAPIC or librarian, is the request without kiln's
+// Context: the one protoc sends, byte for byte.
+func GenerateGen(g *plugin.Gen, version string) ([]backend.File, error) {
+	b, err := plugin.StripContext(g.Request)
+	if err != nil {
+		return nil, err
+	}
+	req := &pluginpb.CodeGeneratorRequest{}
+	if err := proto.Unmarshal(b, req); err != nil {
+		return nil, err
+	}
 	p, err := ParseParams(req.GetParameter())
 	if err != nil {
 		return nil, err
@@ -55,11 +80,12 @@ func Generate(req *pluginpb.CodeGeneratorRequest, version string) ([]backend.Fil
 	if err != nil {
 		return nil, err
 	}
-	return GenerateWith(req, cfg, p, version)
+	return GenerateWith(g, req, cfg, p, version)
 }
 
-// GenerateWith is Generate with the config already loaded.
-func GenerateWith(req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params, version string) ([]backend.File, error) {
+// GenerateWith is GenerateGen with the config already loaded and the request
+// without the Context (req is g's request).
+func GenerateWith(g *plugin.Gen, req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params, version string) ([]backend.File, error) {
 	var b backend.Backend
 	var reserved []string
 	flatten := p.Lang == "ir"
@@ -71,11 +97,19 @@ func GenerateWith(req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params,
 		reserved = b.Reserved(cfg)
 		flatten = b.Flatten()
 	}
-	req, err := withReferences(req, cfg, p)
+	merged, err := withReferences(req, cfg, p)
 	if err != nil {
 		return nil, err
 	}
-	api, err := ir.Build(req.GetProtoFile(), req.GetFileToGenerate(), cfg, ir.Options{Reserved: reserved, Flatten: flatten})
+	graph := func() (*plugin.Gen, error) { return g, nil }
+	if merged != req {
+		// The Context covers only the files kiln saw: the graph of the
+		// request with the images' files is made for that request, and only
+		// when the build reads it, after it has checked the files itself.
+		req = merged
+		graph = func() (*plugin.Gen, error) { return plugin.NewGen(merged) }
+	}
+	api, err := ir.Build(graph, req.GetProtoFile(), req.GetFileToGenerate(), cfg, ir.Options{Reserved: reserved, Flatten: flatten})
 	if err != nil {
 		return nil, err
 	}

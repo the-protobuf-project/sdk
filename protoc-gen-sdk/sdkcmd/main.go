@@ -26,9 +26,6 @@ import (
 	"io"
 	"os"
 
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/pluginpb"
-
 	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/plugin/backend/golang"
 	"github.com/the-protobuf-project/sdk/plugin/backend/python"
@@ -111,17 +108,7 @@ func generate(g *plugin.Gen, v string) error {
 	if _, err := g.Context(); err != nil {
 		return err
 	}
-	// What the plugin forwards to a GAPIC program or to librarian is the
-	// request protoc sends, byte for byte, whoever runs the plugin.
-	b, err := plugin.StripContext(g.Request)
-	if err != nil {
-		return err
-	}
-	req := &pluginpb.CodeGeneratorRequest{}
-	if err := proto.Unmarshal(b, req); err != nil {
-		return err
-	}
-	files, err := generator.Generate(req, v)
+	files, err := generator.GenerateGen(g, v)
 	if err != nil {
 		return err
 	}
