@@ -26,7 +26,9 @@ body() {
 # "brew install --cask the-protobuf-project/tap/kiln@VERSION" directly above
 # the "go install ...protoc-gen-sdk@..." line is dropped; in generate.sh
 # "# Needs buf, kiln, " becomes "# Needs buf, ", and the TypeScript pair
-# "...Node.js on" / "# PATH (CONTRIBUTING.md)." becomes the baseline's pair.
+# "...Node.js on" / "# PATH (CONTRIBUTING.md)." becomes the baseline's pair, and
+# in scripts/build.mjs the five-line stub of google-auth-library becomes the
+# baseline's one line (fold_buildmjs).
 # In a .pb.go file both sides fold the protoc line of the header (fold_protoc)
 # unless FOLD_PROTOC is 0 (scripts/same-output.sh sets it: both sides come from
 # the plugin there).
@@ -36,6 +38,7 @@ fold() {
 	tab=$(printf '\t')
 	case $(basename "$1") in
 	CONTRIBUTING.md) if [ $# -gt 1 ] && [ "${FOLD_OUT:-1}" != 0 ]; then body "$1" | fold_contributing; else body "$1"; fi ;;
+	build.mjs) if [ $# -gt 1 ] && [ "${FOLD_OUT:-1}" != 0 ]; then body "$1" | fold_buildmjs; else body "$1"; fi ;;
 	generate.sh) if [ $# -gt 1 ] && [ "${FOLD_OUT:-1}" != 0 ]; then body "$1" | fold_generate; else body "$1"; fi ;;
 	*.pb.go) if [ "${FOLD_PROTOC:-1}" != 0 ]; then body "$1" | fold_protoc; else body "$1"; fi ;;
 	ERROR.txt* | STDERR.txt*) body "$1" | LC_ALL=C sed "s/proto:$nb/proto: /g" ;;
@@ -59,6 +62,25 @@ fold_contributing() {
 		print
 	}
 	END { if (held != "") print held }'
+}
+
+# fold_buildmjs puts back the baseline's one-line stub of google-auth-library in
+# scripts/build.mjs: the plugin's comment line and the three lines that export
+# Compute, PassThroughClient and DEFAULT_UNIVERSE, read as one exact block. Any
+# other text stays as it is, so another edit of the stub is still a DIFF.
+fold_buildmjs() {
+	local new old
+	IFS= read -r -d '' new <<'EOF' || :
+          // google-gax also reads Compute, PassThroughClient and DEFAULT_UNIVERSE (its universe-domain check).
+          contents: 'export class GoogleAuth { constructor() { throw new Error("google-auth-library is not part of the browser build"); } }\n' +
+            'export class Compute {}\n' +
+            'export class PassThroughClient {}\n' +
+            "export const DEFAULT_UNIVERSE = 'googleapis.com';",
+EOF
+	IFS= read -r -d '' old <<'EOF' || :
+          contents: 'export class GoogleAuth { constructor() { throw new Error("google-auth-library is not part of the browser build"); } }',
+EOF
+	NEW=$new OLD=$old perl -0777 -pe 'BEGIN { ($n, $o) = @ENV{qw(NEW OLD)} } s/\Q$n\E/$o/'
 }
 
 # fold_generate puts back the baseline's header lines (the first "# Needs buf,

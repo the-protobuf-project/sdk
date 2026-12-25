@@ -252,3 +252,17 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
    - Held by: the golden trees protoc-gen-sdk/testdata/edition-2023/golden and
      edition-2024/golden (checked by the Go and kiln tests), and docs/editions.md (what each
      GAPIC program takes, as observed).
+
+13. The google-auth-library stub in scripts/build.mjs (2026-12-26)
+   Compare folds the plugin's side of scripts/build.mjs (fold_buildmjs in scripts/baseline/compare.sh);
+   the stored baselines of every typescript mode keep the old text, unchanged.
+   - Before: the browser build's stub of google-auth-library is one line, contents: 'export class
+     GoogleAuth { ... }', so Compute, PassThroughClient and DEFAULT_UNIVERSE are undefined and
+     google-gax 6.18 fails in the browser test ("Right-hand side of 'instanceof' is not an object").
+   - After: the plugin writes a comment line, the same GoogleAuth text ending in "\n' +", and three
+     lines that export Compute, PassThroughClient and DEFAULT_UNIVERSE (five lines added, one
+     changed). Compare puts back the baseline's one line, for exactly this block; any other edit
+     of scripts/build.mjs is still a DIFF.
+   - Reason: a bug of the generated SDK that predates the port, found by TestIntegrationTypeScriptSDK
+     with a fresh npm install; fixed in the plugin, and not in the baseline, which records the old
+     plugin. Without that commit the fold changes nothing.
