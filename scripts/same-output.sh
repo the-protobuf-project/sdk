@@ -17,7 +17,12 @@
 # same as for protoc. kiln runs "kiln -I proto -I imports -I include
 # --emit=sdk=OUT -C sdk.lang=... -C sdk.config=... -C sdk.references=...", the
 # plugin found as protoc-gen-sdk on PATH. A run that fails writes ERROR.txt
-# (what the driver printed), so a refusal is compared in each driver's words.
+# (what the driver printed). Only the framing of a refusal by the plugin is
+# folded to protoc's "--sdk_out: MESSAGE", in ERROR.txt of buf and kiln: buf's
+# first-line prefix "Failure: plugin PLUGIN-PATH: ", kiln's first-line prefix
+# "error[kiln::generator-failed]: protoc-gen-sdk: " and its last two lines (an
+# empty one, then "1 error"), only if the first line has the prefix. All else
+# (the message, other output) must be equal.
 # In a difference, "baseline" is protoc's output and "output" the other driver's.
 # A file whose bytes vary between runs of the plugin (the baseline stores
 # variants, NAME.altN) may differ between two runs; then the drivers are
@@ -54,13 +59,23 @@ ln -sf "$PLUGIN" "$WORK/bin/protoc-gen-sdk"
 # params_of MODE prints the plugin parameter for MODE (without config/references).
 params_of() { case $1 in ir) echo "lang=ir" ;; go-off) echo "lang=go,gapic=off" ;; esac; }
 
-# finish OUT RC prints nothing; a failed driver (RC not 0) leaves only ERROR.txt.
+# unframe DRIVER: a failed buf or kiln run (stdin) as protoc prints it; see the header.
+unframe() {
+	awk -v d="$1" 'BEGIN { p = d == "buf" ? "Failure: plugin " ENVIRON["PLUGIN"] ": " : "error[kiln::generator-failed]: protoc-gen-sdk: " }
+	{ l[NR] = $0 }
+	END { n = NR
+		if (index(l[1], p) == 1) { l[1] = "--sdk_out: " substr(l[1], length(p) + 1)
+			if (d == "kiln" && n > 1 && l[n] == "1 error" && l[n - 1] == "") n -= 2 }
+		for (i = 1; i <= n; i++) print l[i] }'
+}
+
+# finish OUT RC DRIVER prints nothing; a failed driver (RC not 0) leaves only ERROR.txt.
 finish() {
 	if [ "$2" = 0 ]; then
 		[ -s "$WORK/stderr" ] && normalise <"$WORK/stderr" >"$1/STDERR.txt"
 	else
 		rm -rf "$1"; mkdir -p "$1"
-		{ normalise <"$WORK/stdout"; normalise <"$WORK/stderr"; } >"$1/ERROR.txt"
+		cat "$WORK/stdout" "$WORK/stderr" | unframe "$3" | normalise >"$1/ERROR.txt"
 	fi
 	return 0
 }
@@ -109,7 +124,7 @@ run_buf() {
 	  echo "  - local: $PLUGIN"; echo "    out: $out"; echo "    strategy: all"
 	  echo "    opt: \"$p\""; } >"$ws/buf.gen.yaml"
 	(cd "$ws" && PATH=$RUN_PATH "$BUF" generate --template buf.gen.yaml) >"$WORK/stdout" 2>"$WORK/stderr"
-	finish "$out" $?
+	finish "$out" $? buf
 }
 
 # run_kiln STAGE MODE OUT: the plugin under kiln.
@@ -123,7 +138,7 @@ run_kiln() {
 	[ -n "$STAGE_REFS" ] && args+=(-C "sdk.references=$STAGE_REFS")
 	rm -rf "$3"; mkdir -p "$3"
 	(cd "$st" && PATH="$WORK/bin:/usr/bin:/bin" "$KILN" "${args[@]}" "$st/proto") >"$WORK/stdout" 2>"$WORK/stderr"
-	finish "$3" $?
+	finish "$3" $? kiln
 }
 
 # kiln_lint_only OUT: succeeds when STDERR.txt holds only kiln's diagnostics
