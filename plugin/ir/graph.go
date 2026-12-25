@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"strings"
 
+	"google.golang.org/protobuf/encoding/protowire"
+
 	"github.com/the-protobuf-project/kiln/abi/go/factsv1"
 	"github.com/the-protobuf-project/kiln/abi/go/irv1"
 )
@@ -21,9 +23,15 @@ type kiln struct {
 	ir    *irv1.Document
 	facts *factsv1.Document
 	nodes map[factsv1.Name]*factsv1.Node
-	// methods and msgs index the graph by full name.
-	methods map[string]*irv1.Method
-	msgs    map[string]*irv1.Message
+	// methods, msgs, enums and services index the graph by full name; files
+	// by path; fileOf gives the path of the file that declares a message,
+	// an enum or a method.
+	methods  map[string]*irv1.Method
+	msgs     map[string]*irv1.Message
+	enums    map[string]*irv1.Enum
+	services map[string]*irv1.Service
+	files    map[string]*irv1.File
+	fileOf   map[string]string
 }
 
 // kiln returns kiln's graph and facts, reading them on first use.
@@ -44,15 +52,22 @@ func (b *builder) kiln() (*kiln, error) {
 		return nil, fmt.Errorf("sdk: kiln: %w", err)
 	}
 	k := &kiln{ir: doc, facts: facts, nodes: facts.Index(),
-		methods: map[string]*irv1.Method{}, msgs: map[string]*irv1.Message{}}
+		methods: map[string]*irv1.Method{}, msgs: map[string]*irv1.Message{},
+		enums: map[string]*irv1.Enum{}, services: map[string]*irv1.Service{},
+		files: map[string]*irv1.File{}, fileOf: map[string]string{}}
 	for i := range doc.Files {
 		f := &doc.Files[i]
+		k.files[f.Name] = f
 		for j := range f.Services {
-			for l := range f.Services[j].Methods {
-				k.methods[f.Services[j].Methods[l].Name] = &f.Services[j].Methods[l]
+			s := &f.Services[j]
+			k.services[s.Name] = s
+			for l := range s.Methods {
+				k.methods[s.Methods[l].Name] = &s.Methods[l]
+				k.fileOf[s.Methods[l].Name] = f.Name
 			}
 		}
-		walkGraph(f.Messages, func(m *irv1.Message) { k.msgs[m.Name] = m })
+		walkGraph(f.Messages, func(m *irv1.Message) { k.msgs[m.Name], k.fileOf[m.Name] = m, f.Name })
+		walkEnums(f, func(e *irv1.Enum) { k.enums[e.Name], k.fileOf[e.Name] = e, f.Name })
 	}
 	b.k = k
 	return b.k, nil
@@ -99,4 +114,16 @@ func walkGraph(ms []irv1.Message, fn func(*irv1.Message)) {
 		fn(&ms[i])
 		walkGraph(ms[i].Messages, fn)
 	}
+}
+
+// isDeprecated is the deprecated option of a node; kiln keeps the value as
+// the wire bytes of the bool.
+func isDeprecated(n *irv1.Node) bool {
+	for _, o := range n.Options {
+		if o.Name == "deprecated" {
+			v, l := protowire.ConsumeVarint(o.Value)
+			return l > 0 && v != 0
+		}
+	}
+	return false
 }

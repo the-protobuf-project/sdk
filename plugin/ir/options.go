@@ -25,34 +25,6 @@ const (
 	extErrorReason = 53005 // EnumValueOptions: ErrorReasonOptions
 )
 
-func fieldBehaviors(fd protoreflect.FieldDescriptor) []string {
-	opts, ok := fd.Options().(*descriptorpb.FieldOptions)
-	if !ok || opts == nil {
-		return nil
-	}
-	bs, _ := proto.GetExtension(opts, annotations.E_FieldBehavior).([]annotations.FieldBehavior)
-	out := make([]string, 0, len(bs))
-	for _, b := range bs {
-		out = append(out, b.String())
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
-}
-
-func resourceReference(fd protoreflect.FieldDescriptor) *Reference {
-	opts, ok := fd.Options().(*descriptorpb.FieldOptions)
-	if !ok || opts == nil {
-		return nil
-	}
-	r, _ := proto.GetExtension(opts, annotations.E_ResourceReference).(*annotations.ResourceReference)
-	if r == nil || (r.GetType() == "" && r.GetChildType() == "") {
-		return nil
-	}
-	return &Reference{Type: r.GetType(), ChildType: r.GetChildType()}
-}
-
 func messageResource(md protoreflect.MessageDescriptor) *annotations.ResourceDescriptor {
 	opts, ok := md.Options().(*descriptorpb.MessageOptions)
 	if !ok || opts == nil {

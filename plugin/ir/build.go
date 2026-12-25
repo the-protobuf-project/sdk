@@ -151,184 +151,6 @@ func (b *builder) selectServices(toGenerate []string) error {
 	return nil
 }
 
-func walkMessages(ms protoreflect.MessageDescriptors, fn func(protoreflect.MessageDescriptor)) {
-	for i := 0; i < ms.Len(); i++ {
-		m := ms.Get(i)
-		fn(m)
-		walkMessages(m.Messages(), fn)
-	}
-}
-
-func walkEnums(fd protoreflect.FileDescriptor, fn func(protoreflect.EnumDescriptor)) {
-	for i := 0; i < fd.Enums().Len(); i++ {
-		fn(fd.Enums().Get(i))
-	}
-	walkMessages(fd.Messages(), func(m protoreflect.MessageDescriptor) {
-		for i := 0; i < m.Enums().Len(); i++ {
-			fn(m.Enums().Get(i))
-		}
-	})
-}
-
-// isGoogle reports whether a file belongs to a google.* package, whose types
-// languages take from their own libraries.
-func isGoogle(fd protoreflect.FileDescriptor) bool {
-	return strings.HasPrefix(string(fd.Package()), "google.") || string(fd.Package()) == "google"
-}
-
-// collectTypes finds the files whose types are part of the API: those
-// declaring the selected services' request and response messages, and every
-// file a type in one of them references, transitively. A file is taken
-// whole, as protoc-gen-go and its peers generate whole files.
-func (b *builder) collectTypes() error {
-	b.typeFiles = map[string]bool{}
-	var queue []protoreflect.FileDescriptor
-	enqueue := func(fd protoreflect.FileDescriptor) {
-		if fd == nil || isGoogle(fd) || b.typeFiles[fd.Path()] {
-			return
-		}
-		b.typeFiles[fd.Path()] = true
-		queue = append(queue, fd)
-	}
-	for _, sd := range b.services {
-		for i := 0; i < sd.Methods().Len(); i++ {
-			m := sd.Methods().Get(i)
-			enqueue(m.Input().ParentFile())
-			enqueue(m.Output().ParentFile())
-		}
-	}
-	for len(queue) > 0 {
-		fd := queue[0]
-		queue = queue[1:]
-		walkMessages(fd.Messages(), func(md protoreflect.MessageDescriptor) {
-			for i := 0; i < md.Fields().Len(); i++ {
-				f := md.Fields().Get(i)
-				if f.Message() != nil {
-					enqueue(f.Message().ParentFile())
-				}
-				if f.Enum() != nil {
-					enqueue(f.Enum().ParentFile())
-				}
-			}
-		})
-	}
-	for _, p := range b.order {
-		if !b.typeFiles[p] {
-			continue
-		}
-		fd := b.file(p)
-		f := &File{Path: p, Package: string(fd.Package())}
-		for i := 0; i < fd.Imports().Len(); i++ {
-			if dep := fd.Imports().Get(i).Path(); b.typeFiles[dep] {
-				f.Dependencies = append(f.Dependencies, dep)
-			}
-		}
-		b.api.Files = append(b.api.Files, f)
-		walkMessages(fd.Messages(), func(md protoreflect.MessageDescriptor) {
-			b.api.Messages = append(b.api.Messages, b.message(md))
-		})
-		walkEnums(fd, func(ed protoreflect.EnumDescriptor) {
-			b.api.Enums = append(b.api.Enums, enum(ed))
-		})
-	}
-	sort.Slice(b.api.Messages, func(i, j int) bool { return b.api.Messages[i].FullName < b.api.Messages[j].FullName })
-	sort.Slice(b.api.Enums, func(i, j int) bool { return b.api.Enums[i].FullName < b.api.Enums[j].FullName })
-	return nil
-}
-
-// nesting is a type's names from its top-level ancestor down: Hold.Window
-// gives [Hold Window].
-func nesting(d protoreflect.Descriptor) []string {
-	var names []string
-	for p := d; p != nil; p = p.Parent() {
-		if _, ok := p.(protoreflect.FileDescriptor); ok {
-			break
-		}
-		names = append([]string{string(p.Name())}, names...)
-	}
-	return names
-}
-
-func (b *builder) message(md protoreflect.MessageDescriptor) *Message {
-	names := nesting(md)
-	m := &Message{
-		FullName: string(md.FullName()), Package: string(md.ParentFile().Package()), File: md.ParentFile().Path(),
-		Name: names[0], Path: names[1:], ProtoName: string(md.Name()),
-		Resource: b.resourceByMsg[string(md.FullName())], MapEntry: md.IsMapEntry(),
-		Doc: comment(md), Deprecated: deprecated(md),
-	}
-	if len(m.Path) == 0 {
-		m.Path = nil
-	}
-	for i := 0; i < md.Oneofs().Len(); i++ {
-		if o := md.Oneofs().Get(i); !o.IsSynthetic() {
-			m.Oneofs = append(m.Oneofs, string(o.Name()))
-		}
-	}
-	for i := 0; i < md.Fields().Len(); i++ {
-		m.Fields = append(m.Fields, field(md.Fields().Get(i)))
-	}
-	return m
-}
-
-func field(fd protoreflect.FieldDescriptor) *Field {
-	f := &Field{
-		Name: string(fd.Name()), JSONName: fd.JSONName(), Number: int(fd.Number()),
-		Type: kindName(fd), Repeated: fd.IsList(), Map: fd.IsMap(), Optional: fd.HasOptionalKeyword(),
-		Behaviors: fieldBehaviors(fd), Reference: resourceReference(fd),
-		Doc: comment(fd), Deprecated: deprecated(fd),
-	}
-	if o := fd.ContainingOneof(); o != nil && !o.IsSynthetic() {
-		f.Oneof = string(o.Name())
-	}
-	switch {
-	case fd.IsMap():
-		f.Type, f.MapKey, f.MapValue = "map", kindName(fd.MapKey()), typeRef(fd.MapValue())
-	case fd.Message() != nil:
-		f.TypeName = string(fd.Message().FullName())
-	case fd.Enum() != nil:
-		f.TypeName = string(fd.Enum().FullName())
-	}
-	return f
-}
-
-func kindName(fd protoreflect.FieldDescriptor) string {
-	switch fd.Kind() {
-	case protoreflect.MessageKind, protoreflect.GroupKind:
-		return "message"
-	case protoreflect.EnumKind:
-		return "enum"
-	}
-	return fd.Kind().String()
-}
-
-func typeRef(fd protoreflect.FieldDescriptor) string {
-	switch {
-	case fd.Message() != nil:
-		return string(fd.Message().FullName())
-	case fd.Enum() != nil:
-		return string(fd.Enum().FullName())
-	}
-	return fd.Kind().String()
-}
-
-func enum(ed protoreflect.EnumDescriptor) *Enum {
-	names := nesting(ed)
-	e := &Enum{
-		FullName: string(ed.FullName()), Package: string(ed.ParentFile().Package()), File: ed.ParentFile().Path(),
-		Name: names[0], Path: names[1:], ProtoName: string(ed.Name()),
-		Doc: comment(ed), Deprecated: deprecated(ed),
-	}
-	if len(e.Path) == 0 {
-		e.Path = nil
-	}
-	for i := 0; i < ed.Values().Len(); i++ {
-		v := ed.Values().Get(i)
-		e.Values = append(e.Values, &EnumValue{Name: string(v.Name()), Number: int(v.Number()), Doc: comment(v)})
-	}
-	return e
-}
-
 // nameTypes gives every top-level type its SDK name: sdk.yaml's rename
 // first, then the collision rules, in order, to names two packages declare.
 // Nested types follow their top-level ancestor.
@@ -482,27 +304,34 @@ func (b *builder) buildServices() error {
 
 // methodPlan is one method before placement in the tree.
 type methodPlan struct {
-	md       protoreflect.MethodDescriptor
 	method   *Method
 	resource string
 }
 
 func (b *builder) service(sd protoreflect.ServiceDescriptor, sc config.Service) (*Service, error) {
 	var plans []*methodPlan
-	for i := 0; i < sd.Methods().Len(); i++ {
-		md := sd.Methods().Get(i)
-		mc := b.cfg.Methods[string(md.FullName())]
+	k, err := b.kiln()
+	if err != nil {
+		return nil, err
+	}
+	gs := k.services[string(sd.FullName())]
+	if gs == nil {
+		return nil, fmt.Errorf("sdk: kiln has no service %s", sd.FullName())
+	}
+	for i := range gs.Methods {
+		gm := &gs.Methods[i]
+		mc := b.cfg.Methods[gm.Name]
 		if mc.Exclude {
 			continue
 		}
-		m, err := b.method(md)
+		m, err := b.method(gm)
 		if err != nil {
 			return nil, err
 		}
 		if mc.Name != "" {
 			m.Name = mc.Name
 		}
-		plans = append(plans, &methodPlan{md: md, method: m, resource: m.Resource})
+		plans = append(plans, &methodPlan{method: m, resource: m.Resource})
 	}
 
 	// The service's resources and the tree they form.
@@ -657,7 +486,7 @@ func (b *builder) collectErrors() error {
 			continue
 		}
 		var err error
-		walkEnums(fd, func(ed protoreflect.EnumDescriptor) {
+		walkEnumDescs(fd, func(ed protoreflect.EnumDescriptor) {
 			if err != nil {
 				return
 			}
@@ -824,4 +653,23 @@ func (b *builder) checkNames() error {
 		taken[s.TypeName] = "service " + strings.Join(s.Path, ".")
 	})
 	return err
+}
+
+// walkEnumDescs calls fn for the enums of a file descriptor: its own, then
+// those of each message.
+func walkEnumDescs(fd protoreflect.FileDescriptor, fn func(protoreflect.EnumDescriptor)) {
+	for i := 0; i < fd.Enums().Len(); i++ {
+		fn(fd.Enums().Get(i))
+	}
+	var walk func(ms protoreflect.MessageDescriptors)
+	walk = func(ms protoreflect.MessageDescriptors) {
+		for i := 0; i < ms.Len(); i++ {
+			m := ms.Get(i)
+			for j := 0; j < m.Enums().Len(); j++ {
+				fn(m.Enums().Get(j))
+			}
+			walk(m.Messages())
+		}
+	}
+	walk(fd.Messages())
 }

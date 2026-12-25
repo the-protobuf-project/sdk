@@ -10,52 +10,56 @@ import (
 	"sort"
 	"strings"
 
-	"google.golang.org/protobuf/reflect/protoreflect"
-
 	"github.com/the-protobuf-project/kiln/abi/go/irv1"
 )
 
 // fieldRoles sets the request fields that play a role: required ones, name,
 // parent, the resource, its id, the update mask and the etag.
-func (b *builder) fieldRoles(m *Method, md protoreflect.MethodDescriptor) {
-	in := md.Input()
-	for i := 0; i < in.Fields().Len(); i++ {
-		f := in.Fields().Get(i)
-		for _, bh := range fieldBehaviors(f) {
-			if bh == "REQUIRED" {
-				m.Required = append(m.Required, string(f.Name()))
+func (b *builder) fieldRoles(m *Method, in *irv1.Message) {
+	if in == nil {
+		return
+	}
+	for _, f := range in.Fields {
+		for _, bh := range f.Behavior {
+			if bh == "required" {
+				m.Required = append(m.Required, lastName(f.Name))
 			}
 		}
 	}
-	if f := in.Fields().ByName("name"); f != nil && f.Kind() == protoreflect.StringKind {
+	if isKind(fieldNamed(in, "name"), "string") {
 		m.NameField = "name"
 	}
-	if f := in.Fields().ByName("parent"); f != nil && f.Kind() == protoreflect.StringKind {
+	if isKind(fieldNamed(in, "parent"), "string") {
 		m.ParentField = "parent"
 	}
 	if m.Resource != "" {
 		r := b.resources[m.Resource]
 		if r.Message != "" {
-			for i := 0; i < in.Fields().Len(); i++ {
-				f := in.Fields().Get(i)
-				if f.Message() != nil && string(f.Message().FullName()) == r.Message && !f.IsList() {
-					m.ResourceField = string(f.Name())
+			for _, f := range in.Fields {
+				if isKind(&f, "message") && f.TypeName == r.Message && f.Cardinality != "repeated" {
+					m.ResourceField = lastName(f.Name)
 					break
 				}
 			}
 		}
 		for _, sing := range []string{r.Singular, b.protoNames[m.Resource][0]} {
-			if id := in.Fields().ByName(protoreflect.Name(Snake(sing) + "_id")); id != nil && m.Kind == KindCreate {
-				m.IDField = string(id.Name())
+			if id := fieldNamed(in, Snake(sing)+"_id"); id != nil && m.Kind == KindCreate {
+				m.IDField = lastName(id.Name)
 			}
 		}
 	}
-	if f := in.Fields().ByName("update_mask"); f != nil && f.Message() != nil && f.Message().FullName() == "google.protobuf.FieldMask" {
+	if f := fieldNamed(in, "update_mask"); isKind(f, "message") && f.TypeName == "google.protobuf.FieldMask" {
 		m.UpdateMaskField = "update_mask"
 	}
-	if f := in.Fields().ByName("etag"); f != nil && f.Kind() == protoreflect.StringKind {
+	if isKind(fieldNamed(in, "etag"), "string") {
 		m.EtagField = "etag"
 	}
+}
+
+// isKind reports whether f is a field of that type, a map's value type not
+// counting: a map is a field of its own kind.
+func isKind(f *irv1.Field, typ string) bool {
+	return f != nil && f.Type == typ && f.Cardinality != "map"
 }
 
 // resourceNamed finds the resource whose singular (or plural) is rest in
@@ -95,7 +99,7 @@ func (b *builder) referenced(in *irv1.Message, field string, child bool) string 
 		return ""
 	}
 	f := fieldNamed(in, field)
-	if f == nil || f.Type != "string" || f.Reference == nil {
+	if !isKind(f, "string") || f.Reference == nil {
 		return ""
 	}
 	t := f.Reference.Type

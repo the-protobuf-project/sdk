@@ -13,9 +13,8 @@ import (
 	"fmt"
 	"strings"
 
-	"google.golang.org/protobuf/reflect/protoreflect"
-
 	"github.com/the-protobuf-project/kiln/abi/go/factsv1"
+	"github.com/the-protobuf-project/kiln/abi/go/httprule"
 	"github.com/the-protobuf-project/kiln/abi/go/irv1"
 )
 
@@ -43,8 +42,8 @@ var standard = map[string]struct {
 	"batch_delete": {KindBatchDelete, "BatchDelete"},
 }
 
-func (b *builder) methodFacts(k *kiln, md protoreflect.MethodDescriptor) (f methodFacts, err error) {
-	name, file := string(md.FullName()), md.ParentFile().Path()
+func (b *builder) methodFacts(k *kiln, gm *irv1.Method) (f methodFacts, err error) {
+	name, file := gm.Name, k.fileOf[gm.Name]
 	ok, err := k.fact("method", name, file, "aip.method_class", &f.class)
 	if err != nil || !ok {
 		return f, errOr(err, fmt.Errorf("sdk: kiln has no aip.method_class for %s", name))
@@ -69,30 +68,29 @@ func errOr(a, b error) error {
 }
 
 // method builds one RPC from kiln's graph and facts.
-func (b *builder) method(md protoreflect.MethodDescriptor) (*Method, error) {
+func (b *builder) method(gm *irv1.Method) (*Method, error) {
 	k, err := b.kiln()
 	if err != nil {
 		return nil, err
 	}
-	gm := k.methods[string(md.FullName())]
-	if gm == nil {
-		return nil, fmt.Errorf("sdk: kiln has no method %s", md.FullName())
-	}
-	f, err := b.methodFacts(k, md)
+	f, err := b.methodFacts(k, gm)
 	if err != nil {
 		return nil, err
 	}
+	svc, rpc := splitName(gm.Name)
 	m := &Method{
-		RPC: string(md.Name()), FullName: gm.Name,
-		GRPCPath: fmt.Sprintf("/%s/%s", md.Parent().FullName(), md.Name()),
-		Input:    gm.Input, OutputType: gm.Output,
-		Doc: comment(md), Deprecated: deprecated(md),
+		RPC: rpc, FullName: gm.Name, GRPCPath: fmt.Sprintf("/%s/%s", svc, rpc),
+		Input: gm.Input, OutputType: gm.Output,
+		Doc: gm.Comment, Deprecated: isDeprecated(&gm.Node),
 	}
 	for i, r := range gm.HTTP {
 		h := &HTTPRule{Method: r.Verb, Path: r.Path, Body: r.Body}
-		if f.verb != "" && strings.HasSuffix(r.Path, ":"+f.verb) {
-			h.Verb = f.verb
+		// A rule's custom verb is what its own template spells.
+		tmpl, err := httprule.Parse(r.Path)
+		if err != nil {
+			return nil, fmt.Errorf("sdk: %s: %w", gm.Name, err)
 		}
+		h.Verb = tmpl.Verb
 		for _, v := range r.Variables {
 			h.PathParams = append(h.PathParams, v.Field)
 		}
@@ -120,9 +118,15 @@ func (b *builder) method(md protoreflect.MethodDescriptor) (*Method, error) {
 	}
 	m.LRO = m.OutputType == "google.longrunning.Operation"
 	b.classify(m, f, k.msgs[gm.Input])
-	b.fieldRoles(m, md)
+	b.fieldRoles(m, k.msgs[gm.Input])
 	m.Pagination = b.pagination(k, gm, f.paging)
 	return m, nil
+}
+
+// splitName is a method's service full name and its own name.
+func splitName(full string) (svc, rpc string) {
+	i := strings.LastIndexByte(full, '.')
+	return full[:i], full[i+1:]
 }
 
 // classify sets the kind, the SDK's name and the resource of a method.
