@@ -102,7 +102,7 @@ func prepareTypes(api *ir.API, req *pluginpb.CodeGeneratorRequest, module string
 		}
 	}
 	ts := &typeSet{goName: map[string]protogen.GoIdent{}, pkgName: map[string]string{}, pbPkg: shortNames(pkgs), module: module}
-	out := &pluginpb.CodeGeneratorRequest{CompilerVersion: req.GetCompilerVersion()}
+	out := &pluginpb.CodeGeneratorRequest{CompilerVersion: req.GetCompilerVersion()} // cleared below, after gapicReq is cloned
 	byPath := map[string]*descriptorpb.FileDescriptorProto{}
 	for _, f := range req.GetProtoFile() {
 		f = proto.Clone(f).(*descriptorpb.FileDescriptorProto)
@@ -124,6 +124,10 @@ func prepareTypes(api *ir.API, req *pluginpb.CodeGeneratorRequest, module string
 	}
 	sort.Strings(out.FileToGenerate)
 	ts.gapicReq = proto.Clone(out).(*pluginpb.CodeGeneratorRequest)
+	// protoc-gen-go prints the compiler version in the .pb.go header; protoc
+	// sets it, buf and kiln do not. It sees none under every driver. GAPIC
+	// keeps what the driver sent.
+	out.CompilerVersion = nil
 	for p := range apiFile {
 		pruneImports(byPath[p], byPath)
 	}
