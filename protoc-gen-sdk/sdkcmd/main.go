@@ -22,7 +22,6 @@
 package sdkcmd
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -40,9 +39,12 @@ import (
 	"github.com/the-protobuf-project/sdk/plugin/version"
 )
 
-// options are the editions the plugin supports. abi/go sets a range for
-// every plugin; serve takes it out of the response again (see serve).
-var options = plugin.Options{}
+// options say the plugin supports no edition: it refuses editions files, and
+// protoc then writes "is an editions file, but code generator protoc-gen-sdk
+// hasn't been updated to support editions yet". The response declares only
+// FEATURE_PROTO3_OPTIONAL. Drop NoEditions with the package that adds
+// editions.
+var options = plugin.Options{NoEditions: true}
 
 // Main runs the plugin: it answers the protoc stand-in librarian calls,
 // -version, --version and --gapic-version, and otherwise serves the request
@@ -96,31 +98,8 @@ func registerBackends() {
 
 // serve reads a request from in, runs the generator on it and writes the
 // response to out.
-//
-// TEMPORARY: abi/go's Options.Serve always says the plugin supports editions
-// and from which to which (kiln gap: Options cannot say "not at all"). This
-// plugin still refuses editions files (protoc then writes "is an editions
-// file, but code generator protoc-gen-sdk hasn't been updated"), so the
-// response is rewritten to what it was before: PROTO3_OPTIONAL only. Drop the
-// rewrite with the package that adds editions.
 func serve(in io.Reader, out io.Writer, v string) error {
-	var buf bytes.Buffer
-	err := options.Serve(in, &buf, func(g *plugin.Gen) error { return generate(g, v) })
-	if err != nil {
-		return err
-	}
-	resp := &pluginpb.CodeGeneratorResponse{}
-	if err := proto.Unmarshal(buf.Bytes(), resp); err != nil {
-		return err
-	}
-	resp.SupportedFeatures = proto.Uint64(uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL))
-	resp.MinimumEdition, resp.MaximumEdition = nil, nil
-	data, err := proto.Marshal(resp)
-	if err != nil {
-		return err
-	}
-	_, err = out.Write(data)
-	return err
+	return options.Serve(in, out, func(g *plugin.Gen) error { return generate(g, v) })
 }
 
 // generate builds the model from the request's descriptors (plugin/ir) and
@@ -132,7 +111,17 @@ func generate(g *plugin.Gen, v string) error {
 	if _, err := g.Context(); err != nil {
 		return err
 	}
-	files, err := generator.Generate(withoutContext(g.Request), v)
+	// What the plugin forwards to a GAPIC program or to librarian is the
+	// request protoc sends, byte for byte, whoever runs the plugin.
+	b, err := plugin.StripContext(g.Request)
+	if err != nil {
+		return err
+	}
+	req := &pluginpb.CodeGeneratorRequest{}
+	if err := proto.Unmarshal(b, req); err != nil {
+		return err
+	}
+	files, err := generator.Generate(req, v)
 	if err != nil {
 		return err
 	}

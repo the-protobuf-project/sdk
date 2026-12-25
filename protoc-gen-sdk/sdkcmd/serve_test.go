@@ -22,6 +22,10 @@ import (
 	"github.com/the-protobuf-project/sdk/internal/testproto"
 )
 
+// contextField is the number of the request field that carries kiln's
+// Context (abi/go/pluginv1.Attachment.kiln_context).
+const contextField protowire.Number = 536870911
+
 // request is what protoc sends for the acme example with the parameter and
 // the sdk.yaml of lang (examples/acme's for ""): the descriptors of
 // examples/acme/proto and no Context.
