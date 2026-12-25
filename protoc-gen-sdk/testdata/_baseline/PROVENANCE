@@ -202,7 +202,6 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
      TypeScript, before: "# Needs buf, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on PATH" /
      "# (CONTRIBUTING.md)."; after: "# Needs buf, kiln, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on" /
      "# PATH (CONTRIBUTING.md)." (the fold puts the baseline pair back).
-
 10. _refusals/protokit-additional-nested recaptured (2026-12-25, kiln 0.4.3, REPEAT=5)
    - Before: "--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: additional_bindings[0] declares
      its own additional_bindings, which is not allowed" (the plugin's own check).
@@ -210,3 +209,17 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
      kiln's error[kiln::ir-build::bad-option] for the same nested additional_bindings.
    - Why: kiln 0.4.3 rejects a nested additional_bindings itself, before the plugin's check
      runs, so the refusal text changed. All nine modes were captured again.
+
+11. name-collisions recaptured (2026-12-25, kiln 0.4.3, REPEAT=5)
+   - Before: the services and methods of acme.warehouse.v1 and acme.shipping.v1 carried
+     "resource": "catalog.acme.example/Item" (the old plugin bound them to catalog's Item by
+     bare name).
+   - After: "resource": "warehouse.acme.example/Item" and "shipping.acme.example/Item"; both
+     resources are listed; CreateItem has "resource_field": "item"; pb/warehousepb/resource_names.go
+     and pb/shippingpb/resource_names.go are written; the example text reads "parent, such as
+     carriers/my-carrier".
+   - Why: the plugin now binds each service to its own resource, as kiln's aip.resource says. All
+     nine modes were captured again; the old-vs-new diff of each mode was read and approved first.
+   - CONTRIBUTING.md and scripts/generate.sh of the nine modes keep the text of the old
+     baseline: the capture wrote the plugin's added lines (see section 9), which compare folds
+     away, so those files were put back unchanged.

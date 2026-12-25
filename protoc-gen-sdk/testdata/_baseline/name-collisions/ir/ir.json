@@ -138,7 +138,7 @@
       "package": "acme.warehouse.v1",
       "file": "acme/warehouse/v1/warehouse.proto",
       "default_host": "warehouse.acme.example",
-      "resource": "catalog.acme.example/Item",
+      "resource": "warehouse.acme.example/Item",
       "doc": "ItemService manages the items of the warehouse module. Its service, its\nresource and its messages are named like those of the other two modules.",
       "methods": [
         {
@@ -150,8 +150,9 @@
           "input": "acme.warehouse.v1.CreateItemRequest",
           "output": "acme.warehouse.v1.Item",
           "output_type": "acme.warehouse.v1.Item",
-          "resource": "catalog.acme.example/Item",
+          "resource": "warehouse.acme.example/Item",
           "parent_field": "parent",
+          "resource_field": "item",
           "id_field": "item_id",
           "required": [
             "parent",
@@ -183,7 +184,7 @@
           "input": "acme.warehouse.v1.GetItemRequest",
           "output": "acme.warehouse.v1.Item",
           "output_type": "acme.warehouse.v1.Item",
-          "resource": "catalog.acme.example/Item",
+          "resource": "warehouse.acme.example/Item",
           "name_field": "name",
           "required": [
             "name"
@@ -211,7 +212,7 @@
           "input": "acme.warehouse.v1.ListItemsRequest",
           "output": "acme.warehouse.v1.ListItemsResponse",
           "output_type": "acme.warehouse.v1.ListItemsResponse",
-          "resource": "catalog.acme.example/Item",
+          "resource": "warehouse.acme.example/Item",
           "parent_field": "parent",
           "required": [
             "parent"
@@ -252,7 +253,7 @@
       "package": "acme.shipping.v1",
       "file": "acme/shipping/v1/shipping.proto",
       "default_host": "shipping.acme.example",
-      "resource": "catalog.acme.example/Item",
+      "resource": "shipping.acme.example/Item",
       "doc": "ItemService manages the items of the shipping module. Its service, its\nresource and its messages are named like those of the other two modules.",
       "methods": [
         {
@@ -264,8 +265,9 @@
           "input": "acme.shipping.v1.CreateItemRequest",
           "output": "acme.shipping.v1.Item",
           "output_type": "acme.shipping.v1.Item",
-          "resource": "catalog.acme.example/Item",
+          "resource": "shipping.acme.example/Item",
           "parent_field": "parent",
+          "resource_field": "item",
           "id_field": "item_id",
           "required": [
             "parent",
@@ -297,7 +299,7 @@
           "input": "acme.shipping.v1.GetItemRequest",
           "output": "acme.shipping.v1.Item",
           "output_type": "acme.shipping.v1.Item",
-          "resource": "catalog.acme.example/Item",
+          "resource": "shipping.acme.example/Item",
           "name_field": "name",
           "required": [
             "name"
@@ -325,7 +327,7 @@
           "input": "acme.shipping.v1.ListItemsRequest",
           "output": "acme.shipping.v1.ListItemsResponse",
           "output_type": "acme.shipping.v1.ListItemsResponse",
-          "resource": "catalog.acme.example/Item",
+          "resource": "shipping.acme.example/Item",
           "parent_field": "parent",
           "required": [
             "parent"
@@ -364,6 +366,26 @@
       "singular": "item",
       "plural": "items",
       "message": "acme.catalog.v1.Item",
+      "name_field": "name"
+    },
+    {
+      "type": "shipping.acme.example/Item",
+      "patterns": [
+        "carriers/{carrier}/items/{item}"
+      ],
+      "singular": "item",
+      "plural": "items",
+      "message": "acme.shipping.v1.Item",
+      "name_field": "name"
+    },
+    {
+      "type": "warehouse.acme.example/Item",
+      "patterns": [
+        "warehouses/{warehouse}/items/{item}"
+      ],
+      "singular": "item",
+      "plural": "items",
+      "message": "acme.warehouse.v1.Item",
       "name_field": "name"
     }
   ],

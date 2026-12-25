@@ -35,7 +35,7 @@ Creates an item.
 | `item_id` | `str` |  | The ID of the item, unique among its siblings. |
 
 ```python
-result = client.stock.create(parent="warehouses/my-warehouse", item=WarehouseItem())
+result = client.stock.create(parent="warehouses/warehouse-1", item=WarehouseItem())
 ```
 
 ## client.stock.get
@@ -53,7 +53,7 @@ Gets an item.
 | `name` | `str` | yes | The name of the item. |
 
 ```python
-result = client.stock.get(name="warehouses/my-warehouse/items/my-item")
+result = client.stock.get(name="warehouses/warehouse-1/items/item-1")
 ```
 
 ## client.stock.list
@@ -82,7 +82,7 @@ Lists items.
 | `page_token` | `str` |  | The page token of a previous ListItems call. |
 
 ```python
-for item in client.stock.list(parent="warehouses/my-warehouse"):
+for item in client.stock.list(parent="warehouses/warehouse-1"):
     print(item)
 ```
 

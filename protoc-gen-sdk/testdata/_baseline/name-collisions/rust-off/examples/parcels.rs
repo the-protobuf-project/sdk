@@ -10,7 +10,7 @@ use acme_items::{Items, ShippingListItemsRequest};
 #[tokio::main]
 async fn main() -> acme_items::Result<()> {
     let client = Items::new().await?;
-    let request = ShippingListItemsRequest::new().set_parent("carriers/my-carrier");
+    let request = ShippingListItemsRequest::new().set_parent("carriers/carrier-1");
     let mut items = client.parcels().list_auto_paging(request);
     while let Some(item) = items.next().await {
         println!("{:?}", item?);

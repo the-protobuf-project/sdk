@@ -18,13 +18,13 @@ from acme_items import AsyncItems, Items
 
 def main() -> None:
     with Items() as client:
-        for item in client.parcels.list(parent="carriers/my-carrier"):
+        for item in client.parcels.list(parent="carriers/carrier-1"):
             print(item)
 
 
 async def async_main() -> None:
     async with AsyncItems() as client:
-        async for item in client.parcels.list(parent="carriers/my-carrier"):
+        async for item in client.parcels.list(parent="carriers/carrier-1"):
             print(item)
 
 

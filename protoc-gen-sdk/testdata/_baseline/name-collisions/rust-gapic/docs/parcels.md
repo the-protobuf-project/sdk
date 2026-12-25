@@ -23,7 +23,7 @@ use acme_items::{Items, ShippingCreateItemRequest, ShippingItem};
 
 async fn parcels_create(client: &Items) -> acme_items::Result<()> {
     let request = ShippingCreateItemRequest::new()
-        .set_parent("carriers/my-carrier")
+        .set_parent("carriers/carrier-1")
         .set_item(ShippingItem::new());
     let result = client.parcels().create(request).await?;
     println!("{result:?}");
@@ -45,7 +45,7 @@ Required: `name`; unset, the call fails with `Code::InvalidArgument` before it i
 use acme_items::{Items, ShippingGetItemRequest};
 
 async fn parcels_get(client: &Items) -> acme_items::Result<()> {
-    let request = ShippingGetItemRequest::new().set_name("carriers/my-carrier/items/my-item");
+    let request = ShippingGetItemRequest::new().set_name("carriers/carrier-1/items/item-1");
     let result = client.parcels().get(request).await?;
     println!("{result:?}");
     Ok(())
@@ -68,7 +68,7 @@ Required: `parent`; unset, the call fails with `Code::InvalidArgument` before it
 use acme_items::{Items, ShippingListItemsRequest};
 
 async fn parcels_list(client: &Items) -> acme_items::Result<()> {
-    let request = ShippingListItemsRequest::new().set_parent("carriers/my-carrier");
+    let request = ShippingListItemsRequest::new().set_parent("carriers/carrier-1");
     let mut items = client.parcels().list_auto_paging(request);
     while let Some(item) = items.next().await {
         println!("{:?}", item?);

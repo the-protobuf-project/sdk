@@ -128,7 +128,7 @@ export interface ShippingGetItemRequest {
 /**
  * An item of the shipping module.
  *
- * Resource shipping.acme.example/Item: .
+ * Resource shipping.acme.example/Item: carriers/{carrier}/items/{item}.
  */
 export interface ShippingItem {
   /**
@@ -217,7 +217,7 @@ export interface WarehouseGetItemRequest {
 /**
  * An item of the warehouse module.
  *
- * Resource warehouse.acme.example/Item: .
+ * Resource warehouse.acme.example/Item: warehouses/{warehouse}/items/{item}.
  */
 export interface WarehouseItem {
   /**

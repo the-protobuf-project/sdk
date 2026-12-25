@@ -23,7 +23,7 @@ use acme_items::{Items, WarehouseCreateItemRequest, WarehouseItem};
 
 async fn stock_create(client: &Items) -> acme_items::Result<()> {
     let request = WarehouseCreateItemRequest::new()
-        .set_parent("warehouses/my-warehouse")
+        .set_parent("warehouses/warehouse-1")
         .set_item(WarehouseItem::new());
     let result = client.stock().create(request).await?;
     println!("{result:?}");
@@ -45,7 +45,7 @@ Required: `name`; unset, the call fails with `Code::InvalidArgument` before it i
 use acme_items::{Items, WarehouseGetItemRequest};
 
 async fn stock_get(client: &Items) -> acme_items::Result<()> {
-    let request = WarehouseGetItemRequest::new().set_name("warehouses/my-warehouse/items/my-item");
+    let request = WarehouseGetItemRequest::new().set_name("warehouses/warehouse-1/items/item-1");
     let result = client.stock().get(request).await?;
     println!("{result:?}");
     Ok(())
@@ -68,7 +68,7 @@ Required: `parent`; unset, the call fails with `Code::InvalidArgument` before it
 use acme_items::{Items, WarehouseListItemsRequest};
 
 async fn stock_list(client: &Items) -> acme_items::Result<()> {
-    let request = WarehouseListItemsRequest::new().set_parent("warehouses/my-warehouse");
+    let request = WarehouseListItemsRequest::new().set_parent("warehouses/warehouse-1");
     let mut items = client.stock().list_auto_paging(request);
     while let Some(item) = items.next().await {
         println!("{:?}", item?);

@@ -35,7 +35,7 @@ Creates an item.
 | `item_id` | `str` |  | The ID of the item, unique among its siblings. |
 
 ```python
-result = client.parcels.create(parent="carriers/my-carrier", item=ShippingItem())
+result = client.parcels.create(parent="carriers/carrier-1", item=ShippingItem())
 ```
 
 ## client.parcels.get
@@ -53,7 +53,7 @@ Gets an item.
 | `name` | `str` | yes | The name of the item. |
 
 ```python
-result = client.parcels.get(name="carriers/my-carrier/items/my-item")
+result = client.parcels.get(name="carriers/carrier-1/items/item-1")
 ```
 
 ## client.parcels.list
@@ -82,7 +82,7 @@ Lists items.
 | `page_token` | `str` |  | The page token of a previous ListItems call. |
 
 ```python
-for item in client.parcels.list(parent="carriers/my-carrier"):
+for item in client.parcels.list(parent="carriers/carrier-1"):
     print(item)
 ```
 

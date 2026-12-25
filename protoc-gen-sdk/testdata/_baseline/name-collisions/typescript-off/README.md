@@ -66,6 +66,8 @@ The API's resources, and the client property that manages each:
 ```mermaid
 flowchart TD
   catalog_acme_example_Item["Item<br/><code>catalogs/{catalog}/items/{item}</code><br/>client.items"]
+  shipping_acme_example_Item["Item<br/><code>carriers/{carrier}/items/{item}</code><br/>client.parcels"]
+  warehouse_acme_example_Item["Item<br/><code>warehouses/{warehouse}/items/{item}</code><br/>client.stock"]
 ```
 
 ## Installation

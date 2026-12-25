@@ -19,7 +19,7 @@ import (
 )
 
 func main() {
-	parent := flag.String("parent", "", "parent, such as ")
+	parent := flag.String("parent", "", "parent, such as warehouses/my-warehouse")
 	flag.Parse()
 	ctx := context.Background()
 	client, err := items.NewClient(ctx)

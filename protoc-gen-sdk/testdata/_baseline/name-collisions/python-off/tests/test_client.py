@@ -80,7 +80,7 @@ CASES: list[Any] = [
     pytest.param(
         "stock",
         "create",
-        {"parent": "warehouses/my-warehouse", "item": WarehouseItem(), },
+        {"parent": "warehouses/warehouse-1", "item": WarehouseItem(), },
         "/acme.warehouse.v1.ItemService/CreateItem",
         WarehouseItem,
         False,
@@ -89,7 +89,7 @@ CASES: list[Any] = [
     pytest.param(
         "stock",
         "get",
-        {"name": "warehouses/my-warehouse/items/my-item", },
+        {"name": "warehouses/warehouse-1/items/item-1", },
         "/acme.warehouse.v1.ItemService/GetItem",
         WarehouseItem,
         False,
@@ -98,7 +98,7 @@ CASES: list[Any] = [
     pytest.param(
         "stock",
         "list",
-        {"parent": "warehouses/my-warehouse", },
+        {"parent": "warehouses/warehouse-1", },
         "/acme.warehouse.v1.ItemService/ListItems",
         WarehouseListItemsResponse,
         True,
@@ -107,7 +107,7 @@ CASES: list[Any] = [
     pytest.param(
         "parcels",
         "create",
-        {"parent": "carriers/my-carrier", "item": ShippingItem(), },
+        {"parent": "carriers/carrier-1", "item": ShippingItem(), },
         "/acme.shipping.v1.ItemService/CreateItem",
         ShippingItem,
         False,
@@ -116,7 +116,7 @@ CASES: list[Any] = [
     pytest.param(
         "parcels",
         "get",
-        {"name": "carriers/my-carrier/items/my-item", },
+        {"name": "carriers/carrier-1/items/item-1", },
         "/acme.shipping.v1.ItemService/GetItem",
         ShippingItem,
         False,
@@ -125,7 +125,7 @@ CASES: list[Any] = [
     pytest.param(
         "parcels",
         "list",
-        {"parent": "carriers/my-carrier", },
+        {"parent": "carriers/carrier-1", },
         "/acme.shipping.v1.ItemService/ListItems",
         ShippingListItemsResponse,
         True,

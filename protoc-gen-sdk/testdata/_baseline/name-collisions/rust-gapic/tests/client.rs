@@ -91,7 +91,7 @@ async fn stock_create() {
         .stock()
         .create(
             WarehouseCreateItemRequest::new()
-                .set_parent("warehouses/my-warehouse")
+                .set_parent("warehouses/warehouse-1")
                 .set_item(WarehouseItem::new()),
         )
         .await;
@@ -108,7 +108,7 @@ async fn stock_get() {
     let client = client(&fake).await;
     let result = client
         .stock()
-        .get(WarehouseGetItemRequest::new().set_name("warehouses/my-warehouse/items/my-item"))
+        .get(WarehouseGetItemRequest::new().set_name("warehouses/warehouse-1/items/item-1"))
         .await;
     assert!(result.is_ok(), "{result:?}");
     let calls = fake.calls();
@@ -123,7 +123,7 @@ async fn stock_list() {
     let client = client(&fake).await;
     let result = client
         .stock()
-        .list(WarehouseListItemsRequest::new().set_parent("warehouses/my-warehouse"))
+        .list(WarehouseListItemsRequest::new().set_parent("warehouses/warehouse-1"))
         .await;
     assert!(result.is_ok(), "{result:?}");
     let calls = fake.calls();
@@ -138,7 +138,7 @@ async fn stock_list_auto_paging() {
     let client = client(&fake).await;
     let items = client
         .stock()
-        .list_auto_paging(WarehouseListItemsRequest::new().set_parent("warehouses/my-warehouse"));
+        .list_auto_paging(WarehouseListItemsRequest::new().set_parent("warehouses/warehouse-1"));
     let items = items.collect().await.expect("items");
     assert!(items.is_empty());
     assert_eq!(fake.calls().len(), 1);
@@ -152,7 +152,7 @@ async fn parcels_create() {
         .parcels()
         .create(
             ShippingCreateItemRequest::new()
-                .set_parent("carriers/my-carrier")
+                .set_parent("carriers/carrier-1")
                 .set_item(ShippingItem::new()),
         )
         .await;
@@ -169,7 +169,7 @@ async fn parcels_get() {
     let client = client(&fake).await;
     let result = client
         .parcels()
-        .get(ShippingGetItemRequest::new().set_name("carriers/my-carrier/items/my-item"))
+        .get(ShippingGetItemRequest::new().set_name("carriers/carrier-1/items/item-1"))
         .await;
     assert!(result.is_ok(), "{result:?}");
     let calls = fake.calls();
@@ -184,7 +184,7 @@ async fn parcels_list() {
     let client = client(&fake).await;
     let result = client
         .parcels()
-        .list(ShippingListItemsRequest::new().set_parent("carriers/my-carrier"))
+        .list(ShippingListItemsRequest::new().set_parent("carriers/carrier-1"))
         .await;
     assert!(result.is_ok(), "{result:?}");
     let calls = fake.calls();
@@ -199,7 +199,7 @@ async fn parcels_list_auto_paging() {
     let client = client(&fake).await;
     let items = client
         .parcels()
-        .list_auto_paging(ShippingListItemsRequest::new().set_parent("carriers/my-carrier"));
+        .list_auto_paging(ShippingListItemsRequest::new().set_parent("carriers/carrier-1"));
     let items = items.collect().await.expect("items");
     assert!(items.is_empty());
     assert_eq!(fake.calls().len(), 1);
