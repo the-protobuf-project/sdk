@@ -133,9 +133,11 @@ These were decided by the coordinator on the maintainer's delegation, each with 
   them; nothing changes when kiln ships it unless the maintainer says so. The
   nested `additional_bindings` refusal carries kiln's text, because kiln rejects
   it first.
-- **A kiln older than the pin is refused.** The plugin stops with `sdk: kiln
-  0.3.0 is older than 0.4.3, which this plugin needs: install kiln 0.4.3 or
-  newer ...` (`plugin/generator/kilnversion.go`); a newer kiln is accepted, and
+- **A kiln older than the minimum is refused.** The minimum is
+  `version.MinKilnVersion` (0.4.3), not the pin (0.4.4): the two are the same
+  program. The plugin stops with `sdk: kiln 0.3.0 is older than 0.4.3, which
+  this plugin needs: install kiln 0.4.4 ...` (`plugin/generator/kilnversion.go`);
+  0.4.3 and a newer kiln are accepted, and
   so is an empty or unparsable version (a development build, `kiln plugin
   test`). Reason: `abi/go` compares only the IR and facts formats, which did
   not change while members the plugin reads (`HttpRule.variables`,

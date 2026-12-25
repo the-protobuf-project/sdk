@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -45,6 +47,33 @@ func TestKilnPinsAgree(t *testing.T) {
 			t.Errorf("%s: no kiln version matching %s; want %s (plugin/version.KilnVersion)", c.file, c.re, c.want)
 		} else if m[1] != c.want {
 			t.Errorf("%s pins kiln %s, but plugin/version.KilnVersion is %s", c.file, m[1], c.want)
+		}
+	}
+}
+
+// TestMinKilnNotNewer: the oldest accepted kiln is not newer than the pin.
+func TestMinKilnNotNewer(t *testing.T) {
+	parse := func(v string) (n [3]int) {
+		parts := strings.Split(v, ".")
+		if len(parts) != 3 {
+			t.Fatalf("%q is not X.Y.Z", v)
+		}
+		for i, s := range parts {
+			x, err := strconv.Atoi(s)
+			if err != nil {
+				t.Fatalf("%q is not X.Y.Z: %v", v, err)
+			}
+			n[i] = x
+		}
+		return n
+	}
+	min, pin := parse(MinKilnVersion), parse(KilnVersion)
+	for i := range min {
+		if min[i] != pin[i] {
+			if min[i] > pin[i] {
+				t.Errorf("MinKilnVersion %s is newer than KilnVersion %s", MinKilnVersion, KilnVersion)
+			}
+			return
 		}
 	}
 }

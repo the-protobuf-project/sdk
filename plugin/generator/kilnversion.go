@@ -12,7 +12,7 @@ import (
 	"github.com/the-protobuf-project/sdk/plugin/version"
 )
 
-// checkKiln refuses a kiln older than version.KilnVersion. abi/go compares
+// checkKiln refuses a kiln older than version.MinKilnVersion. abi/go compares
 // only the IR and facts format versions, which did not change while members
 // this plugin reads (HttpRule.variables, aip.pagination, aip.parents) were
 // added, so an older kiln would give empty members and a different output.
@@ -28,12 +28,11 @@ func checkKiln(g *plugin.Gen) error {
 
 // checkKilnVersion is checkKiln for the kiln_version the Context names.
 func checkKilnVersion(got string) error {
-	if !kilnOlder(got, version.KilnVersion) {
+	if !kilnOlder(got, version.MinKilnVersion) {
 		return nil
 	}
-	want := version.KilnVersion
-	return fmt.Errorf("sdk: kiln %s is older than %s, which this plugin needs: install kiln %s or newer (\"brew install --cask the-protobuf-project/tap/kiln@%s\", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path",
-		strings.TrimPrefix(got, "v"), want, want, want)
+	return fmt.Errorf("sdk: kiln %s is older than %s, which this plugin needs: install kiln %s (\"brew install --cask the-protobuf-project/tap/kiln@%s\", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path",
+		strings.TrimPrefix(got, "v"), version.MinKilnVersion, version.KilnVersion, version.KilnVersion)
 }
 
 // kilnOlder reports whether got is an older release than want, as semantic

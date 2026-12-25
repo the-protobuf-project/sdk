@@ -65,9 +65,22 @@ func TestKilnPasses(t *testing.T) {
 	}
 }
 
+// TestKilnMinimumAccepted: the minimum itself, the pin and a newer kiln pass;
+// the one before the minimum does not.
+func TestKilnMinimumAccepted(t *testing.T) {
+	for _, v := range []string{version.MinKilnVersion, version.KilnVersion, "0.5.0"} {
+		if err := checkKilnVersion(v); err != nil {
+			t.Errorf("kiln %s refused: %v", v, err)
+		}
+	}
+	if checkKilnVersion("0.4.2") == nil {
+		t.Error("kiln 0.4.2 accepted, want refused")
+	}
+}
+
 func TestKilnRefusalText(t *testing.T) {
 	err := checkKilnVersion("0.3.0")
-	want := "sdk: kiln 0.3.0 is older than " + version.KilnVersion + ", which this plugin needs: install kiln "
+	want := "sdk: kiln 0.3.0 is older than " + version.MinKilnVersion + ", which this plugin needs: install kiln " + version.KilnVersion + " (\"brew install --cask the-protobuf-project/tap/kiln@" + version.KilnVersion + "\""
 	if err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("err = %v, want prefix %q", err, want)
 	}

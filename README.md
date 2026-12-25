@@ -255,8 +255,8 @@ itself, once per request. Install it with the cask
 depends on `kiln@0.4.4`), or take a release binary from
 [kiln's releases](https://github.com/the-protobuf-project/kiln/releases) and set
 `KILN=/path/to/kiln`. The [GitHub Action](#github-action) installs kiln
-itself, by sha256. A kiln older than 0.4.3 is refused (a newer one is
-accepted); see below. Without kiln the plugin stops with:
+itself, by sha256. A kiln older than 0.4.3 is refused (0.4.3 and newer are
+accepted; 0.4.4 is the one tested); see below. Without kiln the plugin stops with:
 
 ```text
 --sdk_out: this plugin reads the API graph and facts from kiln, which is not installed: install it ("brew install --cask the-protobuf-project/tap/kiln", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
@@ -266,7 +266,7 @@ With a kiln older than 0.4.3 it stops with the text below (here for kiln 0.3.0),
 because the older kiln does not fill in members the plugin reads:
 
 ```text
-sdk: kiln 0.3.0 is older than 0.4.3, which this plugin needs: install kiln 0.4.3 or newer ("brew install --cask the-protobuf-project/tap/kiln@0.4.3", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
+sdk: kiln 0.3.0 is older than 0.4.3, which this plugin needs: install kiln 0.4.4 ("brew install --cask the-protobuf-project/tap/kiln@0.4.4", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
 ```
 
 Building from source needs Go 1.27 (`abi/go` requires it).
