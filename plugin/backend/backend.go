@@ -10,6 +10,7 @@ package backend
 import (
 	"google.golang.org/protobuf/types/pluginpb"
 
+	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/ir"
 )
@@ -28,6 +29,10 @@ type Input struct {
 	Config *config.SDK
 	// Request is the CodeGeneratorRequest the plugin received.
 	Request *pluginpb.CodeGeneratorRequest
+	// Gen is the Gen the IR was built from: kiln's API graph and facts for
+	// Request. A backend reads from it what a descriptor does not say, such
+	// as the resolved features of a field.
+	Gen *plugin.Gen
 	// Version is protoc-gen-sdk's version, stamped into generated files:
 	// the release version, or "dev".
 	Version string

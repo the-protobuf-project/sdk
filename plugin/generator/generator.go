@@ -130,7 +130,7 @@ func GenerateWith(g *plugin.Gen, req *pluginpb.CodeGeneratorRequest, cfg *config
 		}
 		return []backend.File{{Path: "ir.json", Content: append(j, '\n')}}, nil
 	}
-	files, err := b.Generate(&backend.Input{API: api, Config: cfg, Request: req, Version: version, Params: p.Extra})
+	files, err := b.Generate(&backend.Input{API: api, Config: cfg, Request: req, Gen: g, Version: version, Params: p.Extra})
 	if err != nil {
 		return nil, err
 	}
