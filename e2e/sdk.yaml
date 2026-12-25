@@ -1,0 +1,21 @@
+version: 1
+name: library
+title: Library
+description: Shelves.
+organization: example
+license:
+  spdx: MIT
+  copyright: 2026 Example
+  notice: true
+client:
+  auth:
+    type: api_key
+    header: x-api-key
+source:
+  input: buf.build/example/library
+services:
+  - proto: example.library.v1.ShelfService
+    name: Shelves
+languages:
+  go:
+    module: example.com/library-go
