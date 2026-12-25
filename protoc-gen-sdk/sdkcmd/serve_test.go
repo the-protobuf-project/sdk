@@ -13,6 +13,7 @@ import (
 
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 
 	"github.com/the-protobuf-project/kiln/abi/go/plugin"
@@ -142,17 +143,18 @@ func TestNoKiln(t *testing.T) {
 	}
 }
 
-// TestResponseDeclaresNoEditions: the response says what it said before the
-// move to abi/go: proto3 optional, and no edition support. protoc then
-// refuses an editions file with its usual text.
-func TestResponseDeclaresNoEditions(t *testing.T) {
+// TestResponseDeclaresEditions: the response declares proto3 optional and
+// editions support, from proto2 through edition 2024, so protoc, buf and kiln
+// run the plugin on a file of any of them.
+func TestResponseDeclaresEditions(t *testing.T) {
 	for _, req := range [][]byte{attach(t, request(t, "lang=ir", "")), attach(t, request(t, "lang=nosuch", ""))} {
 		resp := respond(t, req)
-		if resp.GetSupportedFeatures() != uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL) {
-			t.Errorf("supported_features = %d, want only FEATURE_PROTO3_OPTIONAL", resp.GetSupportedFeatures())
+		want := uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL | pluginpb.CodeGeneratorResponse_FEATURE_SUPPORTS_EDITIONS)
+		if resp.GetSupportedFeatures() != want {
+			t.Errorf("supported_features = %d, want %d (proto3 optional and editions)", resp.GetSupportedFeatures(), want)
 		}
-		if resp.MinimumEdition != nil || resp.MaximumEdition != nil {
-			t.Errorf("response names editions %v..%v, want none", resp.MinimumEdition, resp.MaximumEdition)
+		if resp.GetMinimumEdition() != int32(descriptorpb.Edition_EDITION_PROTO2) || resp.GetMaximumEdition() != int32(descriptorpb.Edition_EDITION_2024) {
+			t.Errorf("editions = %v..%v, want EDITION_PROTO2..EDITION_2024", resp.MinimumEdition, resp.MaximumEdition)
 		}
 	}
 }

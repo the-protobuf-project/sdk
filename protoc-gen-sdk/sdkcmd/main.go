@@ -26,6 +26,8 @@ import (
 	"io"
 	"os"
 
+	"google.golang.org/protobuf/types/descriptorpb"
+
 	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/plugin/backend/golang"
 	"github.com/the-protobuf-project/sdk/plugin/backend/python"
@@ -36,12 +38,15 @@ import (
 	"github.com/the-protobuf-project/sdk/plugin/version"
 )
 
-// options say the plugin supports no edition: it refuses editions files, and
-// protoc then writes "is an editions file, but code generator protoc-gen-sdk
-// hasn't been updated to support editions yet". The response declares only
-// FEATURE_PROTO3_OPTIONAL. Drop NoEditions with the package that adds
-// editions.
-var options = plugin.Options{NoEditions: true}
+// options declare the editions the plugin takes: proto2 through edition 2024,
+// so protoc, buf and kiln run it on a file of any of them. The response then
+// carries FEATURE_PROTO3_OPTIONAL and FEATURE_SUPPORTS_EDITIONS and the range.
+// What a language does with an edition its GAPIC generator cannot take is
+// decided in package generator, before that generator runs.
+var options = plugin.Options{
+	MinimumEdition: descriptorpb.Edition_EDITION_PROTO2,
+	MaximumEdition: descriptorpb.Edition_EDITION_2024,
+}
 
 // Main runs the plugin: it answers the protoc stand-in librarian calls,
 // -version, --version and --gapic-version, and otherwise serves the request
