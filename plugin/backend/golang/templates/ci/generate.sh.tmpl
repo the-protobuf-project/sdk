@@ -3,7 +3,7 @@
 # api/sdk.yaml lists, runs protoc-gen-sdk over the API with buf, then tidies,
 # builds, vets and tests the module.
 #
-# Needs buf, protoc-gen-sdk and protoc-gen-go_gapic on PATH (CONTRIBUTING.md).
+# Needs buf, kiln, protoc-gen-sdk and protoc-gen-go_gapic on PATH (CONTRIBUTING.md).
 set -euo pipefail
 cd "$(dirname "$0")/../api"
 [[- range .References]]

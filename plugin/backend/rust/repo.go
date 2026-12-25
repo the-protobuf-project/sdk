@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/the-protobuf-project/sdk/plugin/backend/pipeline"
+	"github.com/the-protobuf-project/sdk/plugin/version"
 )
 
 // repoView is what the repository templates see.
@@ -19,6 +20,7 @@ type repoView struct {
 	ReadmeTitle, Intro, Footer      string
 	Recipes                         []recipe
 	GAPICVersion, Plugin            string
+	KilnVersion                     string
 	Event, Schedule                 string
 	Input                           string
 	References                      []refView
@@ -64,6 +66,7 @@ func (g *gen) repo() ([]genFile, error) {
 		rv.References = append(rv.References, refView{Module: r.Module, Image: r.Image})
 	}
 	rv.Plugin = g.cfg.Source.Plugin
+	rv.KilnVersion = version.KilnVersion
 	if rv.Plugin == "" {
 		ver := "latest"
 		if g.in.Version != "dev" && g.in.Version != "" && g.in.Version != "test" {

@@ -11,6 +11,12 @@ import (
 	"strings"
 )
 
+// KilnVersion is the kiln release protoc-gen-sdk is built against and tested
+// with (no leading v). The sdk pins one kiln: abi/go in go.mod, the setup-kiln
+// action, action.yaml and the kiln cask in the goreleaser config must all
+// match it (TestKilnPinsAgree).
+const KilnVersion = "0.4.3"
+
 // Version is set at release: -ldflags "-X github.com/the-protobuf-project/sdk/plugin/version.Version=1.2.3".
 var Version = ""
 

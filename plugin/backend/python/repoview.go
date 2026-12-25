@@ -13,6 +13,7 @@ type repoView struct {
 	Deps                            [][2]string
 	DevDeps                         []string
 	GAPICVersion, Plugin            string
+	KilnVersion                     string
 	Event, Schedule                 string
 	Input                           string
 	References                      []refView

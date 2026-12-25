@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/the-protobuf-project/sdk/plugin/backend/pipeline"
+	"github.com/the-protobuf-project/sdk/plugin/version"
 )
 
 func (g *gen) repo() ([]genFile, error) {
@@ -41,6 +42,7 @@ func (g *gen) repo() ([]genFile, error) {
 		rv.References = append(rv.References, refView{Module: r.Module, Image: r.Image})
 	}
 	rv.Plugin = g.cfg.Source.Plugin
+	rv.KilnVersion = version.KilnVersion
 	if rv.Plugin == "" {
 		ver := "latest"
 		if g.in.Version != "dev" && g.in.Version != "" && g.in.Version != "test" {

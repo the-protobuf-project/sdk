@@ -29,6 +29,7 @@ type repoView struct {
 	Deps           [][2]string
 	GAPICVer       string
 	Plugin         string
+	KilnVersion    string
 	Event          string
 	Schedule       string
 	Lint           string

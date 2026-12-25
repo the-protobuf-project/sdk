@@ -3,7 +3,7 @@
 # api/sdk.yaml lists, runs protoc-gen-sdk over the API with buf, then
 # builds and tests the workspace.
 #
-# Needs buf, protoc-gen-sdk, librarian, cargo and taplo on PATH
+# Needs buf, kiln, protoc-gen-sdk, librarian, cargo and taplo on PATH
 # (CONTRIBUTING.md).
 set -euo pipefail
 cd "$(dirname "$0")/../api"
