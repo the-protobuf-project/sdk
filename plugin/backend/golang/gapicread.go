@@ -19,10 +19,13 @@ var gapicHeader = regexp.MustCompile(`(?s)\A// Copyright \d+ Google LLC\n(//.*?\
 func (g *gen) stubServices(p *gapicPackage) []string {
 	var out []string
 	for _, path := range p.Files {
-		if pf := g.types.plugin.FilesByPath[path]; pf != nil {
-			for _, s := range pf.Services {
-				out = append(out, s.GoName)
-			}
+		fd, err := g.types.files.FindFileByPath(path)
+		if err != nil {
+			continue
+		}
+		svcs := fd.Services()
+		for i := 0; i < svcs.Len(); i++ {
+			out = append(out, g.types.names.Service(svcs.Get(i)))
 		}
 	}
 	return out
