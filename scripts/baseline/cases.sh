@@ -5,9 +5,11 @@
 # A case NAME is one of
 #   cases/NAME, python/acme, typescript/acme, rust/acme, gapic/resource-definition
 #       the cases the tests run, in testdata/ of the repository;
-#   NAME       protoc-gen-sdk/testdata/NAME;
+#   NAME       protoc-gen-sdk/testdata/_cases/NAME (the newer cases);
 #   _refusals/NAME   protoc-gen-sdk/testdata/_refusals/NAME, where an error is
 #       the expected result.
+# NAME-ir and NAME-go in protoc-gen-sdk/testdata are kiln plugin test cases
+# (links to a case, params, golden/), not baseline cases: nothing lists them.
 # A case directory holds proto/ and sdk.yaml, or a "source" file naming the
 # directory (relative to the repository) whose proto/ and sdk.yaml it uses
 # (its own sdk.yaml wins); imports/ (protos that can be imported, not
@@ -31,7 +33,7 @@ case_modes() {
 # case_dir NAME prints the directory of NAME, if it is one.
 case_dir() {
 	local d
-	for d in "$SDK_TD/$1" "$ROOT/testdata/$1"; do
+	for d in "$SDK_TD/_cases/$1" "$SDK_TD/$1" "$ROOT/testdata/$1"; do
 		if [ -d "$d" ] && { [ -d "$d/proto" ] || [ -f "$d/source" ]; }; then
 			echo "$d"
 			return 0
@@ -48,17 +50,15 @@ resolve_case() {
 	return 1
 }
 
-# list_cases prints every case name: the existing ones, the new ones, then
-# the refusals.
+# list_cases prints every case name: the legacy ones, the newer ones
+# (_cases/NAME as NAME), then the refusals.
 list_cases() {
 	local n d
 	for n in $LEGACY; do case_dir "$n" >/dev/null && echo "$n"; done
-	for d in "$SDK_TD"/*/; do
+	for d in "$SDK_TD"/_cases/*/; do
 		d=${d%/}
-		n=${d##*/}
-		case $n in _*) continue ;; esac
 		if [ -d "$d/proto" ] && [ -f "$d/sdk.yaml" ]; then
-			echo "$n"
+			echo "${d##*/}"
 		else
 			echo "$0: skipping $d: it needs proto/ and sdk.yaml" >&2
 		fi

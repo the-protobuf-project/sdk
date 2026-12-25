@@ -10,8 +10,8 @@ compile a proto themselves, and none needs `protoc`, `buf` or `BASELINE_PREFIX`.
 examples/acme/                      the example API (proto/, sdk.yaml)
 testdata/cases|python|typescript|rust|gapic/NAME/   the 8 older cases, with their goldens
 protoc-gen-sdk/testdata/
-  _cases/NAME/                      the 14 newer cases: proto/, sdk.yaml, imports/, refs/
-  NAME/source                       a line: where _cases/NAME is, for scripts/diff-baseline.sh
+  _cases/NAME/                      the 14 newer cases: proto/, sdk.yaml, imports/, refs/;
+                                    the editions also hold golden/ (see below)
   NAME-ir/, NAME-go/                kiln plugin test cases: one per case and mode
   _refusals/NAME/                   159+ inputs the plugin must refuse
   _baseline/                        what the old plugin wrote: never edited
@@ -19,13 +19,15 @@ protoc-gen-sdk/testdata/
 
 A `kiln plugin test` case is every `testdata/X/proto`, so a case that
 `diff-baseline.sh` stages cannot keep its protos at `testdata/NAME/proto`: it
-lives in `_cases` and `NAME/source` names it. `NAME-ir` and `NAME-go` hold
+lives in `_cases/NAME`, which `scripts/baseline/cases.sh` lists as `NAME` (with
+the legacy cases and `_refusals/NAME`; `NAME-ir` and `NAME-go` are not baseline
+cases and are not listed). `NAME-ir` and `NAME-go` hold
 symbolic links (`proto`, `imports`) to the case, a `params` line (`lang=ir` or
 `lang=go,gapic=off`, then `config=` the sdk.yaml, relative to
 `protoc-gen-sdk/`, where the plugin runs) and `golden/`. The goldens of the
 four older `ir` cases and of the two editions are links to the golden files
 those cases already have. The editions cases keep their other trees under
-`protoc-gen-sdk/testdata/edition-20NN/golden` (README there): `ir`, and `go-off`
+`protoc-gen-sdk/testdata/_cases/edition-20NN/golden` (README there): `ir`, and `go-off`
 is `edition-20NN-go/golden` (one copy), read by `kiln plugin test`; `python-off`,
 `rust-off` and `typescript-off` by `TestEditionGoldens`, which writes them with
 the version 0.3.0 in the header.
@@ -53,7 +55,7 @@ the version 0.3.0 in the header.
 ## Add a case
 
 1. `protoc-gen-sdk/testdata/_cases/NAME/{proto,sdk.yaml}` (`imports/` for what is
-   only imported), `NAME/source` with its path from the repository root, and
+   only imported), and
    `NAME-ir`, `NAME-go` as above.
 2. Capture the old plugin's output for it (`scripts/diff-baseline.sh`) or, for a
    new behaviour, say why in the case's README.

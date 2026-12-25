@@ -4,7 +4,7 @@
 package generator_test
 
 // edition_goldens_test.go holds the edition cases' golden trees that kiln
-// plugin test does not read. protoc-gen-sdk/testdata/edition-20NN/golden has
+// plugin test does not read. protoc-gen-sdk/testdata/_cases/edition-20NN/golden has
 // five trees (README.md there): ir is the link target of edition-20NN-ir,
 // and go-off is edition-20NN-go/golden, both read by kiln plugin test (their
 // header says dev, those here say 0.3.0, the version that wrote them). The

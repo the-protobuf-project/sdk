@@ -12,7 +12,7 @@ import (
 )
 
 func editionCase(name string) string {
-	return filepath.Join("..", "..", "protoc-gen-sdk", "testdata", name)
+	return filepath.Join("..", "..", "protoc-gen-sdk", "testdata", "_cases", name)
 }
 
 // TestEditionsRefusedBeforeGAPIC: a GAPIC program that cannot take an

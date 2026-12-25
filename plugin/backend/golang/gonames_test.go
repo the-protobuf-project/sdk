@@ -31,13 +31,13 @@ var namesCases = []string{
 	"testdata/cases/acme", "testdata/cases/acme-grpc", "testdata/cases/acme-streaming",
 	"testdata/cases/acme-types", "testdata/python/acme", "testdata/typescript/acme",
 	"testdata/rust/acme", "testdata/gapic/resource-definition",
-	"protoc-gen-sdk/testdata/lro", "protoc-gen-sdk/testdata/pagination-nonaip",
-	"protoc-gen-sdk/testdata/nest-exclude", "protoc-gen-sdk/testdata/patterns-parents",
-	"protoc-gen-sdk/testdata/methods-batch", "protoc-gen-sdk/testdata/methods-standard",
-	"protoc-gen-sdk/testdata/proto2", "protoc-gen-sdk/testdata/refs-two-modules",
-	"protoc-gen-sdk/testdata/errors", "protoc-gen-sdk/testdata/imported-docs",
-	"protoc-gen-sdk/testdata/methods-custom", "protoc-gen-sdk/testdata/name-collisions",
-	"protoc-gen-sdk/testdata/edition-2023", "protoc-gen-sdk/testdata/edition-2024",
+	"protoc-gen-sdk/testdata/_cases/lro", "protoc-gen-sdk/testdata/_cases/pagination-nonaip",
+	"protoc-gen-sdk/testdata/_cases/nest-exclude", "protoc-gen-sdk/testdata/_cases/patterns-parents",
+	"protoc-gen-sdk/testdata/_cases/methods-batch", "protoc-gen-sdk/testdata/_cases/methods-standard",
+	"protoc-gen-sdk/testdata/_cases/proto2", "protoc-gen-sdk/testdata/_cases/refs-two-modules",
+	"protoc-gen-sdk/testdata/_cases/errors", "protoc-gen-sdk/testdata/_cases/imported-docs",
+	"protoc-gen-sdk/testdata/_cases/methods-custom", "protoc-gen-sdk/testdata/_cases/name-collisions",
+	"protoc-gen-sdk/testdata/_cases/edition-2023", "protoc-gen-sdk/testdata/_cases/edition-2024",
 }
 
 // capture is the Go backend that stops after prepareTypes and hands the
