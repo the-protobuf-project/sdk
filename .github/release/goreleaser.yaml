@@ -94,11 +94,11 @@ homebrew_casks:
       - protoc-gen-sdk-archive
     binaries:
       - protoc-gen-sdk
-    # protoc-gen-sdk is a kiln plugin: under protoc and buf it runs kiln (the
-    # tap's kiln cask tracks the latest release; the plugin is tested with
-    # the version of .github/actions/setup-kiln).
+    # protoc-gen-sdk is a kiln plugin: under protoc and buf it runs kiln. The
+    # cask is pinned to the kiln release the plugin is built and tested with
+    # (plugin/version.KilnVersion; TestKilnPinsAgree keeps them equal).
     dependencies:
-      - cask: the-protobuf-project/tap/kiln
+      - cask: the-protobuf-project/tap/kiln@0.4.3
     custom_block: |
       postflight_steps do
         on_macos do
