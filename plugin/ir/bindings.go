@@ -8,6 +8,11 @@ package ir
 // given. The path templates are read by kiln's httprule package, the rest are
 // the SDK's own rules on kiln's graph: the rule's pattern, its path, streaming,
 // and what path variables, body and response_body name in the messages.
+//
+// The SDK keeps these refusals and their texts: the old behaviour is the spec.
+// kiln's own check is requested in
+// https://github.com/the-protobuf-project/kiln/issues/116; nothing changes when
+// kiln ships it unless the maintainer says so (this is not TEMPORARY).
 
 import (
 	"fmt"

@@ -133,8 +133,10 @@ func (b *builder) collectParents(k *kiln, decls []resourceDecl) error {
 }
 
 // nameField is the resource's name_field. kiln's graph does not carry it
-// (TEMPORARY: kiln's Resource has no name_field), so it is read from the
-// message's google.api.resource option, through the request's descriptors.
+// (TEMPORARY: kiln's Resource has no name_field, see
+// https://github.com/the-protobuf-project/kiln/issues/115; this comes out when
+// a kiln release has Resource.name_field), so it is read from the message's
+// google.api.resource option, through the request's descriptors.
 func (b *builder) nameField(msg string) string {
 	d, err := b.gen.Files.FindDescriptorByName(protoreflect.FullName(msg))
 	if err != nil {
