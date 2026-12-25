@@ -9,7 +9,6 @@ package golang
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -21,6 +20,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/pluginpb"
 
+	"github.com/the-protobuf-project/sdk/internal/testproto"
 	"github.com/the-protobuf-project/sdk/plugin/backend"
 	"github.com/the-protobuf-project/sdk/plugin/generator"
 )
@@ -56,22 +56,14 @@ func (c capture) Generate(in *backend.Input) ([]backend.File, error) {
 	return nil, nil
 }
 
-// caseRequest builds the request of a case as the golden tests do.
+// caseRequest builds the request of a case as the golden tests do. A case
+// without imports/ takes the service.v1 stand-in of testdata/cases/acme.
 func caseRequest(t *testing.T, dir string) *pluginpb.CodeGeneratorRequest {
 	t.Helper()
 	src := dir
 	if b, err := os.ReadFile(filepath.Join(dir, "source")); err == nil {
 		src = filepath.Join(root, strings.TrimSpace(string(b)))
 	}
-	protoDir := filepath.Join(src, "proto")
-	var module []string
-	_ = filepath.WalkDir(protoDir, func(p string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".proto") {
-			rel, _ := filepath.Rel(protoDir, p)
-			module = append(module, filepath.ToSlash(rel))
-		}
-		return nil
-	})
 	cfg := filepath.Join(src, "sdk.yaml")
 	if _, err := os.Stat(filepath.Join(dir, "sdk.yaml")); err == nil {
 		cfg = filepath.Join(dir, "sdk.yaml")
@@ -80,7 +72,12 @@ func caseRequest(t *testing.T, dir string) *pluginpb.CodeGeneratorRequest {
 	if refs := imageOf(t, dir); refs != "" {
 		param += ",references=" + refs
 	}
-	return compile(t, protoDir, filepath.Join(dir, "imports"), module, param)
+	return testproto.Request(t, filepath.Join(src, "proto"), importDirs(dir), param)
+}
+
+// importDirs are the protos a case can import without generating them.
+func importDirs(dir string) []string {
+	return []string{filepath.Join(dir, "imports"), filepath.Join(root, "testdata", "cases", "acme", "imports")}
 }
 
 func TestGonamesEqualsProtogen(t *testing.T) {

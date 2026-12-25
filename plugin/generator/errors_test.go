@@ -65,7 +65,7 @@ func TestErrorReasonInTwoDomains(t *testing.T) {
 			if err := os.CopyFS(filepath.Join(tmp, "imports"), os.DirFS(imports)); err != nil {
 				t.Fatal(err)
 			}
-			files, err := run(tmp, "ir", "gapic=off")
+			files, err := run(t, tmp, "ir", "gapic=off")
 			if tt.want != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.want) {
 					t.Fatalf("err = %v, want one containing %q", err, tt.want)

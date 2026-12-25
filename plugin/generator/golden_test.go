@@ -14,7 +14,6 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -45,7 +44,7 @@ func TestMain(m *testing.M) {
 // generate runs one case for lang with extra parameters.
 func generate(t *testing.T, dir, lang string, extra ...string) []backend.File {
 	t.Helper()
-	files, err := run(dir, lang, extra...)
+	files, err := run(t, dir, lang, extra...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,30 +55,19 @@ func generate(t *testing.T, dir, lang string, extra ...string) []backend.File {
 // (relative to the repository root) whose proto/ and sdk.yaml it uses;
 // without one, the case holds them itself. imports/ stands in for the
 // example's BSR dependencies (service.v1).
-func run(dir, lang string, extra ...string) ([]backend.File, error) {
+func run(t testing.TB, dir, lang string, extra ...string) ([]backend.File, error) {
+	t.Helper()
 	src := dir
 	if b, err := os.ReadFile(filepath.Join(dir, "source")); err == nil {
 		src = filepath.Join("..", "..", strings.TrimSpace(string(b)))
 	}
 	protoDir := filepath.Join(src, "proto")
-	// Every file of the module is generated, as buf generate passes them.
-	var module []string
-	_ = filepath.WalkDir(protoDir, func(p string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".proto") {
-			rel, _ := filepath.Rel(protoDir, p)
-			module = append(module, filepath.ToSlash(rel))
-		}
-		return nil
-	})
 	cfg := filepath.Join(src, "sdk.yaml")
 	if _, err := os.Stat(filepath.Join(dir, "sdk.yaml")); err == nil {
 		cfg = filepath.Join(dir, "sdk.yaml") // the case's own configuration of the example
 	}
 	param := strings.Join(append([]string{"lang=" + lang, "config=" + cfg}, extra...), ",")
-	req, err := testproto.Request(protoDir, []string{filepath.Join(dir, "imports")}, module, param)
-	if err != nil {
-		return nil, err
-	}
+	req := testproto.Request(t, protoDir, []string{filepath.Join(dir, "imports")}, param)
 	return generator.Generate(req, "test")
 }
 

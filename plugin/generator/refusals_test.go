@@ -53,7 +53,7 @@ func TestRefusals(t *testing.T) {
 			if lang == "" {
 				lang = "go"
 			}
-			_, err := run(tmp, lang, "gapic=off")
+			_, err := run(t, tmp, lang, "gapic=off")
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("err = %v, want one containing %q", err, tt.want)
 			}

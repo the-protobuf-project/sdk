@@ -89,7 +89,7 @@ func TestPythonRefusals(t *testing.T) {
 			if err := os.CopyFS(filepath.Join(tmp, "imports"), os.DirFS(filepath.Join(dir, "imports"))); err != nil {
 				t.Fatal(err)
 			}
-			_, err := run(tmp, "python", "gapic=off")
+			_, err := run(t, tmp, "python", "gapic=off")
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("err = %v, want one containing %q", err, tt.want)
 			}
