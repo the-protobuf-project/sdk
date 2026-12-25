@@ -1,25 +1,115 @@
 name: Release
 
+# One release, on tags vX.Y.Z, publishes every channel at that one version:
+#
+#   Go        the tag itself: the module github.com/the-protobuf-project/sdk,
+#             so `go install github.com/the-protobuf-project/sdk/protoc-gen-sdk@vX.Y.Z`
+#   Bazel     the source archive of the module tpp_sdk, built by
+#             bazel-contrib's release_ruleset (.github/workflows/release_prep.sh)
+#             with SLSA provenance, attached to the release, and published to
+#             the Bazel Central Registry, attestations included, when a
+#             BCR_PUBLISH_TOKEN secret is set (release-bcr.yaml, see .bcr/)
+#   binaries  GoReleaser builds protoc-gen-sdk from ./protoc-gen-sdk, signs the
+#             checksums, adds SBOMs and attaches the archives
+#             (.github/release/goreleaser.yaml), and updates the Homebrew cask
+#   actions   the major tag (v0) moves to the release
+#
+# Before tagging, stamp the version: scripts/set-version.sh X.Y.Z. The verify
+# job refuses a tag whose version is not stamped.
+#
+# The BCR pull request comes from walle's machine account (BCR_PUBLISH_TOKEN
+# secret, WALLE_BOT_NAME and WALLE_BOT_EMAIL variables), not from a person: a
+# GitHub App cannot open pull requests on bazelbuild/bazel-central-registry.
+# That account must have signed Google's CLA.
+#
+# The release stays a draft until GoReleaser has added the binaries and the BCR
+# publish its attestations; then finalize publishes it, after which it is
+# immutable. goreleaser.yaml must therefore keep the draft that release made
+# (draft, use_existing_draft, mode: keep-existing).
 on:
   push:
     tags:
       # A version, not the moving major tag (v0) this workflow sets.
       - 'v*.*.*'
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  # Sigstore keyless signing and GitHub artifact attestations (SLSA build
-  # provenance) both authenticate with the workflow's OIDC token.
-  id-token: write
-  attestations: write
-
 jobs:
+  verify:
+    # A broken tag is never published: the checks and tests run again on the
+    # tag itself.
+    name: Verify
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: v
+        name: The tag names a version, and the module is stamped with it
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if [[ "$TAG" != v* || ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::release tag must look like v1.2.3, got '$TAG'"
+            exit 1
+          fi
+          scripts/set-version.sh --check "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      # The before hooks of goreleaser.yaml run go test, which runs kiln.
+      - uses: ./.github/actions/setup-kiln
+      # The same gate as test.yaml, before anything is published: the golden
+      # cases under kiln.
+      - name: kiln plugin test
+        run: kiln plugin test protoc-gen-sdk
+
+  # The BCR accepts a source archive's attestation only from this workflow: it
+  # runs the Bazel tests, then .github/workflows/release_prep.sh, attests what
+  # that writes and creates the release (a draft) with the archive and the
+  # notes release_prep.sh prints.
+  release:
+    name: Release tpp_sdk (bazel-contrib release_ruleset)
+    needs: verify
+    # By tag, not by commit SHA like every other action here: the BCR checks the
+    # attestations with slsa-verifier, which accepts a builder only at a tag.
+    uses: bazel-contrib/.github/.github/workflows/release_ruleset.yaml@v7.7.0
+    with:
+      tag_name: ${{ github.ref_name }}
+      release_files: |
+        tpp_sdk-*.tar.gz
+        tpp_sdk-*.tar.gz.sha256
+      bazel_test_command: >-
+        bazel test //... --repo_env=ANDROID_HOME= --test_output=errors &&
+        cd e2e && bazel test //... --repo_env=ANDROID_HOME= --test_output=errors
+      draft: true
+      prerelease: ${{ contains(needs.verify.outputs.version, '-') }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+  # GoReleaser builds the cross-platform binaries, archives and checksums and
+  # adds them to the draft that release made. It must run before finalize: a
+  # published release takes no more files.
   goreleaser:
-    runs-on: ubuntu-latest
+    name: Binaries and cask (GoReleaser)
+    needs: [verify, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      # Sigstore keyless signing and GitHub artifact attestations (SLSA build
+      # provenance) both authenticate with the workflow's OIDC token.
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,12 +119,7 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      # The before hooks of goreleaser.yaml run go test, which runs kiln.
       - uses: ./.github/actions/setup-kiln
-      # The same gate as test.yaml, before anything is published: the golden
-      # cases under kiln (the before hooks of goreleaser.yaml run go test).
-      - name: kiln plugin test
-        run: kiln plugin test protoc-gen-sdk
       - name: Install syft (SBOMs)
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
       - name: Install cosign (signatures)
@@ -56,11 +141,48 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/checksums.txt
-      # The GitHub Actions in this repository are used as
-      # the-protobuf-project/sdk@v0: move the major version's tag (v0 for
-      # v0.x.y, v1 for v1.x.y) to this release (not for a pre-release).
-      - name: Move the major version tag
-        if: ${{ !contains(github.ref_name, '-') }}
+
+  # tpp_sdk to the Bazel Central Registry, as walle's machine account; skipped
+  # until BCR_PUBLISH_TOKEN is set. Its own file: release-bcr.yaml.
+  bcr:
+    name: Bazel Central Registry
+    needs: goreleaser
+    uses: ./.github/workflows/release-bcr.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    secrets:
+      BCR_PUBLISH_TOKEN: ${{ secrets.BCR_PUBLISH_TOKEN }}
+
+  # Publishes the draft, once it has the binaries and the BCR publish (if it
+  # ran) has attached its attestations; release-finalize.yaml first checks that
+  # every file is there.
+  finalize:
+    name: Publish the GitHub release
+    needs: [verify, goreleaser, bcr]
+    if: >-
+      ${{ always() && needs.goreleaser.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.bcr.result) }}
+    uses: ./.github/workflows/release-finalize.yaml
+    with:
+      version: ${{ needs.verify.outputs.version }}
+    permissions:
+      contents: write
+
+  # The GitHub Actions in this repository are used as
+  # the-protobuf-project/sdk@v0: move the major version's tag (v0 for v0.x.y,
+  # v1 for v1.x.y) to this release, once it is published (not for a pre-release).
+  major-tag:
+    name: Move the major version tag
+    needs: [verify, finalize]
+    if: ${{ !contains(needs.verify.outputs.version, '-') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Move the tag
         env:
           TAG: ${{ github.ref_name }}
         run: |

@@ -7,12 +7,6 @@
 #   scripts/set-version.sh --check v0.9.0  fail unless it is stamped
 #
 # It changes only the version in module(...), not the one of a bazel_dep.
-#
-# This repository has no MODULE.bazel yet (the Bazel files come in a later
-# change). Until then the script checks the version's syntax and stops with
-# status 0 and a note: there is nothing to stamp, and no other file holds the
-# version (release binaries get it from goreleaser's -X flag at build time).
-# Once MODULE.bazel exists, it is stamped and checked as above.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -31,8 +25,8 @@ fi
 
 file=MODULE.bazel
 if [[ ! -f "$file" ]]; then
-  echo "$file: not found in $(pwd): nothing to stamp or check ($version is a valid version)" >&2
-  exit 0
+  echo "$file: not found in $(pwd)" >&2
+  exit 1
 fi
 
 # The first version = "..." inside the module(...) call.
