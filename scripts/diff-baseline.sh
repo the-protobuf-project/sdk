@@ -81,7 +81,7 @@ if [ $# -lt 1 ] || [ $# -gt 3 ]; then
 	exit 2
 fi
 # shellcheck source=/dev/null
-for f in env cases run compare repeat; do . "$LIB/$f.sh"; done
+for f in env safe cases run compare capture repeat; do . "$LIB/$f.sh"; done
 [ -x "$1" ] && [ -f "$1" ] || { echo "$0: $1 is not an executable file" >&2; exit 2; }
 PLUGIN=$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")
 export PLUGIN

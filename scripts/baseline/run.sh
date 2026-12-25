@@ -30,7 +30,7 @@ collect_requests() {
 # OUT/REQUESTS. It returns 0 whatever the plugin did.
 run_mode() {
 	local name=$1 mode=$2 st=$3 out=$4 tag=$5 lang kind params shim req f
-	local protos=() inc=()
+	local protos=() inc=() pl
 	lang=${mode%%-*}
 	kind=${mode#*-}
 	rm -rf "$out"
@@ -51,7 +51,8 @@ run_mode() {
 		params="$(mode_params "$lang" "$kind" "$shim"),config=$st/sdk.yaml"
 		[ -n "$STAGE_REFS" ] && params="$params,references=$STAGE_REFS"
 	fi
-	while IFS= read -r f; do protos+=("$f"); done < <(cd "$st/proto" && find . -name '*.proto' | sed 's|^\./||' | LC_ALL=C sort)
+	slurp pl proto_list "$st/proto" || return 1
+	while IFS= read -r f; do [ -n "$f" ] && protos+=("$f"); done <<<"$pl"
 	inc=(-I "$st/proto")
 	[ -d "$st/imports" ] && inc+=(-I "$st/imports")
 	inc+=(-I "$BASELINE_PREFIX/include")

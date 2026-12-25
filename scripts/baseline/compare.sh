@@ -104,8 +104,21 @@ is_alt() {
 # baseline WANT and the capture GOT, below the file header. A file whose
 # output differs between runs has variants (NAME, NAME.alt2, ...; see
 # capture_dir): GOT may equal any of them. It returns 1 when it reported any.
+# A file it could not compare is an ERROR line, never ok and never DIFF.
 compare_dirs() {
-	local label=$1 want=$2 got=$3 f v bad=0 same n
+	local tmp rc
+	tmp=$(mktemp -d "$WORK/cmp.XXXXXX") || {
+		echo "ERROR   $1: cannot make a directory under $WORK"
+		return 1
+	}
+	compare_dirs_in "$1" "$2" "$3" "$tmp"
+	rc=$?
+	rm -rf "$tmp"
+	return "$rc"
+}
+
+compare_dirs_in() {
+	local label=$1 want=$2 got=$3 tmp=$4 f v bad=0 same trouble n rc fl vs
 	if [ -f "$want/UNSTABLE" ]; then
 		n=$(head -n 1 "$want/UNSTABLE" | tr -d ' ')
 		case $n in '' | *[!0-9]*) echo "DIFF    $label: UNSTABLE does not start with a number"; return 1 ;; esac
@@ -113,14 +126,21 @@ compare_dirs() {
 			echo "MISSING $label: ERROR.txt is in the baseline but not written"
 			return 1
 		fi
-		if diff -u --label "baseline/ERROR.txt" --label "output/ERROR.txt" <(fold "$want/ERROR.txt" | head -n "$n") <(fold "$got/ERROR.txt" | head -n "$n") >"$WORK/diff"; then
+		diff_folded "$tmp" "$label" ERROR.txt "$want/ERROR.txt" "$got/ERROR.txt" "$tmp/diff" "$n"
+		rc=$?
+		[ "$rc" = 2 ] && return 1
+		if [ "$rc" = 0 ]; then
 			echo "unstable $label (first $n lines compared)"
 			return 0
 		fi
 		echo "DIFF    $label: ERROR.txt (first $n lines)"
-		cat "$WORK/diff"
+		cat "$tmp/diff"
 		return 1
 	fi
+	slurp fl union_files "$want" "$got" || {
+		echo "ERROR   $label: cannot list the files of $want and $got"
+		return 1
+	}
 	while IFS= read -r f; do
 		[ -n "$f" ] || continue
 		is_alt "$want" "$f" && continue
@@ -132,55 +152,24 @@ compare_dirs() {
 			bad=1
 		else
 			same=
+			trouble=
+			slurp vs variants "$want" "$f"
 			while IFS= read -r v; do
-				diff -u --label "baseline/$f" --label "output/$f" <(fold "$v") <(fold "$got/$f" out) >"$WORK/diff" && { same=1; break; }
-				[ "$v" = "$want/$f" ] && cp "$WORK/diff" "$WORK/diff.first"
-			done < <(variants "$want" "$f")
-			if [ -z "$same" ]; then
+				diff_folded "$tmp" "$label" "$f" "$v" "$got/$f" "$tmp/diff" "" out
+				rc=$?
+				[ "$rc" = 0 ] && { same=1; break; }
+				[ "$rc" = 2 ] && { trouble=1; break; }
+				[ "$v" = "$want/$f" ] && cp "$tmp/diff" "$tmp/diff.first"
+			done <<<"$vs"
+			if [ -n "$trouble" ]; then
+				bad=1
+			elif [ -z "$same" ]; then
 				echo "DIFF    $label: $f"
-				cat "$WORK/diff.first"
+				cat "$tmp/diff.first"
 				bad=1
 			fi
 		fi
-	done < <(printf '%s\n%s\n' "$(files "$want")" "$(files "$got")" | LC_ALL=C sort -u)
+	done <<<"$fl"
 	[ "$bad" = 0 ] && echo "ok      $label"
 	return "$bad"
-}
-
-# capture_dir LABEL DEST RUN... copies a capture to DEST, a baseline that does
-# not exist yet: the files of the first RUN. A file whose bytes differ in
-# another RUN is kept in each distinct content: the first as NAME, the others
-# as NAME.alt2, NAME.alt3, ... It refuses (status 2) to write into a DEST that
-# holds a file.
-capture_dir() {
-	local label=$1 dest=$2 r f n s k alts=0 stored
-	shift 2
-	if [ -n "$(find "$dest" -type f -print -quit 2>/dev/null)" ]; then
-		echo "REFUSED $label: $dest exists; capture only creates a baseline that is not there"
-		set_status 2
-		return 0
-	fi
-	rm -rf "$dest"
-	mkdir -p "$dest"
-	cp -R "$1/." "$dest/"
-	for r in "${@:2}"; do
-		while IFS= read -r f; do
-			[ -n "$f" ] || continue
-			if [ ! -f "$dest/$f" ]; then
-				mkdir -p "$dest/$(dirname "$f")"
-				cp "$r/$f" "$dest/$f"
-				continue
-			fi
-			s=
-			while IFS= read -r stored; do
-				cmp -s "$stored" "$r/$f" && { s=1; break; }
-			done < <(variants "$dest" "$f")
-			[ -n "$s" ] && continue
-			k=2
-			while [ -f "$dest/$f.alt$k" ]; do k=$((k + 1)); done
-			cp "$r/$f" "$dest/$f.alt$k"
-			alts=$((alts + 1))
-		done < <(files "$r")
-	done
-	echo "captured $label ($(files "$1" | wc -l | tr -d ' ') files, $alts variants)"
 }

@@ -36,7 +36,7 @@ export FOLD_OUT=0 FOLD_PROTOC=0
 status=0
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then echo "usage: $0 PLUGIN [CASE]" >&2; exit 2; fi
 # shellcheck source=/dev/null
-for f in env cases run compare; do . "$LIB/$f.sh"; done
+for f in env safe cases run compare; do . "$LIB/$f.sh"; done
 [ -x "$1" ] && [ -f "$1" ] || { echo "$0: $1 is not an executable file" >&2; exit 2; }
 PLUGIN=$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")
 export PLUGIN
@@ -70,10 +70,15 @@ finish() {
 # buf compiles every file of a module, and INC holds files that declare the
 # same names (service/v1/service.proto against imports/service/v1/annotations.proto)
 # which protoc never loads.
+# shellcheck disable=SC2329  # both run through slurp
+import_names() { sed -n 's/^import[^"]*"\([^"]*\)".*/\1/p' "$1"; }
+# shellcheck disable=SC2329
+all_imports() { find "$1" -name '*.proto' -exec cat {} + | sed -n 's/^import[^"]*"\([^"]*\)".*/\1/p'; }
 needed() {
-	local st=$1 inc=$2 dest=$3 q=() i=0 f g seen=" "
+	local st=$1 inc=$2 dest=$3 q=() i=0 f g seen=" " il
 	mkdir -p "$dest"
-	while IFS= read -r f; do q+=("$f"); done < <(find "$st/proto" -name '*.proto' -exec cat {} + | sed -n 's/^import[^"]*"\([^"]*\)".*/\1/p')
+	slurp il all_imports "$st/proto" || return 1
+	while IFS= read -r f; do [ -n "$f" ] && q+=("$f"); done <<<"$il"
 	while [ "$i" -lt "${#q[@]}" ]; do
 		f=${q[$i]}; i=$((i + 1))
 		case $seen in *" $f "*) continue ;; esac
@@ -82,7 +87,8 @@ needed() {
 		elif [ -f "$st/imports/$f" ]; then g=$st/imports/$f
 		elif [ -f "$inc/$f" ]; then g=$inc/$f; mkdir -p "$dest/$(dirname "$f")"; cp -L "$g" "$dest/$f"
 		else continue; fi
-		while IFS= read -r g; do q+=("$g"); done < <(sed -n 's/^import[^"]*"\([^"]*\)".*/\1/p' "${g}")
+		slurp il import_names "$g" || return 1
+		while IFS= read -r g; do [ -n "$g" ] && q+=("$g"); done <<<"$il"
 	done
 }
 

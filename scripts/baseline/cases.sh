@@ -86,7 +86,7 @@ copy_case() {
 # it) and builds the images of refs/ into DIR/images/MODULE.binpb. It sets
 # STAGE_REFS to the references= value (images, colon-separated, by module name).
 stage_case() {
-	local name=$1 st=$2 d src cfg m img inc mp f refs=
+	local name=$1 st=$2 d src cfg m img inc mp f pl refs=
 	d=$(case_dir "$name") || return 1
 	src=$d
 	[ -f "$d/source" ] && src=$ROOT/$(head -n 1 "$d/source" | tr -d '\r')
@@ -105,7 +105,8 @@ stage_case() {
 		[ -d "$st/imports" ] && inc+=(-I "$st/imports")
 		inc+=(-I "$BASELINE_PREFIX/include")
 		mp=()
-		while IFS= read -r f; do mp+=("$f"); done < <(cd "$m" && find . -name '*.proto' | sed 's|^\./||' | LC_ALL=C sort)
+		slurp pl proto_list "$m" || return 1
+		while IFS= read -r f; do [ -n "$f" ] && mp+=("$f"); done <<<"$pl"
 		(cd "$m" && "$PROTOC" "${inc[@]}" --include_imports --include_source_info \
 			--descriptor_set_out="$img" "${mp[@]}") ||
 			{ echo "$0: cannot build the image of $m" >&2; return 1; }
