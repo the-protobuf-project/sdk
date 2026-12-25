@@ -1,0 +1,174 @@
+# Developing
+
+protoc-gen-sdk is a kiln plugin written in Go 1.27 on
+`github.com/the-protobuf-project/kiln/abi/go`. The program is
+[`protoc-gen-sdk/sdkcmd`](../protoc-gen-sdk/sdkcmd); both `protoc-gen-sdk/` and
+`plugin/cmd/protoc-gen-sdk/` hold a small `main` that calls it, so `go install`
+works at either path. The tests need kiln, at the version of
+[`.github/actions/setup-kiln`](../.github/actions/setup-kiln) (the same as
+`abi/go` in `go.mod`). This repository has no Justfile: the commands below are
+the ones to run.
+
+```sh
+export KILN=/path/to/kiln        # 0.4.3; or have it on PATH
+go build ./...
+go test ./...                    # see testing.md for what each part needs
+kiln plugin test protoc-gen-sdk  # the golden cases, run by kiln
+bash scripts/check-lines.sh      # prints nothing when every file is within 200 lines
+```
+
+## Layout
+
+| Path | What is there |
+|---|---|
+| [`protoc-gen-sdk/`](../protoc-gen-sdk) | the `main` package; [`sdkcmd/`](../protoc-gen-sdk/sdkcmd) is the program (flags, then the generator under kiln, protoc or buf) |
+| [`plugin/generator`](../plugin/generator) | the parameters, the checks before any language runs (editions, descriptors), reference images, and the registry of backends |
+| [`plugin/ir`](../plugin/ir) | the IR built from kiln's graph and facts and `sdk.yaml`; the SDK's own rules |
+| [`plugin/backend`](../plugin/backend) | `Backend` and one directory per language: `golang`, `python`, `typescript`, `rust`; `pipeline` holds the CI workflow parts every language shares |
+| [`plugin/config`](../plugin/config) | `sdk.yaml` (its schema is [`schema/sdk.schema.json`](../schema/sdk.schema.json)) |
+| [`plugin/version`](../plugin/version) | the version stamped into generated files, and `KilnVersion` |
+| [`internal/testproto`](../internal/testproto) | builds the requests and reference images of the tests through kiln |
+| [`examples/acme`](../examples/acme) | the example API |
+| [`testdata/`](../testdata) | the older cases (`cases`, `python`, `typescript`, `rust`, `gapic`) with their goldens |
+| `protoc-gen-sdk/testdata/` | `_cases/NAME` (the newer cases), `NAME-ir` and `NAME-go` (the kiln plugin test cases, which link to a case), `_refusals/NAME` (inputs the plugin must refuse), `_baseline` (what the old plugin wrote) |
+| [`action.yaml`](../action.yaml), [`dispatch/`](../dispatch) | the GitHub Actions of the README |
+
+The import paths stay `plugin/...`.
+
+## Scripts
+
+All are in [`scripts/`](../scripts); each starts with a comment that says what
+it needs.
+
+| Script | What it does |
+|---|---|
+| [`diff-baseline.sh`](../scripts/diff-baseline.sh) `PLUGIN [CASE [MODE]]` | runs the plugin under protoc on each case in each mode and compares what it writes with `_baseline`, below the file header |
+| [`same-output.sh`](../scripts/same-output.sh) `PLUGIN [CASE]` | runs each case under protoc, buf and kiln (modes `ir` and `go-off`) and compares the trees below the header; needs `BASELINE_PREFIX` and `WORK` |
+| [`install-protoc.sh`](../scripts/install-protoc.sh) `DEST` | installs protoc 37.0 from its release, checked against a sha256 |
+| [`baseline-tools.sh`](../scripts/baseline-tools.sh) | builds the tool prefix (`BASELINE_PREFIX`) that captured the baseline: the old plugin, the GAPIC programs at the baseline's versions, formatters; `--check` verifies it |
+| [`check-lines.sh`](../scripts/check-lines.sh) | fails when a hand-written Go, Starlark, shell or workflow file passes 200 lines |
+| [`set-version.sh`](../scripts/set-version.sh) `VERSION` | stamps the release version into `MODULE.bazel`; until that file exists it only checks the syntax |
+| [`aip.sh`](../scripts/aip.sh) | runs api-linter over the example API, no rule disabled |
+| [`scripts/baseline/`](../scripts/baseline) | the parts the baseline scripts source (cases, run, compare, capture, tool steps); [`scripts/action/`](../scripts/action) the steps of [`action.yaml`](../action.yaml) |
+
+## The baseline
+
+[`protoc-gen-sdk/testdata/_baseline`](../protoc-gen-sdk/testdata/_baseline)
+holds what the old plugin (commit `99c3ceb`, release v0.3.0 and 8 commits) wrote
+for every case, in every mode, as file trees, captured with protoc 37.0 and the
+tools of the prefix. [`PROVENANCE`](../protoc-gen-sdk/testdata/_baseline/PROVENANCE)
+says how, with the checksums of the tools. The new plugin's output must stay the
+same below the file header (`scripts/diff-baseline.sh`). Cargo.lock digests in
+the REQUESTS of the Rust GAPIC runs are not compared.
+
+A difference is handled in one of two ways, and never by regenerating the
+baseline or a golden file:
+
+- It is a fault of the new plugin: fix the plugin.
+- It is new behaviour, the old output being a refusal or a fault: the case is
+  listed in [`_baseline/NEW_BEHAVIOUR`](../protoc-gen-sdk/testdata/_baseline/NEW_BEHAVIOUR)
+  with the reason and the date, and `PROVENANCE` records it. Today these are the
+  editions cases (the old plugin was refused by protoc for any editions file),
+  the TypeScript editions refusal, and two recaptured cases (below).
+
+## The kiln pin
+
+One kiln release is the one the plugin is tested with: 0.4.3 today. It is
+written in `go.mod` (`abi/go`), `plugin/version` (`KilnVersion`),
+[`.github/actions/setup-kiln/action.yaml`](../.github/actions/setup-kiln/action.yaml),
+[`action.yaml`](../action.yaml) (with the same sha256 of each platform) and
+[`.github/release/goreleaser.yaml`](../.github/release/goreleaser.yaml) (the
+cask `kiln@VERSION` the protoc-gen-sdk cask depends on); `MODULE.bazel` will
+hold it too once it exists. `TestKilnPinsAgree` in `plugin/version/pin_test.go`
+fails when they differ. To move it: `go get
+github.com/the-protobuf-project/kiln/abi/go@vX.Y.Z` and `go mod tidy`; change
+the other places, taking the checksums from `SHA256SUMS` of the kiln release;
+run `go test ./plugin/version`, then `kiln plugin test protoc-gen-sdk` and
+`scripts/same-output.sh`.
+
+## Adding a language
+
+A language is a `backend.Backend` ([Writing a backend](../README.md#writing-a-backend)):
+a directory under `plugin/backend`, registered in
+[`sdkcmd/main.go`](../protoc-gen-sdk/sdkcmd/main.go). It is done when:
+
+- it is given a GAPIC program or does the wire layer itself, and if the program
+  does not take editions, its limit is in `gapicLimits` of
+  [`plugin/generator/editions.go`](../plugin/generator/editions.go) with the
+  observation that justifies it ([editions.md](editions.md));
+- it has `NAME-ir`-style golden cases with `gapic=off`, and a case in the
+  baseline if the old plugin could write it;
+- it has an integration test that builds the generated repository with the
+  language's own tools, skipped when they are not installed;
+- the README has a section for it, and [`plugin.yaml`](../plugin.yaml) lists its program.
+
+## Decisions
+
+These were decided by the coordinator on the maintainer's delegation, each with its reason.
+
+- **Reference images (`references=`).** With none, the plugin uses the Context
+  kiln attached or made. With them, it merges the image files into the request
+  and asks kiln again (`plugin.NewGen` on the merged request). Reason: the graph
+  must cover the merged files; kiln's Context covers only what the driver sent.
+- **How far to use kiln.** kiln's members are used directly where kiln has them:
+  `HttpRule.variables` and the facts `aip.method_class`, `aip.custom_verb`,
+  `aip.resource`, `aip.pagination`, `aip.parents`. The SDK's own rules stay in
+  `plugin/ir`: the `service` kind, `list` for a List without paging,
+  `max_results`, `uint32` and map paging, role fields, naming, ordering, the
+  API-file closure, and decoding the `service.v1` error options (fields 53004,
+  53005) from option bytes. Reason: they are the SDK's product rules, not AIP
+  facts, and the output stays byte-identical.
+- **Generated repositories.** `scripts/generate.sh` and `CONTRIBUTING.md` of a
+  generated SDK name kiln as a prerequisite, with the versioned cask
+  `kiln@VERSION`. Reason: regenerating the SDK now needs kiln. The goldens were
+  edited by hand to exactly those lines.
+- **Editions.** The plugin declares proto2 to edition 2024 (the old plugin was
+  refused by protoc for any editions file). TypeScript keeps refusing editions
+  files, decided from kiln's resolved features; Go GAPIC, Python GAPIC and
+  librarian refuse them by the SDK's gate ([editions.md](editions.md)); with
+  `gapic=off` Go, Python and Rust generate.
+- **HTTP rule checks.** The SDK's checks and their texts stay SDK code on
+  kiln's graph (`plugin/ir/bindings.go`, with `abi/go/httprule`). kiln issue
+  [116](https://github.com/the-protobuf-project/kiln/issues/116) asks kiln to do
+  them; nothing changes when kiln ships it unless the maintainer says so. The
+  nested `additional_bindings` refusal carries kiln's text, because kiln rejects
+  it first.
+- **"Go package has inconsistent names"** is refused in every language
+  (`plugin/generator/descriptors.go`), as before.
+- **.pb.go headers.** The compiler version is cleared for protoc-gen-go's part
+  (`plugin/backend/golang/types.go`), so that buf and kiln write
+  `protoc (unknown)`, as protoc would without it. GAPIC keeps what the driver
+  sent: a full run of `examples/acme` under protoc 37.0 wrote
+  `protoc v7.37.0` in the header of `pb/shoppb/shop.pb.go`, and kiln wrote
+  `protoc (unknown)`. The comparisons of the scripts skip the header.
+- **Two faults of the old plugin are fixed and the baseline recaptured:**
+  `patterns-parents` (a resource with two parents got one at random; now it is
+  deterministic) and `name-collisions` (services of other packages were bound
+  to the first package's resource of the same type name).
+- **TEMPORARY: `plugin/ir/resources.go` reads `google.api.resource`
+  `name_field` from the descriptor.** kiln's `Resource` has no `name_field`: see
+  kiln issue [115](https://github.com/the-protobuf-project/kiln/issues/115). It
+  comes out when a kiln release has it.
+- **Kept as it was:** the package import paths (`plugin/...`) and the header text
+  of generated files.
+- **The browser stub of the TypeScript build script** (`google-auth-library`)
+  is a bug fix that predates the port: one commit, which can be dropped.
+
+## Before releasing
+
+- **Bazel and the BCR: see below** ([Bazel](#bazel)).
+- **The kiln pin.** The cask of the plugin depends on `kiln@0.4.3`; check
+  that `TestKilnPinsAgree` passes and that the release binaries of kiln's
+  checksums in `setup-kiln` and `action.yaml` are those of that release.
+- **The decisions.** Check that kiln issues 115 and 116 above are still open or
+  that their items are done.
+- **The version.** [`scripts/set-version.sh`](../scripts/set-version.sh) stamps
+  the release version into `MODULE.bazel` once it exists; release binaries get
+  it from the `-X` flag of goreleaser.
+- **The checks.** `go test ./...`, `kiln plugin test protoc-gen-sdk`,
+  `scripts/diff-baseline.sh`, `scripts/same-output.sh` and
+  `scripts/check-lines.sh`.
+
+## Bazel
+
+(written with the Bazel package)
