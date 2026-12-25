@@ -20,10 +20,14 @@ body() {
 # .altN) also folds "proto:" + U+00A0 into "proto:" + space: protobuf-go picks
 # one of the two by a hash of the binary, so it is not a difference.
 fold() {
-	local nb
+	local nb tab
 	nb=$(printf '\302\240')
+	tab=$(printf '\t')
 	case $(basename "$1") in
 	ERROR.txt* | STDERR.txt*) body "$1" | LC_ALL=C sed "s/proto:$nb/proto: /g" ;;
+	# cargo writes Cargo.lock from the crates.io index of the day: the digest of
+	# that input is left out (the line stays).
+	REQUESTS*) body "$1" | LC_ALL=C sed "s/^\(librarian${tab}[0-9][0-9]*${tab}input${tab}Cargo\.lock${tab}\).*/\1/" ;;
 	*) body "$1" ;;
 	esac
 }

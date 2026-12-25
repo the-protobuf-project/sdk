@@ -181,3 +181,12 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
 8. Not covered
    _refusals/UNREACHED-backends.md, UNREACHED-core.md and UNREACHED-protokit.md list the error
    sites of the old plugin that no input reaches.
+
+9. What compare leaves out or folds (2026-12-25)
+   - REQUESTS: in rust-gapic, the line "librarian N input Cargo.lock SHA256" (N is the call) is compared
+     without the digest (the line itself must be there, on both sides). cargo writes
+     Cargo.lock from the crates.io index of the day, so the digest changes over time; the old
+     plugin fails the same way. The stored files are unchanged.
+   - ERROR.txt, STDERR.txt: the path of the kiln binary (the environment variable KILN, with
+     or without /private) is folded to "<KILN>" by normalise, in capture and in compare.
+     abi/go starts the error of a failed kiln run with that path, which depends on the machine.
