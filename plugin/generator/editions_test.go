@@ -55,7 +55,7 @@ func TestEditionsRefusedBeforeGAPIC(t *testing.T) {
 // and the file, and comes before the program is looked for or run.
 func TestTypeScriptEditionsRefusedBeforeGAPIC(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	_, err := run(editionCase("edition-2023"), "typescript")
+	_, err := run(t, editionCase("edition-2023"), "typescript")
 	if err == nil {
 		t.Fatal("no error")
 	}
