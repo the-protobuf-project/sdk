@@ -181,20 +181,42 @@ These were decided by the coordinator on the maintainer's delegation, each with 
   the `-X` flag of goreleaser.
 - **The kiln pin places.** They now include `MODULE.bazel`: `KILN_VERSION` and
   the four sha256 of `KILN_SHA256`.
-- **The secrets and variables.** The release reads `GITHUB_TOKEN`,
-  `HOMEBREW_TAP_GITHUB_TOKEN` (secret; the cask), `BCR_PUBLISH_TOKEN` (secret;
-  a classic token of walle's machine account with `repo` and `workflow`
-  scopes; without it the BCR job is skipped), `WALLE_BOT_NAME` and
-  `WALLE_BOT_EMAIL` (variables; required when the token is set, and the account
-  must have signed Google's CLA) and `BCR_FORK` (variable; the fork the pull
-  request comes from, default `the-protobuf-project/bazel-central-registry`).
-  That fork must exist.
-- **The first BCR entry.** `tpp_sdk` is not in the registry yet, and the
-  publish job can only add a version to a module that is there: the first
-  version is a pull request to `bazelbuild/bazel-central-registry` opened by
-  hand, with the files of [`.bcr/`](../.bcr) (`metadata.template.json`,
-  `source.template.json`, `presubmit.yml`). `tpp_kiln.abi` 0.4.3 is already
-  in the BCR.
+- **The secrets and variables.** The release reads these and nothing else:
+  - `GITHUB_TOKEN` (automatic).
+  - `WALLE_CLIENT_ID` (variable) and `WALLE_PRIVATE_KEY` (secret), for the
+    cask job: it commits `Casks/protoc-gen-sdk.rb` to
+    `the-protobuf-project/homebrew-tap` as the walle GitHub App, after the
+    release is published. The app needs write access to `homebrew-tap`.
+  - `BCR_PUBLISH_TOKEN` (secret, optional: the BCR job is skipped without it;
+    a classic token of walle's machine account with `repo` and `workflow`
+    scopes), `WALLE_BOT_NAME` and `WALLE_BOT_EMAIL` (variables; required when
+    the token is set, and the account must have signed Google's CLA) and
+    `BCR_FORK` (variable; the fork the pull request comes from, default
+    `the-protobuf-project/bazel-central-registry`; it must exist).
+
+  `HOMEBREW_TAP_GITHUB_TOKEN` is no longer used: delete it.
+- **The workflows.** [`release.yaml`](../.github/workflows/release.yaml) calls
+  [`release-bcr.yaml`](../.github/workflows/release-bcr.yaml),
+  [`release-finalize.yaml`](../.github/workflows/release-finalize.yaml) and
+  [`release-cask.yaml`](../.github/workflows/release-cask.yaml). The jobs run
+  in this order: `verify`, then `release` (a draft with the source archive and
+  provenance), then `goreleaser` (the binaries into the draft; the cask is
+  written, not pushed), then `bcr`, then `finalize` (publishes the release and
+  moves the major tag), then `cask` (walle commits it; not for a pre-release).
+  The release notes come from
+  [`.github/workflows/release_prep.sh`](../.github/workflows/release_prep.sh),
+  not from GoReleaser's changelog (`changelog: disable: true`).
+- **The first BCR entry.** `tpp_sdk` is not in the registry yet. The
+  documentation of publish-to-bcr (v1.7.0, the workflow `release-bcr.yaml`
+  calls) does not say that the module must be in the registry already: its
+  setup is the template files of [`.bcr/`](../.bcr), and it says to leave
+  `versions` in `metadata.template.json` empty, "as this will be filled
+  automatically". Its source (`src/domain/create-entry.ts`, not its
+  documentation) writes `metadata.json` from the template when the registry has
+  none. So the first version is probably made by the publish job itself. This
+  has not been exercised for `tpp_sdk`; until it is, a pull request to
+  `bazelbuild/bazel-central-registry` opened by hand, with the files of
+  `.bcr/`, is the fallback. `tpp_kiln.abi` 0.4.3 is already in the BCR.
 - **The checks.** `go test ./...`, `kiln plugin test protoc-gen-sdk`,
   `scripts/diff-baseline.sh`, `scripts/same-output.sh` and
   `scripts/check-lines.sh`.

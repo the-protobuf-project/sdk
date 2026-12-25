@@ -838,11 +838,14 @@ verifiable with `gh attestation verify`), cosign keyless signatures over the
 checksums here, and govulncheck and OSV-Scanner in CI.
 
 1. Merge to `main` with Test and Lint green.
-2. Tag `vX.Y.Z` and push the tag. `release.yaml` runs GoReleaser: binaries
-   for linux/darwin/windows × amd64/arm64 (version stamped by ldflags), an
-   SBOM per archive, signed checksums, a GitHub release, the
-   `protoc-gen-sdk` cask in `the-protobuf-project/homebrew-tap`
-   (`HOMEBREW_TAP_GITHUB_TOKEN`), then provenance attestations.
+2. Tag `vX.Y.Z` and push the tag. `release.yaml` makes a draft release with the
+   source archive, then runs GoReleaser: binaries for linux/darwin/windows ×
+   amd64/arm64 (version stamped by ldflags), an SBOM per archive, signed
+   checksums and provenance attestations, added to the draft. It then
+   publishes the release and the walle GitHub App commits the `protoc-gen-sdk`
+   cask to `the-protobuf-project/homebrew-tap`. The notes come from
+   `.github/workflows/release_prep.sh`. See
+   [docs/developing.md](docs/developing.md#before-releasing).
 3. Generated SDK repositories pick the version up through `source.plugin`
    (or `@latest`) on their next regenerate run.
 
