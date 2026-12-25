@@ -67,6 +67,8 @@ func Build(graph Graph, files []*descriptorpb.FileDescriptorProto, toGenerate []
 	}
 	steps := []func() error{
 		func() error { return b.selectServices(toGenerate) },
+		func() error { return b.checkDescriptors(files) },
+		b.checkBindings,
 		b.collectResources,
 		b.collectTypes,
 		b.nameTypes,
