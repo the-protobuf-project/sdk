@@ -8,12 +8,12 @@ Command, from the case directory, with `BASELINE_PREFIX` the pinned tools (`bin`
 protoc -I proto -I $BASELINE_PREFIX/include --plugin=protoc-gen-sdk=BIN --sdk_opt=PARAMS,config=$PWD/sdk.yaml --sdk_out=OUT acme/notes/v1/notes.proto
 ```
 
-| Directory | PARAMS | Files |
-| --- | --- | --- |
-| `ir` | `lang=ir` | 1 |
-| `go-off` | `lang=go,gapic=off` | 31 |
-| `python-off` | `lang=python,gapic=off` | 30 |
-| `rust-off` | `lang=rust,gapic=off` | 26 |
-| `typescript-off` | `lang=typescript,gapic=off` | `ERROR.txt`: the TypeScript backend refuses editions files |
+| Directory | PARAMS | Files | Held by |
+| --- | --- | --- | --- |
+| `ir` | `lang=ir` | 1 | `kiln plugin test` (`edition-2023-ir/golden` links to it) |
+| `go-off` | `lang=go,gapic=off` | 31 | `kiln plugin test`: the tree `edition-2023-go/golden`, the same output with the header `dev` (one copy is kept) |
+| `python-off` | `lang=python,gapic=off` | 30 | `go test ./plugin/generator -run TestEditionGoldens` |
+| `rust-off` | `lang=rust,gapic=off` | 26 | the same test (needs rustfmt) |
+| `typescript-off` | `lang=typescript,gapic=off` | `ERROR.txt`: the TypeScript backend refuses editions files | the same test |
 
-There is no `*-gapic` directory: no GAPIC program takes the edition end to end (docs/editions.md). With GAPIC the SDK refuses before the program runs (TestEditionsRefusedBeforeGAPIC).
+There is no `*-gapic` directory: no GAPIC program takes the edition end to end (docs/editions.md). With GAPIC the SDK refuses before the program runs (TestEditionsRefusedBeforeGAPIC, TestEditionsWithGAPIC).

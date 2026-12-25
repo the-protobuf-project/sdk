@@ -24,7 +24,11 @@ symbolic links (`proto`, `imports`) to the case, a `params` line (`lang=ir` or
 `lang=go,gapic=off`, then `config=` the sdk.yaml, relative to
 `protoc-gen-sdk/`, where the plugin runs) and `golden/`. The goldens of the
 four older `ir` cases and of the two editions are links to the golden files
-those cases already have.
+those cases already have. The editions cases keep their other trees under
+`protoc-gen-sdk/testdata/edition-20NN/golden` (README there): `ir`, and `go-off`
+is `edition-20NN-go/golden` (one copy), read by `kiln plugin test`; `python-off`,
+`rust-off` and `typescript-off` by `TestEditionGoldens`, which writes them with
+the version 0.3.0 in the header.
 
 ## What runs where
 
