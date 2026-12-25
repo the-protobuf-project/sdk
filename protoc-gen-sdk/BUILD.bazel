@@ -5,11 +5,15 @@ load("@rules_go//go:def.bzl", "go_binary", "go_library")
 filegroup(
     name = "test_inputs",
     testonly = True,
-    srcs = glob([
-        "testdata/_cases/**",
-        "testdata/_baseline/_refusals/**",
-        "testdata/_refusals/**",
-    ]),
+    # Empty in the release archive, which has no test cases.
+    srcs = glob(
+        [
+            "testdata/_cases/**",
+            "testdata/_baseline/_refusals/**",
+            "testdata/_refusals/**",
+        ],
+        allow_empty = True,
+    ),
     visibility = ["//visibility:public"],
 )
 

@@ -35,10 +35,14 @@ filegroup(
 filegroup(
     name = "test_inputs",
     testonly = True,
-    srcs = glob([
-        "testdata/**",
-        "examples/acme/**",
-    ]),
+    # Empty in the release archive, which has no test cases.
+    srcs = glob(
+        [
+            "testdata/**",
+            "examples/acme/**",
+        ],
+        allow_empty = True,
+    ),
     visibility = ["//visibility:public"],
 )
 
