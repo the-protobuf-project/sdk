@@ -94,6 +94,10 @@ jobs:
           npm install -g prettier@3.6.2
       - name: Test
         run: go test -race ./...
+      # The golden cases of protoc-gen-sdk/testdata under kiln (lang=ir and
+      # lang=go,gapic=off; docs/testing.md). kiln is on PATH from setup-kiln.
+      - name: kiln plugin test
+        run: kiln plugin test protoc-gen-sdk
 
   rust:
     name: Test (Rust SDK)
