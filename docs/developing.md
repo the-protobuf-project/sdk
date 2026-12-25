@@ -47,7 +47,7 @@ it needs.
 | [`install-protoc.sh`](../scripts/install-protoc.sh) `DEST` | installs protoc 37.0 from its release, checked against a sha256 |
 | [`baseline-tools.sh`](../scripts/baseline-tools.sh) | builds the tool prefix (`BASELINE_PREFIX`) that captured the baseline: the old plugin, the GAPIC programs at the baseline's versions, formatters; `--check` verifies it |
 | [`check-lines.sh`](../scripts/check-lines.sh) | fails when a hand-written Go, Starlark, shell or workflow file passes 200 lines |
-| [`set-version.sh`](../scripts/set-version.sh) `VERSION` | stamps the release version into `MODULE.bazel`; until that file exists it only checks the syntax |
+| [`set-version.sh`](../scripts/set-version.sh) `VERSION` | stamps the release version into `MODULE.bazel` (`--check VERSION` only verifies it) |
 | [`aip.sh`](../scripts/aip.sh) | runs api-linter over the example API, no rule disabled |
 | [`scripts/baseline/`](../scripts/baseline) | the parts the baseline scripts source (cases, run, compare, capture, tool steps); [`scripts/action/`](../scripts/action) the steps of [`action.yaml`](../action.yaml) |
 
@@ -78,8 +78,8 @@ written in `go.mod` (`abi/go`), `plugin/version` (`KilnVersion`),
 [`.github/actions/setup-kiln/action.yaml`](../.github/actions/setup-kiln/action.yaml),
 [`action.yaml`](../action.yaml) (with the same sha256 of each platform) and
 [`.github/release/goreleaser.yaml`](../.github/release/goreleaser.yaml) (the
-cask `kiln@VERSION` the protoc-gen-sdk cask depends on); `MODULE.bazel` will
-hold it too once it exists. `TestKilnPinsAgree` in `plugin/version/pin_test.go`
+cask `kiln@VERSION` the protoc-gen-sdk cask depends on); `MODULE.bazel` holds it too (`KILN_VERSION` and the four sha256 of
+`KILN_SHA256`). `TestKilnPinsAgree` in `plugin/version/pin_test.go`
 fails when they differ. To move it: `go get
 github.com/the-protobuf-project/kiln/abi/go@vX.Y.Z` and `go mod tidy`; change
 the other places, taking the checksums from `SHA256SUMS` of the kiln release;
@@ -133,14 +133,26 @@ These were decided by the coordinator on the maintainer's delegation, each with 
   them; nothing changes when kiln ships it unless the maintainer says so. The
   nested `additional_bindings` refusal carries kiln's text, because kiln rejects
   it first.
+- **A kiln older than the pin is refused.** The plugin stops with `sdk: kiln
+  0.3.0 is older than 0.4.3, which this plugin needs: install kiln 0.4.3 or
+  newer ...` (`plugin/generator/kilnversion.go`); a newer kiln is accepted, and
+  so is an empty or unparsable version (a development build, `kiln plugin
+  test`). Reason: `abi/go` compares only the IR and facts formats, which did
+  not change while members the plugin reads (`HttpRule.variables`,
+  `aip.pagination`, `aip.parents`) were added, so an older kiln would give empty
+  members and a different output without any error. A kiln issue asking for a
+  member-level check is written, not yet filed.
 - **"Go package has inconsistent names"** is refused in every language
   (`plugin/generator/descriptors.go`), as before.
 - **.pb.go headers.** The compiler version is cleared for protoc-gen-go's part
   (`plugin/backend/golang/types.go`), so that buf and kiln write
-  `protoc (unknown)`, as protoc would without it. GAPIC keeps what the driver
-  sent: a full run of `examples/acme` under protoc 37.0 wrote
-  `protoc v7.37.0` in the header of `pb/shoppb/shop.pb.go`, and kiln wrote
-  `protoc (unknown)`. The comparisons of the scripts skip the header.
+  `protoc (unknown)`, as protoc would without it. The request handed to
+  the GAPIC program keeps the driver's `compiler_version`. So under every
+  driver (protoc, buf, kiln) the `.pb.go` header says `protoc (unknown)`
+  (checked with `examples/acme`, protoc 37.0 and a build of this plugin passed
+  by full path). The old plugin wrote `protoc v7.37.0` under protoc.
+  `scripts/baseline/compare.sh` folds that one header line (`fold_protoc`)
+  on both sides; the rest of the header is skipped by the comparisons.
 - **Two faults of the old plugin are fixed and the baseline recaptured:**
   `patterns-parents` (a resource with two parents got one at random; now it is
   deterministic) and `name-collisions` (services of other packages were bound
@@ -162,13 +174,78 @@ These were decided by the coordinator on the maintainer's delegation, each with 
   checksums in `setup-kiln` and `action.yaml` are those of that release.
 - **The decisions.** Check that kiln issues 115 and 116 above are still open or
   that their items are done.
-- **The version.** [`scripts/set-version.sh`](../scripts/set-version.sh) stamps
-  the release version into `MODULE.bazel` once it exists; release binaries get
-  it from the `-X` flag of goreleaser.
+- **The version.** `scripts/set-version.sh X.Y.Z`
+  ([script](../scripts/set-version.sh)) stamps the release version into
+  `MODULE.bazel`; the `verify` job of `release.yaml` runs it with `--check`
+  and refuses a tag that is not stamped. Release binaries get the version from
+  the `-X` flag of goreleaser.
+- **The kiln pin places.** They now include `MODULE.bazel`: `KILN_VERSION` and
+  the four sha256 of `KILN_SHA256`.
+- **The secrets and variables.** The release reads `GITHUB_TOKEN`,
+  `HOMEBREW_TAP_GITHUB_TOKEN` (secret; the cask), `BCR_PUBLISH_TOKEN` (secret;
+  a classic token of walle's machine account with `repo` and `workflow`
+  scopes; without it the BCR job is skipped), `WALLE_BOT_NAME` and
+  `WALLE_BOT_EMAIL` (variables; required when the token is set, and the account
+  must have signed Google's CLA) and `BCR_FORK` (variable; the fork the pull
+  request comes from, default `the-protobuf-project/bazel-central-registry`).
+  That fork must exist.
+- **The first BCR entry.** `tpp_sdk` is not in the registry yet, and the
+  publish job can only add a version to a module that is there: the first
+  version is a pull request to `bazelbuild/bazel-central-registry` opened by
+  hand, with the files of [`.bcr/`](../.bcr) (`metadata.template.json`,
+  `source.template.json`, `presubmit.yml`). `tpp_kiln.abi` 0.4.3 is already
+  in the BCR.
 - **The checks.** `go test ./...`, `kiln plugin test protoc-gen-sdk`,
   `scripts/diff-baseline.sh`, `scripts/same-output.sh` and
   `scripts/check-lines.sh`.
 
 ## Bazel
 
-(written with the Bazel package)
+The module is `tpp_sdk` ([`MODULE.bazel`](../MODULE.bazel)); its version is
+the release version of the whole repository.
+
+- **Dependencies.** `rules_go` 0.66.0, `gazelle` 0.55.0, `protobuf` 37.0,
+  `platforms` 1.1.0, and `tpp_kiln.abi` 0.4.3 from the BCR, with no override
+  (it is the kiln helpers, `@tpp_kiln.abi//go/plugin` and the rest, at the
+  version of `plugin/version.KilnVersion`). The Go modules of `go.mod` come
+  through gazelle's `go_deps`.
+- **Go 1.27.5.** `go_sdk.download(version = "1.27.5")` is declared because
+  `go.mod` says `go 1.27.0` (and `tpp_kiln.abi` imports `encoding/json/v2`)
+  while rules_go 0.66.0 defaults to Go 1.26.7: without it gazelle's `go_deps`
+  stops with "go version is 1.27.0, but Bazel is using 1.26.7". It is not a
+  dev dependency, so a module that depends on `tpp_sdk` builds the plugin
+  without declaring an SDK; one that declares its own must use Go 1.27 or newer.
+- **kiln.** kiln is not a Bazel module as a program. `MODULE.bazel` fetches the
+  release binary of each platform (darwin and linux, amd64 and arm64) with
+  `http_archive`, pinned by sha256, and
+  [`@tpp_sdk//protoc-gen-sdk/bazel:kiln`](../protoc-gen-sdk/bazel/BUILD.bazel)
+  selects the one for the platform. The Go tests that run kiln find it through
+  `KILN`, which their targets set from that label.
+- **`sdk_compile`.** [`defs.bzl`](../protoc-gen-sdk/bazel/defs.bzl) holds the rule:
+  a genrule that runs `kiln --emit=sdk=DIR -C sdk.config=... -C sdk.KEY=VALUE`
+  on the sources with the plugin on `PATH`, and declares the files it writes
+  (`outs`; the action fails when one is missing). Its arguments are `srcs`,
+  `config` (the `sdk.yaml`), `outs`, `params`, `root`, `out_dir`, `plugin` and `kiln`.
+  kiln has `google/api` built in, so the sources need no `proto_library`.
+- **BUILD files.** They are gazelle's (`bazel run //:gazelle` leaves no diff;
+  CI runs it with `-mode=diff`), except [`e2e/`](../e2e), which gazelle
+  excludes (as it does `examples` and `**/testdata`).
+- **`bazel test //...`** runs the tests of `plugin/ir`, `plugin/backend/python`,
+  `plugin/backend/golang`, `plugin/generator` (with `-test.short`) and
+  `plugin/version` (the pin test, which reads the files of the `kiln_pins` group).
+- **Left out of Bazel**, all still run by `go test` in `test.yaml`:
+  `sdkcmd_test` (tagged `manual`: its `TestMain` runs `go build`);
+  `TestRustGolden`, `TestRustDeterminism` and `TestRustDependencyOverride`
+  (need rustfmt); `TestReadmeSnippetsFormatted` (ruff, prettier and rustfmt);
+  `TestIntegration*` (the GAPIC programs, Node, Python, cargo and the network);
+  and the `rust-gapic` mode of `TestRefusalsBaseline` (cargo).
+- **e2e.** [`e2e/`](../e2e) is a module of its own (`tpp_sdk.e2e`) that depends
+  on `tpp_sdk` as a user would (a `local_path_override` to `..`; the BCR
+  presubmit points it at the release): `sdk_compile` with `lang=ir` and with
+  `lang=go,gapic=off`, and a Go test that reads the files. Run it with
+  `cd e2e && bazel test //...`.
+- **Bazel versions.** [`bazel.yaml`](../.github/workflows/bazel.yaml) runs
+  Bazel 8.x and 9.x (through `USE_BAZEL_VERSION`); `.bazelversion` says 9.4.0,
+  and the lockfiles are written by 9.4.0. The BCR presubmit
+  ([`.bcr/presubmit.yml`](../.bcr/presubmit.yml)) runs both on debian13,
+  ubuntu2204, macos and macos_arm64.
