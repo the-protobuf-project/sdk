@@ -58,7 +58,7 @@ func protosNester(root *jsonObj) func(d protoreflect.Descriptor) *jsonObj {
 // protosAddType returns the function that adds a type, its parent message
 // and the types its fields reach to the JSON descriptors under nest. It
 // records each message in msgs and each type in done.
-func protosAddType(done map[string]bool, msgs *[]protoreflect.MessageDescriptor, nest func(d protoreflect.Descriptor) *jsonObj) func(d protoreflect.Descriptor) error {
+func protosAddType(feats *features, done map[string]bool, msgs *[]protoreflect.MessageDescriptor, nest func(d protoreflect.Descriptor) *jsonObj) func(d protoreflect.Descriptor) error {
 	var addType func(d protoreflect.Descriptor) error
 	addType = func(d protoreflect.Descriptor) error {
 		full := string(d.FullName())
@@ -66,7 +66,9 @@ func protosAddType(done map[string]bool, msgs *[]protoreflect.MessageDescriptor,
 			return nil
 		}
 		done[full] = true
-		if d.ParentFile().Syntax() == protoreflect.Editions {
+		if isEdition, err := feats.Edition(d.ParentFile().Path()); err != nil {
+			return err
+		} else if isEdition {
 			return fmt.Errorf("sdk: typescript: %s is declared in %s, an editions file; the TypeScript backend supports proto2 and proto3 files only", full, d.ParentFile().Path())
 		}
 		// A nested type needs its parent message declared first.
@@ -133,10 +135,14 @@ func protosAddType(done map[string]bool, msgs *[]protoreflect.MessageDescriptor,
 				}
 				f.set("id", int(fd.Number()))
 				opts := newObj()
-				if fd.HasOptionalKeyword() && fd.ParentFile().Syntax() == protoreflect.Proto3 {
+				ff, err := feats.Field(fd.ParentFile().Path(), string(fd.FullName()))
+				if err != nil {
+					return err
+				}
+				if ff.ProtoOptional {
 					opts.set("proto3_optional", true)
 				}
-				if fd.IsList() && !fd.IsMap() && fd.ParentFile().Syntax() == protoreflect.Proto2 && isPackable(fd) && !fd.IsPacked() {
+				if fd.IsList() && !fd.IsMap() && ff.Expanded && isPackable(fd) {
 					opts.set("packed", false)
 				}
 				if len(opts.keys) > 0 {

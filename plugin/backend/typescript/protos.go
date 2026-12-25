@@ -30,7 +30,7 @@ func (g *gen) protosFiles() ([]genFile, error) {
 	done := map[string]bool{}
 	var msgs []protoreflect.MessageDescriptor
 	nest := protosNester(root)
-	addType := protosAddType(done, &msgs, nest)
+	addType := protosAddType(newFeatures(g.in.Gen), done, &msgs, nest)
 	// Every selected service, whole: GAPIC's stubs resolve every method of a
 	// service, excluded ones too.
 	var svcs []protoreflect.ServiceDescriptor
