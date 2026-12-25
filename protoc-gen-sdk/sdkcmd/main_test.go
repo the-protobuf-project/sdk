@@ -25,7 +25,12 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	code := 1
-	defer func() { os.RemoveAll(dir); os.Exit(code) }()
+	defer func() {
+		if err := os.RemoveAll(dir); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+		os.Exit(code)
+	}()
 	flags := "-X github.com/the-protobuf-project/sdk/plugin/version.Version=" + stamped
 	bins.sdk, bins.old = filepath.Join(dir, "protoc-gen-sdk"), filepath.Join(dir, "old-protoc-gen-sdk")
 	for pkg, out := range map[string]string{"..": bins.sdk, "../../plugin/cmd/protoc-gen-sdk": bins.old} {

@@ -120,15 +120,13 @@ func compareNames(t *testing.T, p *protogen.Plugin) []string {
 	}
 	id := func(i protogen.GoIdent) string { return string(i.GoImportPath) + "." + i.GoName }
 	gid := func(i gonames.Ident) string { return i.ImportPath + "." + i.Name }
-	var enum func(e *protogen.Enum)
-	enum = func(e *protogen.Enum) {
+	enum := func(e *protogen.Enum) {
 		eq("enum "+string(e.Desc.FullName()), id(e.GoIdent), gid(n.Enum(e.Desc)))
 		for _, v := range e.Values {
 			eq("enum value "+string(v.Desc.FullName()), id(v.GoIdent), gid(n.EnumValue(v.Desc)))
 		}
 	}
-	var field func(f *protogen.Field)
-	field = func(f *protogen.Field) {
+	field := func(f *protogen.Field) {
 		w := "field " + string(f.Desc.FullName())
 		eq(w, f.GoName, n.Field(f.Desc))
 		eq(w+" getter", "Get"+f.GoName, "Get"+n.Field(f.Desc))

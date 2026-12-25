@@ -24,8 +24,7 @@ func (ts *typeSet) readNames(req *pluginpb.CodeGeneratorRequest, files []protore
 	}
 	ts.names = names
 	ts.files = new(protoregistry.Files)
-	var enums func(es protoreflect.EnumDescriptors)
-	enums = func(es protoreflect.EnumDescriptors) {
+	enums := func(es protoreflect.EnumDescriptors) {
 		for i := 0; i < es.Len(); i++ {
 			ts.goName[string(es.Get(i).FullName())] = names.Enum(es.Get(i))
 		}
