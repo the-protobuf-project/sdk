@@ -10,7 +10,8 @@ go_library(
 go_test(
     name = "version_test",
     srcs = ["pin_test.go"],
-    # Every file that names the kiln release (the paths pin_test.go reads).
+    # Every file that names the kiln release or its checksums (the paths
+    # pin_test.go reads, MODULE.bazel included).
     data = ["//:kiln_pins"],
     embed = [":version"],
 )

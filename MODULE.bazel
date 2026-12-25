@@ -26,7 +26,8 @@ bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "tpp_kiln.abi", version = "0.4.3")
 
 # The Go modules that go.mod requires. The kiln helpers come from
-# tpp_kiln.abi, not from here (see the gazelle:resolve lines in BUILD.bazel).
+# tpp_kiln.abi, not from here: gazelle resolves their import path to
+# @tpp_kiln.abi//go/... (see the comment in BUILD.bazel).
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
 go_deps.from_file(go_mod = "//:go.mod")
 use_repo(go_deps, "com_github_iancoleman_strcase", "in_gopkg_yaml_v3", "org_golang_google_genproto_googleapis_api", "org_golang_google_protobuf")
