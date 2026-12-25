@@ -190,3 +190,11 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
    - ERROR.txt, STDERR.txt: the path of the kiln binary (the environment variable KILN, with
      or without /private) is folded to "<KILN>" by normalise, in capture and in compare.
      abi/go starts the error of a failed kiln run with that path, which depends on the machine.
+
+10. _refusals/protokit-additional-nested recaptured (2026-12-25, kiln 0.4.3, REPEAT=5)
+   - Before: "--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: additional_bindings[0] declares
+     its own additional_bindings, which is not allowed" (the plugin's own check).
+   - After: "--sdk_out: <KILN> could not compile the request's files (exit status 1):" then
+     kiln's error[kiln::ir-build::bad-option] for the same nested additional_bindings.
+   - Why: kiln 0.4.3 rejects a nested additional_bindings itself, before the plugin's check
+     runs, so the refusal text changed. All nine modes were captured again.
