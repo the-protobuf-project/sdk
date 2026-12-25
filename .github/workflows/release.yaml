@@ -31,6 +31,10 @@ jobs:
           go-version-file: go.mod
       # The before hooks of goreleaser.yaml run go test, which runs kiln.
       - uses: ./.github/actions/setup-kiln
+      # The same gate as test.yaml, before anything is published: the golden
+      # cases under kiln (the before hooks of goreleaser.yaml run go test).
+      - name: kiln plugin test
+        run: kiln plugin test protoc-gen-sdk
       - name: Install syft (SBOMs)
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
       - name: Install cosign (signatures)
