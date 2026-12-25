@@ -34,6 +34,7 @@
 # N lines of ERROR.txt, ignores every other file and every .altN, and prints
 # "unstable CASE/MODE (first N lines compared)" instead of "ok"; a difference
 # in those lines is a DIFF (status 1).
+# NEW_BEHAVIOUR (in BASELINE_DIR) lists cases/modes not compared: scripts/baseline/newbeh.sh.
 # Compare folds "proto:" + U+00A0 (bytes C2 A0) into "proto:" + space in
 # ERROR.txt and STDERR.txt (and .altN, UNSTABLE lines) on both sides: errors of
 # google.golang.org/protobuf use either, chosen by a hash of the running binary
@@ -81,10 +82,11 @@ if [ $# -lt 1 ] || [ $# -gt 3 ]; then
 	exit 2
 fi
 # shellcheck source=/dev/null
-for f in env safe cases run compare capture repeat; do . "$LIB/$f.sh"; done
+for f in env safe cases run compare capture repeat newbeh; do . "$LIB/$f.sh"; done
 [ -x "$1" ] && [ -f "$1" ] || { echo "$0: $1 is not an executable file" >&2; exit 2; }
 PLUGIN=$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")
 export PLUGIN
+new_load || exit 1
 want_case=${2:-}
 want_mode=${3:-}
 REPEAT=${REPEAT:-1}
@@ -156,6 +158,7 @@ for c in $cases; do
 		echo "$STAGE_REFS" >"$WORK/$tag/stage/$c.refs"
 	done
 	for mode in $modes; do
+		new_skip "$c" "$mode" && continue
 		runs=
 		noerror=
 		for tag in $tags; do

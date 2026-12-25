@@ -232,3 +232,23 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
    - CONTRIBUTING.md and scripts/generate.sh of the nine modes keep the text of the old
      baseline: the capture wrote the plugin's added lines (see section 9), which compare folds
      away, so those files were put back unchanged.
+
+12. Cases whose behaviour is new (2026-12-26): edition-2023, edition-2024, _refusals/typescript-editions-file
+   Listed in _baseline/NEW_BEHAVIOUR; scripts/diff-baseline.sh does not run the plugin on them and
+   prints "new     CASE/MODE: not compared (NEW_BEHAVIOUR)" (counted apart from ok). A listed entry with
+   no baseline directory, or naming no case, is an ERROR. The stored ERROR.txt files and the
+   UNSTABLE files of their rust-gapic modes stay unchanged, as the record of the old plugin.
+   - Before (all nine modes): only protoc's refusal, quoted once: "acme/notes/v1/notes.proto: is an
+     editions file, but code generator protoc-gen-sdk hasn't been updated to support editions yet.
+     Please ask the owner of this code generator to add support or switch back to proto2/proto3."
+     In the TypeScript modes it is followed by the sdk's own TypeScript refusal ("sdk: typescript:
+     acme.notes.v1.CreateNoteRequest is declared in acme/notes/v1/notes.proto, an editions file; ...").
+   - After: the plugin declares proto2 through edition 2024, so protoc runs it. lang=ir and
+     gapic=off generate (TypeScript gapic=off refuses with its own text, naming the type and the
+     file). With GAPIC the sdk refuses in its own error, "sdk: editions: FILE is in EDITION, which
+     GENERATOR VERSION does not take: ...", naming the file, the edition and the generator
+     (TypeScript: the TypeScript refusal comes first, before the program is looked for).
+   - Reason: there is no old output to be equal to; the old output was only protoc's refusal.
+   - Held by: the golden trees protoc-gen-sdk/testdata/edition-2023/golden and
+     edition-2024/golden (checked by the Go and kiln tests), and docs/editions.md (what each
+     GAPIC program takes, as observed).
