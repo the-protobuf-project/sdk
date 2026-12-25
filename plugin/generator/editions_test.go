@@ -41,6 +41,25 @@ func TestEditionsRefusedBeforeGAPIC(t *testing.T) {
 	}
 }
 
+// TestTypeScriptEditionsRefusedBeforeGAPIC: the GAPIC program of TypeScript
+// takes edition 2023, but the backend does not; its refusal names the type
+// and the file, and comes before the program is looked for or run.
+func TestTypeScriptEditionsRefusedBeforeGAPIC(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	_, err := run(editionCase("edition-2023"), "typescript")
+	if err == nil {
+		t.Fatal("no error")
+	}
+	for _, want := range []string{"sdk: typescript: acme.notes.v1.", "acme/notes/v1/notes.proto, an editions file"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("err = %v, want it to hold %q", err, want)
+		}
+	}
+	if strings.Contains(err.Error(), "not found") {
+		t.Errorf("err = %v: the program was looked for first", err)
+	}
+}
+
 // TestEditionsWithoutGAPIC: with GAPIC off the editions files generate (the
 // TypeScript backend refuses them in its own words).
 func TestEditionsWithoutGAPIC(t *testing.T) {

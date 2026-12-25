@@ -111,14 +111,6 @@ func (Backend) Generate(in *backend.Input) ([]backend.File, error) {
 	default:
 		g.gapicPlugin = p
 	}
-	if g.gapicPlugin != "" {
-		if _, err := exec.LookPath(g.gapicPlugin); err != nil {
-			return nil, fmt.Errorf("sdk: typescript: GAPIC plugin %q not found: %v\n"+
-				"install it (brew install the-protobuf-project/tap/protoc-gen-typescript-gapic, or the\n"+
-				"ts-v%s release of github.com/the-protobuf-project/gapic), or set\n"+
-				"languages.typescript.gapic.plugin / the gapic= parameter", g.gapicPlugin, err, tsCfg.GAPIC.Version)
-		}
-	}
 	if err := g.check(); err != nil {
 		return nil, err
 	}
@@ -128,6 +120,20 @@ func (Backend) Generate(in *backend.Input) ([]backend.File, error) {
 	}
 	g.types = ts
 
+	// protos.json is built first: it refuses an editions file, and no GAPIC
+	// program may run before that.
+	protos, err := g.protosFiles()
+	if err != nil {
+		return nil, err
+	}
+	if g.gapicPlugin != "" {
+		if _, err := exec.LookPath(g.gapicPlugin); err != nil {
+			return nil, fmt.Errorf("sdk: typescript: GAPIC plugin %q not found: %v\n"+
+				"install it (brew install the-protobuf-project/tap/protoc-gen-typescript-gapic, or the\n"+
+				"ts-v%s release of github.com/the-protobuf-project/gapic), or set\n"+
+				"languages.typescript.gapic.plugin / the gapic= parameter", g.gapicPlugin, err, tsCfg.GAPIC.Version)
+		}
+	}
 	var files []genFile
 	g.gapics = g.gapicPackages()
 	for _, p := range g.gapics {
@@ -140,10 +146,6 @@ func (Backend) Generate(in *backend.Input) ([]backend.File, error) {
 			return nil, err
 		}
 		files = append(files, gf...)
-	}
-	protos, err := g.protosFiles()
-	if err != nil {
-		return nil, err
 	}
 	files = append(files, protos...)
 

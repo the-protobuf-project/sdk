@@ -51,10 +51,10 @@ nothing to refuse):
 | TypeScript | written | refused: `sdk: typescript: TYPE is declared in FILE, an editions file; the TypeScript backend supports proto2 and proto3 files only` |
 
 The TypeScript refusal is decided from kiln's graph (the file's `syntax` is
-`editions`), and names the first type it reaches. With GAPIC it comes when the
-backend writes `protos.json`, after protoc-gen-typescript_gapic has run (it
-takes edition 2023); the SDK's check above does not run for it, since the
-program takes the edition.
+`editions`), and names the first type it reaches. It comes with GAPIC too:
+the backend builds `protos.json` first, before it looks for or runs
+protoc-gen-typescript_gapic (which takes edition 2023, so the SDK's check above
+does not run for it), and no outside program has run when it refuses.
 
 With GAPIC, then: proto2 and proto3 in every language; editions in none
 today. A language takes an edition when its GAPIC program does: raise the limit
