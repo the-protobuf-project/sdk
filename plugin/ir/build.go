@@ -32,17 +32,13 @@ type Options struct {
 	CheckFiles func(paths []string) error
 }
 
-// Graph returns the Gen of the request being built: kiln's graph and facts for
-// all its files. It is a function so a Gen that has to be made (a request
-// with a reference image's files added) is made only when something reads it.
-type Graph func() (*plugin.Gen, error)
-
-// Build builds the API from the files to generate and the config. graph gives
-// the Gen of the request: kiln's graph and facts, which every step reads.
-func Build(graph Graph, toGenerate []string, cfg *config.SDK, opts Options) (*API, error) {
+// Build builds the API from the files to generate and the config. g is the
+// Gen of the request, with a reference image's files merged into it: kiln's
+// graph and facts for all its files, which every step reads.
+func Build(g *plugin.Gen, toGenerate []string, cfg *config.SDK, opts Options) (*API, error) {
 	b := &builder{
-		graph: graph,
-		cfg:   cfg, opts: opts,
+		gen: g,
+		cfg: cfg, opts: opts,
 		api: &API{
 			Name: cfg.Name, Title: cfg.Title, Description: cfg.Description,
 		},
@@ -72,10 +68,10 @@ func Build(graph Graph, toGenerate []string, cfg *config.SDK, opts Options) (*AP
 }
 
 type builder struct {
-	graph Graph // kiln's graph and facts for the request
-	cfg   *config.SDK
-	opts  Options
-	api   *API
+	gen  *plugin.Gen // the request, with kiln's graph and facts for it
+	cfg  *config.SDK
+	opts Options
+	api  *API
 
 	order    []string // file paths in dependency order
 	services []*irv1.Service

@@ -101,18 +101,19 @@ func GenerateWith(g *plugin.Gen, req *pluginpb.CodeGeneratorRequest, cfg *config
 	if err != nil {
 		return nil, err
 	}
-	graph := func() (*plugin.Gen, error) { return g, nil }
 	if merged != req {
+		// The Context covers only the files kiln saw: the graph of the
+		// request with the images' files is made for that request, once the
+		// files are known to link (NewGen's own refusal has another text).
 		if err := checkLink(merged); err != nil {
 			return nil, err
 		}
-		// The Context covers only the files kiln saw: the graph of the
-		// request with the images' files is made for that request, and only
-		// when the build reads it, after it has checked the files itself.
 		req = merged
-		graph = func() (*plugin.Gen, error) { return plugin.NewGen(merged) }
+		if g, err = plugin.NewGen(merged); err != nil {
+			return nil, err
+		}
 	}
-	api, err := ir.Build(graph, req.GetFileToGenerate(), cfg, ir.Options{
+	api, err := ir.Build(g, req.GetFileToGenerate(), cfg, ir.Options{
 		Reserved: reserved, Flatten: flatten,
 		CheckFiles: func(paths []string) error { return checkProtogen(req, paths) },
 	})

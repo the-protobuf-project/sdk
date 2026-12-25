@@ -3,7 +3,7 @@
 
 package ir
 
-// errors.go reads the error domains and reasons from kiln's graph. kiln
+// errordomains.go reads the error domains and reasons from kiln's graph. kiln
 // carries a third-party option as its name, number and the wire bytes of its
 // value; service.v1's (error_domain, error_reason) are read by field number
 // from those bytes, so the plugin needs no dependency on protoc-gen-service

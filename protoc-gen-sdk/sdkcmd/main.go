@@ -99,12 +99,11 @@ func serve(in io.Reader, out io.Writer, v string) error {
 	return options.Serve(in, out, func(g *plugin.Gen) error { return generate(g, v) })
 }
 
-// generate builds the model from the request's descriptors (plugin/ir) and
+// generate builds the model from kiln's graph and facts (plugin/ir) and
 // writes what the backend lang= names.
 func generate(g *plugin.Gen, v string) error {
-	// kiln's Context is not read yet (the model still comes from plugin/ir),
-	// but the plugin is a kiln plugin: without kiln it says so now, as it
-	// will when it reads the Context.
+	// The plugin is a kiln plugin: without kiln it says so now, before
+	// anything is read.
 	if _, err := g.Context(); err != nil {
 		return err
 	}

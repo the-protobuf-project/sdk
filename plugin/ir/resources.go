@@ -136,7 +136,7 @@ func (b *builder) collectParents(k *kiln, decls []resourceDecl) error {
 // (TEMPORARY: kiln's Resource has no name_field), so it is read from the
 // message's google.api.resource option, through the request's descriptors.
 func (b *builder) nameField(msg string) string {
-	d, err := b.k.gen.Files.FindDescriptorByName(protoreflect.FullName(msg))
+	d, err := b.gen.Files.FindDescriptorByName(protoreflect.FullName(msg))
 	if err != nil {
 		return ""
 	}

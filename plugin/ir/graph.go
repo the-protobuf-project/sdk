@@ -16,18 +16,16 @@ import (
 
 	"github.com/the-protobuf-project/kiln/abi/go/factsv1"
 	"github.com/the-protobuf-project/kiln/abi/go/irv1"
-	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 )
 
 // kiln is kiln's output for every file of the request.
 type kiln struct {
-	gen   *plugin.Gen
 	ir    *irv1.Document
 	facts *factsv1.Document
 	nodes map[factsv1.Name]*factsv1.Node
 	// methods, msgs, enums and services index the graph by full name; files
 	// by path; fileOf gives the path of the file that declares a message,
-	// an enum or a method.
+	// an enum, a service or a method.
 	methods  map[string]*irv1.Method
 	msgs     map[string]*irv1.Message
 	enums    map[string]*irv1.Enum
@@ -42,10 +40,7 @@ func (b *builder) kiln() (*kiln, error) {
 	if b.k != nil {
 		return b.k, nil
 	}
-	g, err := b.graph()
-	if err != nil {
-		return nil, err
-	}
+	g := b.gen
 	doc, err := g.IR()
 	if err != nil {
 		return nil, fmt.Errorf("sdk: kiln: %w", err)
@@ -75,7 +70,6 @@ func (b *builder) kiln() (*kiln, error) {
 	for _, f := range g.Request.GetProtoFile() {
 		b.order = append(b.order, f.GetName())
 	}
-	k.gen = g
 	b.k = k
 	return b.k, nil
 }
