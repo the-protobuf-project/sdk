@@ -2,3 +2,6 @@ bin/
 go.work.sum
 .DS_Store
 examples/*/out/
+
+# Bazel output directories.
+bazel-*

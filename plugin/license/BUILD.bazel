@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "license",
+    srcs = ["license.go"],
+    embedsrcs = ["apache-2.0.txt"],
+    importpath = "github.com/the-protobuf-project/sdk/plugin/license",
+    visibility = ["//visibility:public"],
+)

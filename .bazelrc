@@ -1,0 +1,3 @@
+# The Go tests that run kiln find it through the KILN variable that their
+# BUILD targets set (see //protoc-gen-sdk/bazel:kiln).
+common --allow_unresolved_symlinks
