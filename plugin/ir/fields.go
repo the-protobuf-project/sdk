@@ -40,8 +40,11 @@ func (b *builder) addMessage(f *irv1.File, m *irv1.Message) {
 }
 
 // field is one field. kiln marks a proto3 optional field with a synthetic
-// oneof, and a proto2 one with the optional label; a proto2 required field
-// and one in a oneof carry neither.
+// oneof. In proto2 and in an edition it resolves presence per field:
+// cardinality "optional" is explicit presence (a required field carries the
+// flag too, and is not optional), "singular" implicit; a field in a oneof
+// carries neither. Only proto3 is read by the synthetic oneof instead, since
+// kiln says "optional" for every proto3 message field.
 func field(syntax string, fd *irv1.Field, synthetic map[string]bool) *Field {
 	f := &Field{
 		Name: lastName(fd.Name), JSONName: fd.JSONName, Number: int(fd.Number),
@@ -60,7 +63,7 @@ func field(syntax string, fd *irv1.Field, synthetic map[string]bool) *Field {
 	case fd.Oneof != "":
 		f.Oneof = fd.Oneof
 	default:
-		f.Optional = syntax == "proto2" && fd.Cardinality == "optional" && !fd.Required
+		f.Optional = syntax != "proto3" && fd.Cardinality == "optional" && !fd.Required
 	}
 	if fd.Cardinality == "map" {
 		f.Type, f.TypeName, f.Map = "map", "", true
@@ -86,6 +89,8 @@ func mapEntry(f *irv1.File, parent *Message, fd *irv1.Field) *Message {
 		Name: parent.Name, Path: append(append([]string(nil), parent.Path...), own),
 		ProtoName: own, MapEntry: true,
 	}
+	// kiln has no entry messages, so no resolved presence for them: protoc
+	// labels the key and value of a proto2 entry optional, and no others.
 	opt := f.Syntax == "proto2"
 	e.Fields = []*Field{
 		{Name: "key", JSONName: "key", Number: 1, Type: fd.MapKey, Optional: opt},
