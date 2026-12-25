@@ -1,0 +1,1 @@
+--sdk_out: sdk: typescript: acme.notes.v1.CreateNoteRequest is declared in acme/notes/v1/notes.proto, an editions file; the TypeScript backend supports proto2 and proto3 files only

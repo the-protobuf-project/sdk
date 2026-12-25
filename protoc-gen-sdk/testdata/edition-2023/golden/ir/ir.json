@@ -1,0 +1,392 @@
+{
+  "name": "notes",
+  "title": "Acme Notes",
+  "description": "Notes, in edition 2023.",
+  "client": {
+    "host": "notes.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "NOTES",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Notes",
+      "key": "notes",
+      "type_name": "NoteService",
+      "path": [
+        "Notes"
+      ],
+      "proto": "acme.notes.v1.NoteService",
+      "proto_name": "NoteService",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "default_host": "notes.acme.example",
+      "resource": "notes.acme.example/Note",
+      "doc": "NoteService keeps notes. The same API is in the edition 2024 case; this\nfile sets features on the file, on messages and on fields.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateNote",
+          "full_name": "acme.notes.v1.NoteService.CreateNote",
+          "grpc_path": "/acme.notes.v1.NoteService/CreateNote",
+          "kind": "create",
+          "input": "acme.notes.v1.CreateNoteRequest",
+          "output": "acme.notes.v1.Note",
+          "output_type": "acme.notes.v1.Note",
+          "resource": "notes.acme.example/Note",
+          "resource_field": "note",
+          "id_field": "note_id",
+          "required": [
+            "note"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/notes",
+            "body": "note"
+          },
+          "signatures": [
+            [
+              "note",
+              "note_id"
+            ]
+          ],
+          "doc": "Creates an note."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetNote",
+          "full_name": "acme.notes.v1.NoteService.GetNote",
+          "grpc_path": "/acme.notes.v1.NoteService/GetNote",
+          "kind": "get",
+          "input": "acme.notes.v1.GetNoteRequest",
+          "output": "acme.notes.v1.Note",
+          "output_type": "acme.notes.v1.Note",
+          "resource": "notes.acme.example/Note",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=notes/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an note."
+        },
+        {
+          "name": "List",
+          "rpc": "ListNotes",
+          "full_name": "acme.notes.v1.NoteService.ListNotes",
+          "grpc_path": "/acme.notes.v1.NoteService/ListNotes",
+          "kind": "list",
+          "input": "acme.notes.v1.ListNotesRequest",
+          "output": "acme.notes.v1.ListNotesResponse",
+          "output_type": "acme.notes.v1.ListNotesResponse",
+          "resource": "notes.acme.example/Note",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "notes",
+            "item_type": "acme.notes.v1.Note",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/notes"
+          },
+          "doc": "Lists notes."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "notes.acme.example/Note",
+      "patterns": [
+        "notes/{note}"
+      ],
+      "singular": "note",
+      "plural": "notes",
+      "message": "acme.notes.v1.Note",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.notes.v1.CreateNoteRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "CreateNoteRequest",
+      "proto_name": "CreateNoteRequest",
+      "fields": [
+        {
+          "name": "note",
+          "json_name": "note",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.notes.v1.Note",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The note to create."
+        },
+        {
+          "name": "note_id",
+          "json_name": "noteId",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the note, unique among its siblings."
+        }
+      ],
+      "doc": "The request of CreateNote."
+    },
+    {
+      "full_name": "acme.notes.v1.GetNoteRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "GetNoteRequest",
+      "proto_name": "GetNoteRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "notes.acme.example/Note"
+          },
+          "doc": "The name of the note."
+        }
+      ],
+      "doc": "The request of GetNote."
+    },
+    {
+      "full_name": "acme.notes.v1.ListNotesRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "ListNotesRequest",
+      "proto_name": "ListNotesRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of notes to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListNotes call."
+        }
+      ],
+      "doc": "The request of ListNotes."
+    },
+    {
+      "full_name": "acme.notes.v1.ListNotesResponse",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "ListNotesResponse",
+      "proto_name": "ListNotesResponse",
+      "fields": [
+        {
+          "name": "notes",
+          "json_name": "notes",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.notes.v1.Note",
+          "repeated": true,
+          "doc": "The notes."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListNotes."
+    },
+    {
+      "full_name": "acme.notes.v1.Note",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "Note",
+      "proto_name": "Note",
+      "resource": "notes.acme.example/Note",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the note: implicit presence, from the file."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The title of the note: required, the edition way."
+        },
+        {
+          "name": "subtitle",
+          "json_name": "subtitle",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The subtitle of the note: explicit presence, against the file's feature."
+        },
+        {
+          "name": "body",
+          "json_name": "body",
+          "number": 4,
+          "type": "message",
+          "type_name": "acme.notes.v1.Note.Body",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The body of the note: a message field, DELIMITED."
+        },
+        {
+          "name": "revisions",
+          "json_name": "revisions",
+          "number": 5,
+          "type": "int32",
+          "repeated": true,
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The revision numbers of the note: repeated, not packed."
+        },
+        {
+          "name": "tags",
+          "json_name": "tags",
+          "number": 6,
+          "type": "string",
+          "repeated": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The tags of the note."
+        },
+        {
+          "name": "state",
+          "json_name": "state",
+          "number": 7,
+          "type": "enum",
+          "type_name": "acme.notes.v1.Note.State",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The state of the note: a closed enum needs explicit presence."
+        },
+        {
+          "name": "create_time",
+          "json_name": "createTime",
+          "number": 8,
+          "type": "message",
+          "type_name": "google.protobuf.Timestamp",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "When the note was created."
+        }
+      ],
+      "doc": "A note."
+    },
+    {
+      "full_name": "acme.notes.v1.Note.Body",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "Note",
+      "path": [
+        "Body"
+      ],
+      "proto_name": "Body",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The text."
+        }
+      ],
+      "doc": "The body of a note: encoded with start and end markers (a group on the\nwire) when it is a field with message_encoding DELIMITED."
+    }
+  ],
+  "enums": [
+    {
+      "full_name": "acme.notes.v1.Note.State",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "Note",
+      "path": [
+        "State"
+      ],
+      "proto_name": "State",
+      "values": [
+        {
+          "name": "STATE_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "DRAFT",
+          "number": 1,
+          "doc": "Being written."
+        },
+        {
+          "name": "PUBLISHED",
+          "number": 2,
+          "doc": "Published."
+        }
+      ],
+      "doc": "The state of a note: a closed enum, so a value not listed here is an\nunknown field, not a number."
+    }
+  ],
+  "files": [
+    {
+      "path": "acme/notes/v1/notes.proto",
+      "package": "acme.notes.v1"
+    }
+  ],
+  "errors": null
+}
