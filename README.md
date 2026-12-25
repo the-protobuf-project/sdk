@@ -837,16 +837,25 @@ Supply chain, on both this repository and the SDKs it generates: SPDX SBOMs
 verifiable with `gh attestation verify`), cosign keyless signatures over the
 checksums here, and govulncheck and OSV-Scanner in CI.
 
-1. Merge to `main` with Test and Lint green.
-2. Tag `vX.Y.Z` and push the tag. `release.yaml` makes a draft release with the
+1. Merge to `main` with the pull request workflows green: Test, Lint, Bazel,
+   Same output and Action.
+2. Stamp the version: `scripts/set-version.sh X.Y.Z` writes it into
+   `MODULE.bazel`; commit that on `main`. The `verify` job of `release.yaml`
+   runs `scripts/set-version.sh --check` and refuses a tag whose version is
+   not stamped.
+3. Tag `vX.Y.Z` and push the tag. `release.yaml` makes a draft release with the
    source archive, then runs GoReleaser: binaries for linux/darwin/windows ×
    amd64/arm64 (version stamped by ldflags), an SBOM per archive, signed
    checksums and provenance attestations, added to the draft. It then
-   publishes the release and the walle GitHub App commits the `protoc-gen-sdk`
-   cask to `the-protobuf-project/homebrew-tap`. The notes come from
+   publishes the release, and the cask job commits the `protoc-gen-sdk` cask to
+   `the-protobuf-project/homebrew-tap` with the walle GitHub App when its
+   variable and key reach the repository, else with the repository's
+   `HOMEBREW_TAP_GITHUB_TOKEN`. The Bazel Central Registry job runs only when
+   `BCR_PUBLISH_TOKEN` is set; the major tag (`v0`) moves to the release, not
+   for a pre-release. The notes come from
    `.github/workflows/release_prep.sh`. See
    [docs/developing.md](docs/developing.md#before-releasing).
-3. Generated SDK repositories pick the version up through `source.plugin`
+4. Generated SDK repositories pick the version up through `source.plugin`
    (or `@latest`) on their next regenerate run.
 
 ## License
