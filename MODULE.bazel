@@ -1,7 +1,7 @@
 module(
     name = "tpp_sdk",
     # Stamped before the release tag by scripts/set-version.sh.
-    version = "0.3.0",
+    version = "0.4.0",
 )
 
 # tpp_sdk: protoc-gen-sdk, the kiln plugin that generates a Stainless-style SDK
