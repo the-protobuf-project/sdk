@@ -65,15 +65,6 @@ func messageResource(md protoreflect.MessageDescriptor) *annotations.ResourceDes
 	return r
 }
 
-func fileResources(fd protoreflect.FileDescriptor) []*annotations.ResourceDescriptor {
-	opts, ok := fd.Options().(*descriptorpb.FileOptions)
-	if !ok || opts == nil {
-		return nil
-	}
-	rs, _ := proto.GetExtension(opts, annotations.E_ResourceDefinition).([]*annotations.ResourceDescriptor)
-	return rs
-}
-
 func defaultHost(sd protoreflect.ServiceDescriptor) string {
 	opts, ok := sd.Options().(*descriptorpb.ServiceOptions)
 	if !ok || opts == nil {

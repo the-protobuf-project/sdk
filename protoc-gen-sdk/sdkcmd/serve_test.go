@@ -15,8 +15,6 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/pluginpb"
 
-	"github.com/the-protobuf-project/kiln/abi/go/factsv1"
-	"github.com/the-protobuf-project/kiln/abi/go/irv1"
 	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/kiln/abi/go/pluginv1"
 	"github.com/the-protobuf-project/sdk/internal/testproto"
@@ -56,10 +54,23 @@ func request(t *testing.T, param, lang string) []byte {
 	return b
 }
 
-// attach adds an (empty) kiln Context to an encoded request, as kiln does.
+// attach adds kiln's Context for the request to its encoding, as kiln does:
+// the build reads the graph and the facts from it.
 func attach(t *testing.T, req []byte) []byte {
 	t.Helper()
-	a, err := proto.Marshal(&pluginv1.Attachment{KilnContext: &pluginv1.Context{IrFormat: irv1.Version, FactsFormat: factsv1.Version}})
+	r := &pluginpb.CodeGeneratorRequest{}
+	if err := proto.Unmarshal(req, r); err != nil {
+		t.Fatal(err)
+	}
+	g, err := plugin.NewGen(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := g.Context()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := proto.Marshal(&pluginv1.Attachment{KilnContext: c})
 	if err != nil {
 		t.Fatal(err)
 	}

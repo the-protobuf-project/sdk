@@ -103,6 +103,7 @@ type builder struct {
 	typeFiles map[string]bool
 
 	resources     map[string]*Resource
+	k             *kiln             // kiln's graph and facts, read on first use
 	resourceByMsg map[string]string // message full name -> resource type
 	// protoNames are each resource's singular and plural as the API states
 	// or implies them, before sdk.yaml's overrides: methods are named after
@@ -155,121 +156,6 @@ func (b *builder) selectServices(toGenerate []string) error {
 		b.services = append(b.services, sd)
 	}
 	return nil
-}
-
-// collectResources reads every resource descriptor in the input, applying
-// sdk.yaml's naming overrides.
-func (b *builder) collectResources() error {
-	add := func(rd interface {
-		GetType() string
-		GetPattern() []string
-		GetSingular() string
-		GetPlural() string
-	}, msg string) {
-		r := b.resources[rd.GetType()]
-		if r == nil {
-			r = &Resource{Type: rd.GetType()}
-			b.resources[rd.GetType()] = r
-		}
-		if len(r.Patterns) == 0 {
-			r.Patterns = append([]string(nil), rd.GetPattern()...)
-		}
-		if r.Singular == "" {
-			r.Singular = rd.GetSingular()
-		}
-		if r.Plural == "" {
-			r.Plural = rd.GetPlural()
-		}
-		if msg != "" {
-			r.Message = msg
-			b.resourceByMsg[msg] = r.Type
-		}
-	}
-	for _, p := range b.order {
-		fd := b.file(p)
-		if fd == nil {
-			continue
-		}
-		for _, rd := range fileResources(fd) {
-			add(rd, "")
-		}
-		walkMessages(fd.Messages(), func(md protoreflect.MessageDescriptor) {
-			if rd := messageResource(md); rd != nil {
-				add(rd, string(md.FullName()))
-				r := b.resources[rd.GetType()]
-				if nf := rd.GetNameField(); nf != "" {
-					r.NameField = nf
-				}
-				if f := md.Fields().ByName("etag"); f != nil && f.Kind() == protoreflect.StringKind {
-					r.EtagField = "etag"
-				}
-			}
-		})
-	}
-	for _, r := range b.resources {
-		sing, plur := r.Singular, r.Plural
-		if sing == "" {
-			_, kind, _ := strings.Cut(r.Type, "/")
-			sing = Camel(kind)
-		}
-		if plur == "" {
-			plur = Plural(sing)
-		}
-		b.protoNames[r.Type] = [2]string{sing, plur}
-		if o, ok := b.cfg.Resources[r.Type]; ok {
-			if o.Singular != "" {
-				r.Singular = o.Singular
-			}
-			if o.Plural != "" {
-				r.Plural = o.Plural
-			}
-		}
-		if r.Singular == "" {
-			_, kind, _ := strings.Cut(r.Type, "/")
-			r.Singular = Camel(kind)
-		}
-		if r.Plural == "" {
-			r.Plural = Plural(r.Singular)
-		}
-		if r.NameField == "" {
-			r.NameField = "name"
-		}
-	}
-	// Parents, from the patterns.
-	byPattern := map[string]string{}
-	for _, r := range b.resources {
-		for _, p := range r.Patterns {
-			byPattern[patternShape(p)] = r.Type
-		}
-	}
-	for _, r := range b.resources {
-		seen := map[string]bool{}
-		for _, p := range r.Patterns {
-			segs := strings.Split(p, "/")
-			if len(segs) < 4 {
-				continue
-			}
-			parent := strings.Join(segs[:len(segs)-2], "/")
-			if t, ok := byPattern[patternShape(parent)]; ok && t != r.Type && !seen[t] {
-				seen[t] = true
-				r.Parents = append(r.Parents, t)
-			}
-		}
-		sort.Strings(r.Parents)
-	}
-	return nil
-}
-
-// patternShape replaces a pattern's variables by "*", so patterns compare by
-// shape: "webhooks/{webhook}" and "webhooks/{wh}" are one shape.
-func patternShape(p string) string {
-	segs := strings.Split(p, "/")
-	for i, s := range segs {
-		if strings.HasPrefix(s, "{") {
-			segs[i] = "*"
-		}
-	}
-	return strings.Join(segs, "/")
 }
 
 func walkMessages(ms protoreflect.MessageDescriptors, fn func(protoreflect.MessageDescriptor)) {
