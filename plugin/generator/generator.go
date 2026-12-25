@@ -113,6 +113,9 @@ func GenerateWith(g *plugin.Gen, req *pluginpb.CodeGeneratorRequest, cfg *config
 			return nil, err
 		}
 	}
+	if err := checkKiln(g); err != nil {
+		return nil, err
+	}
 	if err := checkEditions(g, cfg, p.Lang, req.GetFileToGenerate(), p.Extra["gapic"]); err != nil {
 		return nil, err
 	}
