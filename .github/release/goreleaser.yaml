@@ -63,30 +63,20 @@ signs:
 snapshot:
   version_template: '{{ incpatch .Version }}-next'
 
+# The release notes come from .github/workflows/release_prep.sh (release.yaml
+# creates the release before GoReleaser runs).
 changelog:
-  sort: asc
-  use: github
-  groups:
-    - title: Features
-      regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
-      order: 0
-    - title: 'Bug Fixes'
-      regexp: '^.*?fix(\([[:word:]]+\))??!?:.+$'
-      order: 1
-    - title: Others
-      order: 999
-  filters:
-    exclude:
-      - '^docs:'
-      - '^test:'
-      - '^chore:'
+  disable: true
 
+# Homebrew cask, generated on each release. The url and sha256 for every
+# platform are filled in from the archives above. GoReleaser only writes it to
+# dist/homebrew; walle (the walle GitHub App) commits it to the tap in the cask
+# job of .github/workflows/release.yaml. No tap token is needed here.
 homebrew_casks:
   - name: protoc-gen-sdk
     repository:
       owner: the-protobuf-project
       name: homebrew-tap
-      token: '{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}'
     directory: Casks
     homepage: 'https://github.com/the-protobuf-project/sdk'
     description: 'Generate Stainless-style SDK repositories (Go first; TypeScript and Python next) from protobuf/AIP APIs on top of GAPIC'
@@ -94,6 +84,9 @@ homebrew_casks:
       - protoc-gen-sdk-archive
     binaries:
       - protoc-gen-sdk
+    # Only written to dist/homebrew; walle commits it once the release is
+    # published.
+    skip_upload: true
     # protoc-gen-sdk is a kiln plugin: under protoc and buf it runs kiln. The
     # cask is pinned to the kiln release the plugin is built and tested with
     # (plugin/version.KilnVersion; TestKilnPinsAgree keeps them equal).
@@ -106,21 +99,18 @@ homebrew_casks:
         end
       end
 
+# release.yaml creates the release as a draft (bazel-contrib's release_ruleset,
+# with the tpp_sdk source archive and its provenance). GoReleaser adds the
+# binaries and checksums to that draft and keeps its name and notes; the
+# workflow publishes it afterwards. A published release is immutable, so
+# GoReleaser must neither publish it nor run after it is published.
 release:
   github:
     owner: the-protobuf-project
     name: sdk
-  draft: false
+  draft: true
+  use_existing_draft: true
+  # So that a failed upload can be run again while it is a draft.
+  replace_existing_artifacts: true
+  mode: keep-existing
   prerelease: auto
-  name_template: 'v{{.Version}}'
-  header: |
-    `protoc-gen-sdk` generates a complete SDK repository per language from a
-    protobuf/AIP API and `sdk.yaml`: one client for every service, typed
-    errors, auto-paging, per-service and per-call options, README, docs with
-    diagrams, examples, tests and CI. Google's GAPIC generators are the
-    engine underneath.
-
-    ```bash
-    brew install the-protobuf-project/tap/protoc-gen-sdk
-    go install github.com/the-protobuf-project/sdk/protoc-gen-sdk@v{{.Version}}
-    ```

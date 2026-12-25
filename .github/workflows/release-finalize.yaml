@@ -1,7 +1,8 @@
 name: Release (publish)
 
-# The last step of release.yaml, a reusable workflow of its own so
-# that no workflow passes 200 lines: it publishes the draft release.
+# The last steps of release.yaml but the cask, a reusable workflow of its own so
+# that no workflow passes 200 lines: it publishes the draft release, then moves
+# the major version tag.
 #
 # Once published, a release is immutable and takes no more files, so it first
 # checks that every file is there; when one is missing the release stays a
@@ -50,3 +51,21 @@ jobs:
           latest=true
           if [[ "$PRERELEASE" == true ]]; then latest=false; fi
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$latest"
+
+  # The GitHub Actions in this repository are used as
+  # the-protobuf-project/sdk@v0: move the major version's tag (v0 for v0.x.y,
+  # v1 for v1.x.y) to this release, once it is published (not for a pre-release).
+  major-tag:
+    name: Move the major version tag
+    needs: finalize
+    if: ${{ !contains(inputs.version, '-') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Move the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          major="${TAG%%.*}"
+          git tag -f "$major" HEAD
+          git push -f origin "refs/tags/$major"
