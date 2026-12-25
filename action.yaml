@@ -93,13 +93,15 @@ runs:
         setup_only: true
 
     # Go builds protoc-gen-sdk from source when there is no release to
-    # download (go.mod of this repository asks for Go 1.27; "stable" is at
-    # least that), and is the Go SDK's toolchain.
+    # download, and is the Go SDK's toolchain. go.mod of this repository says
+    # go 1.27.0; the workflows read it with go-version-file, which here would
+    # read the SDK repository's go.mod, so the same version is written out
+    # (1.27: the latest patch release): keep it at go.mod's.
     #
     # kiln runs under protoc-gen-sdk (buf generate, protoc): Install kiln below.
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: stable
+        go-version: "1.27"
         cache: false
     - if: inputs.language == 'typescript'
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
