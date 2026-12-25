@@ -1,0 +1,188 @@
+{
+  "name": "fleet",
+  "title": "Acme Fleet",
+  "description": "Robots and the tasks dispatched to them.",
+  "client": {
+    "host": "fleet.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "FLEET",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Robots",
+      "key": "robots",
+      "type_name": "RobotService",
+      "path": [
+        "Robots"
+      ],
+      "proto": "acme.fleet.v1.RobotService",
+      "proto_name": "RobotService",
+      "package": "acme.fleet.v1",
+      "file": "acme/fleet/v1/fleet.proto",
+      "default_host": "fleet.acme.example",
+      "resource": "fleet.acme.example/Robot",
+      "doc": "RobotService serves robots.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetRobot",
+          "full_name": "acme.fleet.v1.RobotService.GetRobot",
+          "grpc_path": "/acme.fleet.v1.RobotService/GetRobot",
+          "kind": "get",
+          "input": "acme.fleet.v1.GetRobotRequest",
+          "output": "acme.fleet.v1.Robot",
+          "output_type": "acme.fleet.v1.Robot",
+          "resource": "fleet.acme.example/Robot",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "doc": "Gets a robot."
+        }
+      ]
+    },
+    {
+      "name": "Dispatch",
+      "key": "dispatch",
+      "type_name": "DispatchService",
+      "path": [
+        "Dispatch"
+      ],
+      "proto": "acme.dispatch.v1.DispatchService",
+      "proto_name": "DispatchService",
+      "package": "acme.dispatch.v1",
+      "file": "acme/dispatch/v1/dispatch.proto",
+      "default_host": "fleet.acme.example",
+      "doc": "DispatchService assigns tasks to robots.",
+      "methods": [
+        {
+          "name": "AssignTask",
+          "rpc": "AssignTask",
+          "full_name": "acme.dispatch.v1.DispatchService.AssignTask",
+          "grpc_path": "/acme.dispatch.v1.DispatchService/AssignTask",
+          "kind": "service",
+          "input": "acme.dispatch.v1.AssignTaskRequest",
+          "output": "acme.dispatch.v1.AssignTaskResponse",
+          "output_type": "acme.dispatch.v1.AssignTaskResponse",
+          "required": [
+            "robot"
+          ],
+          "doc": "Assigns a task to a robot."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "fleet.acme.example/Robot",
+      "patterns": [
+        "robots/{robot}"
+      ],
+      "singular": "robot",
+      "plural": "robots",
+      "message": "acme.fleet.v1.Robot",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.dispatch.v1.AssignTaskRequest",
+      "package": "acme.dispatch.v1",
+      "file": "acme/dispatch/v1/dispatch.proto",
+      "name": "AssignTaskRequest",
+      "proto_name": "AssignTaskRequest",
+      "fields": [
+        {
+          "name": "robot",
+          "json_name": "robot",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "fleet.acme.example/Robot"
+          },
+          "doc": "The robot to assign the task to."
+        }
+      ],
+      "doc": "The request of AssignTask."
+    },
+    {
+      "full_name": "acme.dispatch.v1.AssignTaskResponse",
+      "package": "acme.dispatch.v1",
+      "file": "acme/dispatch/v1/dispatch.proto",
+      "name": "AssignTaskResponse",
+      "proto_name": "AssignTaskResponse",
+      "fields": [
+        {
+          "name": "task_id",
+          "json_name": "taskId",
+          "number": 1,
+          "type": "string",
+          "doc": "The task's identifier."
+        }
+      ],
+      "doc": "The response of AssignTask."
+    },
+    {
+      "full_name": "acme.fleet.v1.GetRobotRequest",
+      "package": "acme.fleet.v1",
+      "file": "acme/fleet/v1/fleet.proto",
+      "name": "GetRobotRequest",
+      "proto_name": "GetRobotRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "fleet.acme.example/Robot"
+          },
+          "doc": "The robot's resource name."
+        }
+      ],
+      "doc": "The request of GetRobot."
+    },
+    {
+      "full_name": "acme.fleet.v1.Robot",
+      "package": "acme.fleet.v1",
+      "file": "acme/fleet/v1/fleet.proto",
+      "name": "Robot",
+      "proto_name": "Robot",
+      "resource": "fleet.acme.example/Robot",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The robot's resource name."
+        }
+      ],
+      "doc": "A robot."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/dispatch/v1/dispatch.proto",
+      "package": "acme.dispatch.v1"
+    },
+    {
+      "path": "acme/fleet/v1/fleet.proto",
+      "package": "acme.fleet.v1"
+    }
+  ],
+  "errors": null
+}

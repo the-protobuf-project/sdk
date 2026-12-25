@@ -1,0 +1,411 @@
+{
+  "name": "parcels",
+  "title": "Acme Parcels",
+  "description": "Parcels and what they weigh.",
+  "client": {
+    "host": "parcels.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "PARCELS",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Parcels",
+      "key": "parcels",
+      "type_name": "ParcelService",
+      "path": [
+        "Parcels"
+      ],
+      "proto": "acme.parcels.v1.ParcelService",
+      "proto_name": "ParcelService",
+      "package": "acme.parcels.v1",
+      "file": "acme/parcels/v1/parcels.proto",
+      "default_host": "parcels.acme.example",
+      "resource": "parcels.acme.example/Parcel",
+      "doc": "ParcelService tracks parcels. Its messages use the Weight and Unit types\nof acme.common.v1, which are in a file this case compiles but does not\ngenerate: their comments are in that file only.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateParcel",
+          "full_name": "acme.parcels.v1.ParcelService.CreateParcel",
+          "grpc_path": "/acme.parcels.v1.ParcelService/CreateParcel",
+          "kind": "create",
+          "input": "acme.parcels.v1.CreateParcelRequest",
+          "output": "acme.parcels.v1.Parcel",
+          "output_type": "acme.parcels.v1.Parcel",
+          "resource": "parcels.acme.example/Parcel",
+          "resource_field": "parcel",
+          "id_field": "parcel_id",
+          "required": [
+            "parcel"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/parcels",
+            "body": "parcel"
+          },
+          "signatures": [
+            [
+              "parcel",
+              "parcel_id"
+            ]
+          ],
+          "doc": "Creates an parcel."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetParcel",
+          "full_name": "acme.parcels.v1.ParcelService.GetParcel",
+          "grpc_path": "/acme.parcels.v1.ParcelService/GetParcel",
+          "kind": "get",
+          "input": "acme.parcels.v1.GetParcelRequest",
+          "output": "acme.parcels.v1.Parcel",
+          "output_type": "acme.parcels.v1.Parcel",
+          "resource": "parcels.acme.example/Parcel",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=parcels/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets an parcel."
+        },
+        {
+          "name": "List",
+          "rpc": "ListParcels",
+          "full_name": "acme.parcels.v1.ParcelService.ListParcels",
+          "grpc_path": "/acme.parcels.v1.ParcelService/ListParcels",
+          "kind": "list",
+          "input": "acme.parcels.v1.ListParcelsRequest",
+          "output": "acme.parcels.v1.ListParcelsResponse",
+          "output_type": "acme.parcels.v1.ListParcelsResponse",
+          "resource": "parcels.acme.example/Parcel",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "parcels",
+            "item_type": "acme.parcels.v1.Parcel",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/parcels"
+          },
+          "doc": "Lists parcels."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "parcels.acme.example/Parcel",
+      "patterns": [
+        "parcels/{parcel}"
+      ],
+      "singular": "parcel",
+      "plural": "parcels",
+      "message": "acme.parcels.v1.Parcel",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.common.v1.Weight",
+      "package": "acme.common.v1",
+      "file": "acme/common/v1/measures.proto",
+      "name": "Weight",
+      "proto_name": "Weight",
+      "fields": [
+        {
+          "name": "value",
+          "json_name": "value",
+          "number": 1,
+          "type": "double",
+          "doc": "The amount, in the unit below. Never negative."
+        },
+        {
+          "name": "unit",
+          "json_name": "unit",
+          "number": 2,
+          "type": "enum",
+          "type_name": "acme.common.v1.Unit",
+          "doc": "The unit of the amount."
+        },
+        {
+          "name": "tolerance",
+          "json_name": "tolerance",
+          "number": 3,
+          "type": "message",
+          "type_name": "acme.common.v1.Weight.Tolerance",
+          "doc": "How exact the measurement is."
+        },
+        {
+          "name": "calibrated",
+          "json_name": "calibrated",
+          "number": 4,
+          "type": "bool",
+          "doc": "Whether the scale was calibrated. Not every scale is. // trailing"
+        }
+      ],
+      "doc": "A Weight is a mass with its unit.\n\nIt is the one type the shop, the warehouse and the carriers agree on, so\nit lives in the common package. The comment has several paragraphs, a list\nand a code span, to see how each SDK renders an imported comment:\n\n  - the amount is never negative;\n  - the unit is never UNIT_UNSPECIFIED once the weight is set.\n\nUse `value` with `unit`: 1.5 kg is {value: 1.5, unit: UNIT_KILOGRAM}."
+    },
+    {
+      "full_name": "acme.common.v1.Weight.Tolerance",
+      "package": "acme.common.v1",
+      "file": "acme/common/v1/measures.proto",
+      "name": "Weight",
+      "path": [
+        "Tolerance"
+      ],
+      "proto_name": "Tolerance",
+      "fields": [
+        {
+          "name": "plus_minus",
+          "json_name": "plusMinus",
+          "number": 1,
+          "type": "double",
+          "doc": "How far the true weight may be from the measured one, in the weight's\nunit."
+        }
+      ],
+      "doc": "The tolerance of a measurement."
+    },
+    {
+      "full_name": "acme.parcels.v1.CreateParcelRequest",
+      "package": "acme.parcels.v1",
+      "file": "acme/parcels/v1/parcels.proto",
+      "name": "CreateParcelRequest",
+      "proto_name": "CreateParcelRequest",
+      "fields": [
+        {
+          "name": "parcel",
+          "json_name": "parcel",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.parcels.v1.Parcel",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The parcel to create."
+        },
+        {
+          "name": "parcel_id",
+          "json_name": "parcelId",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the parcel, unique among its siblings."
+        }
+      ],
+      "doc": "The request of CreateParcel."
+    },
+    {
+      "full_name": "acme.parcels.v1.GetParcelRequest",
+      "package": "acme.parcels.v1",
+      "file": "acme/parcels/v1/parcels.proto",
+      "name": "GetParcelRequest",
+      "proto_name": "GetParcelRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "parcels.acme.example/Parcel"
+          },
+          "doc": "The name of the parcel."
+        }
+      ],
+      "doc": "The request of GetParcel."
+    },
+    {
+      "full_name": "acme.parcels.v1.ListParcelsRequest",
+      "package": "acme.parcels.v1",
+      "file": "acme/parcels/v1/parcels.proto",
+      "name": "ListParcelsRequest",
+      "proto_name": "ListParcelsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of parcels to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListParcels call."
+        }
+      ],
+      "doc": "The request of ListParcels."
+    },
+    {
+      "full_name": "acme.parcels.v1.ListParcelsResponse",
+      "package": "acme.parcels.v1",
+      "file": "acme/parcels/v1/parcels.proto",
+      "name": "ListParcelsResponse",
+      "proto_name": "ListParcelsResponse",
+      "fields": [
+        {
+          "name": "parcels",
+          "json_name": "parcels",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.parcels.v1.Parcel",
+          "repeated": true,
+          "doc": "The parcels."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListParcels."
+    },
+    {
+      "full_name": "acme.parcels.v1.Parcel",
+      "package": "acme.parcels.v1",
+      "file": "acme/parcels/v1/parcels.proto",
+      "name": "Parcel",
+      "proto_name": "Parcel",
+      "resource": "parcels.acme.example/Parcel",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the parcel."
+        },
+        {
+          "name": "weight",
+          "json_name": "weight",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.common.v1.Weight",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "How much the parcel weighs: a documented message of another package."
+        },
+        {
+          "name": "billing_unit",
+          "json_name": "billingUnit",
+          "number": 3,
+          "type": "enum",
+          "type_name": "acme.common.v1.Unit",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The unit the parcel is billed in: a documented enum of another package."
+        },
+        {
+          "name": "weight_tolerance",
+          "json_name": "weightTolerance",
+          "number": 4,
+          "type": "message",
+          "type_name": "acme.common.v1.Weight.Tolerance",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The tolerance of the weight: a message nested in a documented message."
+        },
+        {
+          "name": "item_weights",
+          "json_name": "itemWeights",
+          "number": 5,
+          "type": "message",
+          "type_name": "acme.common.v1.Weight",
+          "repeated": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The weights of the parcel's items."
+        }
+      ],
+      "doc": "A parcel."
+    }
+  ],
+  "enums": [
+    {
+      "full_name": "acme.common.v1.Unit",
+      "package": "acme.common.v1",
+      "file": "acme/common/v1/measures.proto",
+      "name": "Unit",
+      "proto_name": "Unit",
+      "values": [
+        {
+          "name": "UNIT_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset: a weight with this unit is not valid."
+        },
+        {
+          "name": "UNIT_GRAM",
+          "number": 1,
+          "doc": "Grams: a thousandth of a kilogram."
+        },
+        {
+          "name": "UNIT_KILOGRAM",
+          "number": 2,
+          "doc": "Kilograms: the SI base unit of mass."
+        },
+        {
+          "name": "UNIT_POUND",
+          "number": 3
+        },
+        {
+          "name": "UNIT_OUNCE",
+          "number": 4
+        }
+      ],
+      "doc": "A Unit of mass."
+    }
+  ],
+  "files": [
+    {
+      "path": "acme/common/v1/measures.proto",
+      "package": "acme.common.v1"
+    },
+    {
+      "path": "acme/parcels/v1/parcels.proto",
+      "package": "acme.parcels.v1",
+      "dependencies": [
+        "acme/common/v1/measures.proto"
+      ]
+    }
+  ],
+  "errors": null
+}

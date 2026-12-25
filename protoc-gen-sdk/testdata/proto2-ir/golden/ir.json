@@ -1,0 +1,399 @@
+{
+  "name": "library",
+  "title": "Acme Library",
+  "description": "Books, in proto2.",
+  "client": {
+    "host": "library.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "LIBRARY",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Books",
+      "key": "books",
+      "type_name": "BookService",
+      "path": [
+        "Books"
+      ],
+      "proto": "acme.library.v1.LibraryService",
+      "proto_name": "LibraryService",
+      "package": "acme.library.v1",
+      "file": "acme/library/v1/library.proto",
+      "default_host": "library.acme.example",
+      "resource": "library.acme.example/Book",
+      "doc": "LibraryService keeps books. Its messages are proto2: required and optional\nfields, defaults, a group, an extension and a closed enum.",
+      "methods": [
+        {
+          "name": "New",
+          "rpc": "CreateBook",
+          "full_name": "acme.library.v1.LibraryService.CreateBook",
+          "grpc_path": "/acme.library.v1.LibraryService/CreateBook",
+          "kind": "create",
+          "input": "acme.library.v1.CreateBookRequest",
+          "output": "acme.library.v1.Book",
+          "output_type": "acme.library.v1.Book",
+          "resource": "library.acme.example/Book",
+          "resource_field": "book",
+          "id_field": "book_id",
+          "required": [
+            "book"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/books",
+            "body": "book"
+          },
+          "signatures": [
+            [
+              "book",
+              "book_id"
+            ]
+          ],
+          "doc": "Creates a book."
+        },
+        {
+          "name": "Get",
+          "rpc": "GetBook",
+          "full_name": "acme.library.v1.LibraryService.GetBook",
+          "grpc_path": "/acme.library.v1.LibraryService/GetBook",
+          "kind": "get",
+          "input": "acme.library.v1.GetBookRequest",
+          "output": "acme.library.v1.Book",
+          "output_type": "acme.library.v1.Book",
+          "resource": "library.acme.example/Book",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=books/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a book."
+        },
+        {
+          "name": "List",
+          "rpc": "ListBooks",
+          "full_name": "acme.library.v1.LibraryService.ListBooks",
+          "grpc_path": "/acme.library.v1.LibraryService/ListBooks",
+          "kind": "list",
+          "input": "acme.library.v1.ListBooksRequest",
+          "output": "acme.library.v1.ListBooksResponse",
+          "output_type": "acme.library.v1.ListBooksResponse",
+          "resource": "library.acme.example/Book",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "books",
+            "item_type": "acme.library.v1.Book",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/books"
+          },
+          "doc": "Lists books."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "library.acme.example/Book",
+      "patterns": [
+        "books/{book}"
+      ],
+      "singular": "book",
+      "plural": "books",
+      "message": "acme.library.v1.Book",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.library.v1.Book",
+      "package": "acme.library.v1",
+      "file": "acme/library/v1/library.proto",
+      "name": "Book",
+      "proto_name": "Book",
+      "resource": "library.acme.example/Book",
+      "fields": [
+        {
+          "name": "review",
+          "json_name": "review",
+          "number": 7,
+          "type": "message",
+          "type_name": "acme.library.v1.Book.Review",
+          "optional": true,
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ]
+        },
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "optional": true,
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the book."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The title of the book: a required field."
+        },
+        {
+          "name": "page_count",
+          "json_name": "pageCount",
+          "number": 3,
+          "type": "int32",
+          "optional": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The number of pages: an optional field with a default."
+        },
+        {
+          "name": "binding",
+          "json_name": "binding",
+          "number": 4,
+          "type": "enum",
+          "type_name": "acme.library.v1.Binding",
+          "optional": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The binding of the book: an optional field of a closed enum, with an\nenum default."
+        },
+        {
+          "name": "tags",
+          "json_name": "tags",
+          "number": 5,
+          "type": "string",
+          "repeated": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The tags of the book."
+        },
+        {
+          "name": "ratings",
+          "json_name": "ratings",
+          "number": 6,
+          "type": "int32",
+          "repeated": true,
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The ratings the book got, packed on the wire."
+        }
+      ],
+      "doc": "A book."
+    },
+    {
+      "full_name": "acme.library.v1.Book.Review",
+      "package": "acme.library.v1",
+      "file": "acme/library/v1/library.proto",
+      "name": "Book",
+      "path": [
+        "Review"
+      ],
+      "proto_name": "Review",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 8,
+          "type": "string",
+          "optional": true,
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "What the reviewer wrote."
+        },
+        {
+          "name": "stars",
+          "json_name": "stars",
+          "number": 9,
+          "type": "int32",
+          "optional": true,
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The stars given, one to five."
+        }
+      ],
+      "doc": "A review of a book: a proto2 group, which is a field and a nested\nmessage in one."
+    },
+    {
+      "full_name": "acme.library.v1.CreateBookRequest",
+      "package": "acme.library.v1",
+      "file": "acme/library/v1/library.proto",
+      "name": "CreateBookRequest",
+      "proto_name": "CreateBookRequest",
+      "fields": [
+        {
+          "name": "book",
+          "json_name": "book",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.library.v1.Book",
+          "optional": true,
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The book to create."
+        },
+        {
+          "name": "book_id",
+          "json_name": "bookId",
+          "number": 2,
+          "type": "string",
+          "optional": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The ID of the book, unique among books."
+        }
+      ],
+      "doc": "The request of CreateBook."
+    },
+    {
+      "full_name": "acme.library.v1.GetBookRequest",
+      "package": "acme.library.v1",
+      "file": "acme/library/v1/library.proto",
+      "name": "GetBookRequest",
+      "proto_name": "GetBookRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "optional": true,
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "library.acme.example/Book"
+          },
+          "doc": "The name of the book."
+        }
+      ],
+      "doc": "The request of GetBook."
+    },
+    {
+      "full_name": "acme.library.v1.ListBooksRequest",
+      "package": "acme.library.v1",
+      "file": "acme/library/v1/library.proto",
+      "name": "ListBooksRequest",
+      "proto_name": "ListBooksRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "optional": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The maximum number of books to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "optional": true,
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The page token of a previous ListBooks call."
+        }
+      ],
+      "doc": "The request of ListBooks."
+    },
+    {
+      "full_name": "acme.library.v1.ListBooksResponse",
+      "package": "acme.library.v1",
+      "file": "acme/library/v1/library.proto",
+      "name": "ListBooksResponse",
+      "proto_name": "ListBooksResponse",
+      "fields": [
+        {
+          "name": "books",
+          "json_name": "books",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.library.v1.Book",
+          "repeated": true,
+          "doc": "The books."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "optional": true,
+          "doc": "The token of the next page; empty on the last."
+        }
+      ],
+      "doc": "The response of ListBooks."
+    }
+  ],
+  "enums": [
+    {
+      "full_name": "acme.library.v1.Binding",
+      "package": "acme.library.v1",
+      "file": "acme/library/v1/library.proto",
+      "name": "Binding",
+      "proto_name": "Binding",
+      "values": [
+        {
+          "name": "BINDING_UNSPECIFIED",
+          "number": 0,
+          "doc": "Unset."
+        },
+        {
+          "name": "BINDING_PAPERBACK",
+          "number": 1,
+          "doc": "Soft covers."
+        },
+        {
+          "name": "BINDING_HARDCOVER",
+          "number": 2,
+          "doc": "Hard covers."
+        }
+      ],
+      "doc": "The binding of a book. A proto2 enum is closed: a value not listed here is\nan unknown field, not a number."
+    }
+  ],
+  "files": [
+    {
+      "path": "acme/library/v1/library.proto",
+      "package": "acme.library.v1"
+    }
+  ],
+  "errors": null
+}

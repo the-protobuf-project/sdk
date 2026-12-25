@@ -1,0 +1,1 @@
+lang=go,gapic=off,config=testdata/_cases/proto2/sdk.yaml

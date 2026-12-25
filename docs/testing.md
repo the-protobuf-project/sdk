@@ -1,0 +1,59 @@
+# Testing
+
+Everything that reads protos goes through kiln (the version of
+`.github/actions/setup-kiln`; `KILN` or `PATH` finds it): the tests never
+compile a proto themselves, and none needs `protoc`, `buf` or `BASELINE_PREFIX`.
+
+## Layout
+
+```text
+examples/acme/                      the example API (proto/, sdk.yaml)
+testdata/cases|python|typescript|rust|gapic/NAME/   the 8 older cases, with their goldens
+protoc-gen-sdk/testdata/
+  _cases/NAME/                      the 14 newer cases: proto/, sdk.yaml, imports/, refs/
+  NAME/source                       a line: where _cases/NAME is, for scripts/diff-baseline.sh
+  NAME-ir/, NAME-go/                kiln plugin test cases: one per case and mode
+  _refusals/NAME/                   159+ inputs the plugin must refuse
+  _baseline/                        what the old plugin wrote: never edited
+```
+
+A `kiln plugin test` case is every `testdata/X/proto`, so a case that
+`diff-baseline.sh` stages cannot keep its protos at `testdata/NAME/proto`: it
+lives in `_cases` and `NAME/source` names it. `NAME-ir` and `NAME-go` hold
+symbolic links (`proto`, `imports`) to the case, a `params` line (`lang=ir` or
+`lang=go,gapic=off`, then `config=` the sdk.yaml, relative to
+`protoc-gen-sdk/`, where the plugin runs) and `golden/`. The goldens of the
+four older `ir` cases and of the two editions are links to the golden files
+those cases already have.
+
+## What runs where
+
+- `kiln plugin test protoc-gen-sdk`: every non-refusal case, in `lang=ir` and in
+  `lang=go,gapic=off` (`lro` has no Go: the Go backend refuses long-running
+  methods; its refusal is in the Go tests). Each also runs under `protoc` and
+  twice. The Go goldens are written by a build with no version, so their header
+  says `dev` (and `@main`, `@latest` where a version is named); they equal the
+  baseline otherwise, which `scripts/diff-baseline.sh` holds the plugin to.
+- `go test ./...`: the older goldens (`TestGolden`, header `test`), Python,
+  TypeScript and Rust with `gapic=off` (formatters), the GAPIC integration tests
+  (`-short` skips them and the Rust refusals), `gonames` on every case, and
+  `TestRefusalsBaseline`: each `_refusals` case in each mode that has an
+  `ERROR.txt` under `_baseline/_refusals`, with the text the compare reads
+  (paths as `<TMP>`, `<KILN>`; from the first line that names the tool prefix,
+  nothing). `typescript-editions-file` holds the new behaviour: the old plugin
+  refused editions; two cases name one of two files by map order and match
+  either.
+- `TestRefsImageIsCurrent`: `refs-two-modules/billing.binpb` (read by its
+  `sdk.yaml`, built by kiln) is current.
+
+## Add a case
+
+1. `protoc-gen-sdk/testdata/_cases/NAME/{proto,sdk.yaml}` (`imports/` for what is
+   only imported), `NAME/source` with its path from the repository root, and
+   `NAME-ir`, `NAME-go` as above.
+2. Capture the old plugin's output for it (`scripts/diff-baseline.sh`) or, for a
+   new behaviour, say why in the case's README.
+3. `kiln plugin test --update` writes goldens of every case: run it in a copy
+   with only the new `NAME-*` directories, read the files, copy `golden/` back,
+   then `kiln plugin test protoc-gen-sdk` without `--update`.
+4. A refusal is `_refusals/NAME/{proto,sdk.yaml}` with its text in `_baseline`.

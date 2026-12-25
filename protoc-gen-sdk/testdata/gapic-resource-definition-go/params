@@ -1,0 +1,1 @@
+lang=go,gapic=off,config=../testdata/gapic/resource-definition/sdk.yaml
