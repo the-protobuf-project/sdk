@@ -2,7 +2,11 @@
 
 Everything that reads protos goes through kiln (the version of
 `.github/actions/setup-kiln`; `KILN` or `PATH` finds it): the tests never
-compile a proto themselves, and none needs `protoc`, `buf` or `BASELINE_PREFIX`.
+compile a proto themselves, and `go test` and `kiln plugin test` need none of
+`protoc`, `buf` or `BASELINE_PREFIX` (the two scripts below do). The
+integration tests need the GAPIC programs on `PATH`, and Node.js with npm,
+Python and cargo; each is skipped without its tools, and `go test -short` skips
+them.
 
 ## Layout
 
@@ -13,7 +17,7 @@ protoc-gen-sdk/testdata/
   _cases/NAME/                      the 14 newer cases: proto/, sdk.yaml, imports/, refs/;
                                     the editions also hold golden/ (see below)
   NAME-ir/, NAME-go/                kiln plugin test cases: one per case and mode
-  _refusals/NAME/                   159+ inputs the plugin must refuse
+  _refusals/NAME/                   162 inputs the plugin must refuse
   _baseline/                        what the old plugin wrote: never edited
 ```
 
@@ -36,8 +40,9 @@ the version 0.3.0 in the header.
 
 - `kiln plugin test protoc-gen-sdk`: every non-refusal case, in `lang=ir` and in
   `lang=go,gapic=off` (`lro` has no Go: the Go backend refuses long-running
-  methods; its refusal is in the Go tests). Each also runs under `protoc` and
-  twice. The Go goldens are written by a build with no version, so their header
+  methods; its refusal is in the Go tests): 43 cases. kiln runs each twice and
+  once more with no Context attached (the way protoc and buf run a plugin: the
+  plugin runs kiln itself), and the three outputs must be equal. The Go goldens are written by a build with no version, so their header
   says `dev` (and `@main`, `@latest` where a version is named); they equal the
   baseline otherwise, which `scripts/diff-baseline.sh` holds the plugin to.
 - `go test ./...`: the older goldens (`TestGolden`, header `test`), Python,
@@ -49,6 +54,18 @@ the version 0.3.0 in the header.
   nothing). `typescript-editions-file` holds the new behaviour: the old plugin
   refused editions; two cases name one of two files by map order and match
   either.
+- `scripts/diff-baseline.sh PLUGIN [CASE [MODE]]`: the plugin under protoc,
+  against the stored baseline of the old plugin (181 cases; needs the prefix of
+  `scripts/baseline-tools.sh` as `BASELINE_PREFIX`). A difference is never
+  settled by recapturing: see [developing.md](developing.md#the-baseline).
+- `scripts/same-output.sh PLUGIN [CASE]`: every case that is not a refusal, in
+  `ir` and `go-off`, under protoc, buf and kiln; the trees must be equal below
+  the file header. Needs `BASELINE_PREFIX` with `toolchain/bin` (protoc, buf,
+  go, gofmt) and `include`, and `WORK`. CI runs it in
+  [`same-output.yaml`](../.github/workflows/same-output.yaml) with protoc 37.0,
+  which `scripts/install-protoc.sh DEST` installs from its release, checked
+  against a sha256.
+- `bash scripts/check-lines.sh` prints nothing when every file is within 200 lines.
 - `TestRefsImageIsCurrent`: `refs-two-modules/billing.binpb` (read by its
   `sdk.yaml`, built by kiln) is current.
 

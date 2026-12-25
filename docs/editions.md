@@ -59,3 +59,13 @@ does not run for it), and no outside program has run when it refuses.
 With GAPIC, then: proto2 and proto3 in every language; editions in none
 today. A language takes an edition when its GAPIC program does: raise the limit
 in `plugin/generator/editions.go` with the observation that justifies it.
+
+## Known limits
+
+- In an editions file, the key and value of a map entry are not marked
+  optional in the SDK's IR. kiln's graph has no map-entry messages, so the SDK
+  rebuilds them with protoc's `XxxEntry` naming, and marks them optional only
+  for proto2.
+- The SDK's IR does not carry `required`, delimited, expanded (except
+  TypeScript's `packed=false` handling), closed enums or `json_format`.
+- Go GAPIC refuses every editions file, also one with implicit presence only.
