@@ -113,8 +113,8 @@ type Pagination struct {
 	ItemIsMessage bool `json:"item_is_message"`
 }
 
-// HTTPRule is a method's REST binding (AIP-127), as protokit's service IR
-// reads it.
+// HTTPRule is a method's REST binding (AIP-127), filled from the google.api.http
+// option as kiln's API graph reports it.
 type HTTPRule struct {
 	// Method is GET, POST, PATCH, PUT, DELETE or a custom token.
 	Method string `json:"method"`

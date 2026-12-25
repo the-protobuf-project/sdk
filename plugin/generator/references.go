@@ -18,8 +18,8 @@ import (
 // withReferences adds the files of the reference images (descriptor sets,
 // `buf build <module> -o <image>`) the request does not carry, in
 // dependency order: buf runs a plugin once per input, so an SDK covering
-// services of several modules reads all but one from images, as protokit's
-// References do.
+// services of several modules reads all but one from images, which are merged
+// into the request before kiln's graph is made for it.
 func withReferences(req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params) (*pluginpb.CodeGeneratorRequest, error) {
 	paths := p.References
 	if len(paths) == 0 {

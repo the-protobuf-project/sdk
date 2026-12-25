@@ -13,8 +13,8 @@ type Source struct {
 	Input string `yaml:"input" json:"input,omitempty"`
 	// References are other modules whose services the SDK also covers (the
 	// a shared module's services). buf runs a plugin once per input, so
-	// they come in as descriptor-set images, the way protokit's References
-	// do: `buf build <module> -o <image>`. Their selected services are
+	// they come in as descriptor-set images that the generator merges into
+	// the request: `buf build <module> -o <image>`. Their selected services are
 	// generated like the input's.
 	References []Reference `yaml:"references" json:"references,omitempty"`
 	// Plugin is what the regenerate workflow go-installs, package@version.
