@@ -8,7 +8,7 @@ name: Release (BCR)
 # bazelbuild/bazel-central-registry, made with the BCR_PUBLISH_TOKEN secret (a
 # classic token of walle's machine account with repo and workflow scopes). The
 # job is skipped until that secret is set. tpp_kiln.abi must be in the BCR
-# first (it is, as 0.4.3). tpp_sdk's own first entry: publish-to-bcr's
+# first (it is, as 0.4.4). tpp_sdk's own first entry: publish-to-bcr's
 # documentation (v1.7.0) does not say the module must be in the registry
 # already; it says to leave "versions" in .bcr/metadata.template.json empty, to
 # be filled automatically, and its source writes metadata.json from the template

@@ -23,7 +23,7 @@ bazel_dep(name = "platforms", version = "1.1.0")
 
 # The plugin helpers (@tpp_kiln.abi//go/plugin and the rest), at the version
 # of the kiln that the plugin is tested with (plugin/version.KilnVersion).
-bazel_dep(name = "tpp_kiln.abi", version = "0.4.3")
+bazel_dep(name = "tpp_kiln.abi", version = "0.4.4")
 
 # The Go modules that go.mod requires. The kiln helpers come from
 # tpp_kiln.abi, not from here: gazelle resolves their import path to
@@ -48,13 +48,13 @@ go_sdk.download(version = "1.27.5")
 # depends on tpp_sdk gets them through @tpp_sdk//protoc-gen-sdk/bazel:kiln.
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
-KILN_VERSION = "0.4.3"
+KILN_VERSION = "0.4.4"
 
 KILN_SHA256 = {
-    "darwin-amd64": "0eac19619f107ad170a1cffcb5c1a07c1a3d2988feb75fcbd970ea2d4f139aa6",
-    "darwin-arm64": "653a58e8ea627e817c21ef1f482e74e0bfaa019780bf2ea1df7fb1e3fb3e84c5",
-    "linux-amd64": "c08a6bf2bc2c4a1f45124e6c84f7b32a10d21594073a05ef93892a7d05e14d1b",
-    "linux-arm64": "163192df4d24ea3a8543173e0addfe00ef717d042b282c70260593170ae9ed02",
+    "darwin-amd64": "107f9aa6eb3fcf6297b1780017e24f2a50a95abcb8e4ee1f3a4ee19ec7191f7e",
+    "darwin-arm64": "d804b1073d0922b6f56cf75c33b7254379d681544b4d0e777798ed93646f0ecf",
+    "linux-amd64": "5bcc3d76b520e549b346d77a1f388a29b7c660cc50cc1176e2049df85042c5b6",
+    "linux-arm64": "a14165ab4dbec2c98aadec9f38b4dcfccd768fd117b74482c88a3b199b2192d5",
 }
 
 [

@@ -10,7 +10,7 @@ works at either path. The tests need kiln, at the version of
 the ones to run.
 
 ```sh
-export KILN=/path/to/kiln        # 0.4.3; or have it on PATH
+export KILN=/path/to/kiln        # 0.4.4; or have it on PATH
 go build ./...
 go test ./...                    # see testing.md for what each part needs
 kiln plugin test protoc-gen-sdk  # the golden cases, run by kiln
@@ -73,7 +73,7 @@ baseline or a golden file:
 
 ## The kiln pin
 
-One kiln release is the one the plugin is tested with: 0.4.3 today. It is
+One kiln release is the one the plugin is tested with: 0.4.4 today. It is
 written in `go.mod` (`abi/go`), `plugin/version` (`KilnVersion`),
 [`.github/actions/setup-kiln/action.yaml`](../.github/actions/setup-kiln/action.yaml),
 [`action.yaml`](../action.yaml) (with the same sha256 of each platform) and
@@ -169,7 +169,7 @@ These were decided by the coordinator on the maintainer's delegation, each with 
 ## Before releasing
 
 - **Bazel and the BCR: see below** ([Bazel](#bazel)).
-- **The kiln pin.** The cask of the plugin depends on `kiln@0.4.3`; check
+- **The kiln pin.** The cask of the plugin depends on `kiln@0.4.4`; check
   that `TestKilnPinsAgree` passes and that the release binaries of kiln's
   checksums in `setup-kiln` and `action.yaml` are those of that release.
 - **The decisions.** Check that kiln issues 115 and 116 above are still open or
@@ -216,7 +216,7 @@ These were decided by the coordinator on the maintainer's delegation, each with 
   none. So the first version is probably made by the publish job itself. This
   has not been exercised for `tpp_sdk`; until it is, a pull request to
   `bazelbuild/bazel-central-registry` opened by hand, with the files of
-  `.bcr/`, is the fallback. `tpp_kiln.abi` 0.4.3 is already in the BCR.
+  `.bcr/`, is the fallback. `tpp_kiln.abi` 0.4.4 is already in the BCR.
 - **The checks.** `go test ./...`, `kiln plugin test protoc-gen-sdk`,
   `scripts/diff-baseline.sh`, `scripts/same-output.sh` and
   `scripts/check-lines.sh`.
@@ -227,7 +227,7 @@ The module is `tpp_sdk` ([`MODULE.bazel`](../MODULE.bazel)); its version is
 the release version of the whole repository.
 
 - **Dependencies.** `rules_go` 0.66.0, `gazelle` 0.55.0, `protobuf` 37.0,
-  `platforms` 1.1.0, and `tpp_kiln.abi` 0.4.3 from the BCR, with no override
+  `platforms` 1.1.0, and `tpp_kiln.abi` 0.4.4 from the BCR, with no override
   (it is the kiln helpers, `@tpp_kiln.abi//go/plugin` and the rest, at the
   version of `plugin/version.KilnVersion`). The Go modules of `go.mod` come
   through gazelle's `go_deps`.

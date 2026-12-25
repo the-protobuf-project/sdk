@@ -91,7 +91,7 @@ homebrew_casks:
     # cask is pinned to the kiln release the plugin is built and tested with
     # (plugin/version.KilnVersion; TestKilnPinsAgree keeps them equal).
     dependencies:
-      - cask: the-protobuf-project/tap/kiln@0.4.3
+      - cask: the-protobuf-project/tap/kiln@0.4.4
     custom_block: |
       postflight_steps do
         on_macos do

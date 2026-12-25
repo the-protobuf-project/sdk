@@ -246,13 +246,13 @@ go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.6
 ```
 
 protoc-gen-sdk is a [kiln](https://github.com/the-protobuf-project/kiln)
-plugin (kiln 0.4.3, `abi/go` v0.4.3) and reads the API graph and facts from
+plugin (kiln 0.4.4, `abi/go` v0.4.4) and reads the API graph and facts from
 kiln. **kiln must be installed** in every case, on `PATH` or named by the
 `KILN` environment variable, with `protoc`, `buf` and kiln alike: under
 kiln they come with the request; under protoc and buf the plugin runs kiln
 itself, once per request. Install it with the cask
 (`brew install --cask the-protobuf-project/tap/kiln`; the protoc-gen-sdk cask
-depends on `kiln@0.4.3`), or take a release binary from
+depends on `kiln@0.4.4`), or take a release binary from
 [kiln's releases](https://github.com/the-protobuf-project/kiln/releases) and set
 `KILN=/path/to/kiln`. The [GitHub Action](#github-action) installs kiln
 itself, by sha256. A kiln older than 0.4.3 is refused (a newer one is
@@ -384,7 +384,7 @@ which runs the action on that dispatch, weekly, and by hand:
     token: ${{ steps.minerva.outputs.token || github.token }}
 ```
 
-The action installs buf, kiln (0.4.3, checked against its sha256),
+The action installs buf, kiln (0.4.4, checked against its sha256),
 protoc-gen-sdk (the release matching the action's
 tag, or the action's own source at a branch or commit) and the language's
 GAPIC generator (the version `api/sdk.yaml` sets: `protoc-gen-sdk
@@ -776,7 +776,7 @@ plugin the way `plugin/backend/golang/gapic.go` does.
 
 How the repository is laid out, its scripts, the baseline and the decisions
 behind the port to kiln are in [docs/developing.md](docs/developing.md); the
-tests are in [docs/testing.md](docs/testing.md). The tests need kiln 0.4.3.
+tests are in [docs/testing.md](docs/testing.md). The tests need kiln 0.4.4 (0.4.3 also passes them).
 
 ```sh
 go test ./...                                     # goldens, determinism, refusals, integration

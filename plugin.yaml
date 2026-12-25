@@ -6,7 +6,7 @@ provides: sdk
 # What the plugin needs to be on the machine. Without kiln it stops with
 # "this plugin reads the API graph and facts from kiln, which is not installed".
 # kiln is found through the KILN environment variable, else PATH; it is tested
-# with 0.4.3 (the abi/go version in go.mod). A kiln older than 0.4.3 is
+# with 0.4.4 (the abi/go version in go.mod). A kiln older than 0.4.3 is
 # refused ("sdk: kiln 0.3.0 is older than 0.4.3, which this plugin needs: ...");
 # a newer one is accepted.
 requires:

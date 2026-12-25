@@ -24,7 +24,7 @@ npm run build       # dist/: ESM, CommonJS, browser bundle, .d.ts
 
 ```sh
 brew install bufbuild/buf/buf the-protobuf-project/tap/protoc-gen-typescript-gapic
-brew install --cask the-protobuf-project/tap/kiln@0.4.3
+brew install --cask the-protobuf-project/tap/kiln@0.4.4
 go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@latest
 bash scripts/generate.sh
 ```

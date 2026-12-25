@@ -266,3 +266,7 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
    - Reason: a bug of the generated SDK that predates the port, found by TestIntegrationTypeScriptSDK
      with a fresh npm install; fixed in the plugin, and not in the baseline, which records the old
      plugin. Without that commit the fold changes nothing.
+
+Note of 2026-12-26: the sdk now pins kiln 0.4.4 (0.4.3 and 0.4.4 are the same program). The stored baseline is
+  unchanged: it still records the old plugin's output, and scripts/baseline/compare.sh folds the
+  CONTRIBUTING.md line "brew install --cask the-protobuf-project/tap/kiln@VERSION" whatever the version.

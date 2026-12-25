@@ -24,7 +24,7 @@ cargo fmt --check
 ```sh
 brew install the-protobuf-project/tap/librarian  # librarian 0.53.0
 cargo install taplo-cli                          # librarian formats Cargo.toml with it
-brew install --cask the-protobuf-project/tap/kiln@0.4.3
+brew install --cask the-protobuf-project/tap/kiln@0.4.4
 go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@vtest
 bash scripts/generate.sh
 ```
