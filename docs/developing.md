@@ -189,6 +189,12 @@ These were decided by the coordinator on the maintainer's delegation, each with 
     cask job: it commits `Casks/protoc-gen-sdk.rb` to
     `the-protobuf-project/homebrew-tap` as the walle GitHub App, after the
     release is published. The app needs write access to `homebrew-tap`.
+    Without them the job uses `HOMEBREW_TAP_GITHUB_TOKEN` (secret of this
+    repository; a token that can write to `homebrew-tap`), and fails with a
+    clear error if neither is set. Organization secrets and variables do not
+    reach a private repository on GitHub's Free plan, so while this repository
+    is private the walle and BCR ones are not visible to its workflows (the BCR
+    job is then skipped; the cask job uses `HOMEBREW_TAP_GITHUB_TOKEN`).
   - `BCR_PUBLISH_TOKEN` (secret, optional: the BCR job is skipped without it;
     a classic token of walle's machine account with `repo` and `workflow`
     scopes), `WALLE_BOT_NAME` and `WALLE_BOT_EMAIL` (variables; required when
@@ -196,7 +202,6 @@ These were decided by the coordinator on the maintainer's delegation, each with 
     `BCR_FORK` (variable; the fork the pull request comes from, default
     `the-protobuf-project/bazel-central-registry`; it must exist).
 
-  `HOMEBREW_TAP_GITHUB_TOKEN` is no longer used: delete it.
 - **The workflows.** [`release.yaml`](../.github/workflows/release.yaml) calls
   [`release-bcr.yaml`](../.github/workflows/release-bcr.yaml),
   [`release-finalize.yaml`](../.github/workflows/release-finalize.yaml) and
@@ -204,7 +209,7 @@ These were decided by the coordinator on the maintainer's delegation, each with 
   in this order: `verify`, then `release` (a draft with the source archive and
   provenance), then `goreleaser` (the binaries into the draft; the cask is
   written, not pushed), then `bcr`, then `finalize` (publishes the release and
-  moves the major tag), then `cask` (walle commits it; not for a pre-release).
+  moves the major tag), then `cask` (walle, else the tap token, commits it; not for a pre-release).
   The release notes come from
   [`.github/workflows/release_prep.sh`](../.github/workflows/release_prep.sh),
   not from GoReleaser's changelog (`changelog: disable: true`).

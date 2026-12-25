@@ -7,13 +7,19 @@ name: Release (cask)
 # GoReleaser wrote Casks/protoc-gen-sdk.rb to dist/homebrew and the
 # goreleaser job of release.yaml uploaded it as the artifact "cask". walle (the
 # walle GitHub App: WALLE_CLIENT_ID variable, WALLE_PRIVATE_KEY secret)
-# commits it to the-protobuf-project/homebrew-tap; no person's token is used.
+# commits it to the-protobuf-project/homebrew-tap when the app's variable and
+# key reach this repository, as in service and kiln. Otherwise (a private
+# repository on GitHub's Free plan gets no organization secrets or variables)
+# it uses the repository's own HOMEBREW_TAP_GITHUB_TOKEN.
 on:
   workflow_call:
     secrets:
       WALLE_PRIVATE_KEY:
         description: Private key of the walle GitHub App
-        required: true
+        required: false
+      HOMEBREW_TAP_GITHUB_TOKEN:
+        description: Token that can write to homebrew-tap, used without walle
+        required: false
 
 permissions:
   contents: read
@@ -27,6 +33,7 @@ jobs:
         with:
           name: cask
       - id: walle
+        if: ${{ vars.WALLE_CLIENT_ID != '' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.WALLE_CLIENT_ID }}
@@ -35,9 +42,13 @@ jobs:
           repositories: homebrew-tap
       - name: Commit Casks/protoc-gen-sdk.rb
         env:
-          GH_TOKEN: ${{ steps.walle.outputs.token }}
+          GH_TOKEN: ${{ steps.walle.outputs.token || secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::no token for the tap: set the walle app (WALLE_CLIENT_ID, WALLE_PRIVATE_KEY) or HOMEBREW_TAP_GITHUB_TOKEN"
+            exit 1
+          fi
           path=Casks/protoc-gen-sdk.rb
           repo="${GITHUB_REPOSITORY_OWNER}/homebrew-tap"
           sha="$(gh api "repos/$repo/contents/$path" --jq .sha 2>/dev/null || true)"

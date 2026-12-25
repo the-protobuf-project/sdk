@@ -15,7 +15,8 @@ name: Release
 #   Homebrew  walle commits Casks/protoc-gen-sdk.rb (which depends on the kiln
 #             cask) to the-protobuf-project/homebrew-tap once the release is
 #             published, with the walle GitHub App (WALLE_CLIENT_ID variable,
-#             WALLE_PRIVATE_KEY secret); no person's token is used
+#             WALLE_PRIVATE_KEY secret) when they reach this repository, as in
+#             service and kiln; else with its HOMEBREW_TAP_GITHUB_TOKEN secret
 #   actions   the major tag (v0) moves to the release (release-finalize.yaml)
 #
 # Before tagging, stamp the version: scripts/set-version.sh X.Y.Z. The verify
@@ -180,8 +181,8 @@ jobs:
     permissions:
       contents: write
 
-  # walle commits the cask to the-protobuf-project/homebrew-tap, as kiln's
-  # release does. A pre-release keeps the cask at the last full release. Its
+  # walle (else HOMEBREW_TAP_GITHUB_TOKEN) commits the cask to
+  # the-protobuf-project/homebrew-tap, as kiln's release does. A pre-release keeps the cask at the last full release. Its
   # own file: release-cask.yaml.
   cask:
     name: Cask (walle)
@@ -190,3 +191,4 @@ jobs:
     uses: ./.github/workflows/release-cask.yaml
     secrets:
       WALLE_PRIVATE_KEY: ${{ secrets.WALLE_PRIVATE_KEY }}
+      HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
