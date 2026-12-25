@@ -190,6 +190,18 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
    - ERROR.txt, STDERR.txt: the path of the kiln binary (the environment variable KILN, with
      or without /private) is folded to "<KILN>" by normalise, in capture and in compare.
      abi/go starts the error of a failed kiln run with that path, which depends on the machine.
+   - CONTRIBUTING.md, scripts/generate.sh (2026-12-25, agreed with the maintainer): the plugin now
+     writes lines the old plugin did not; compare folds the OUTPUT side back to the stored text
+     (the stored files are unchanged), and any other difference in these two files is a DIFF.
+     CONTRIBUTING.md, before: "go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@v0.3.0"
+     directly after the gapic install line; after: one line
+     "brew install --cask the-protobuf-project/tap/kiln@0.4.3" (kiln@ and a version; it is
+     plugin/version.KilnVersion) directly above it, which the fold drops.
+     generate.sh line 6, before: "# Needs buf, protoc-gen-sdk and protoc-gen-go_gapic on PATH (CONTRIBUTING.md)."
+     (python, rust likewise); after: "# Needs buf, kiln, protoc-gen-sdk and ..." (the fold removes "kiln, ").
+     TypeScript, before: "# Needs buf, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on PATH" /
+     "# (CONTRIBUTING.md)."; after: "# Needs buf, kiln, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on" /
+     "# PATH (CONTRIBUTING.md)." (the fold puts the baseline pair back).
 
 10. _refusals/protokit-additional-nested recaptured (2026-12-25, kiln 0.4.3, REPEAT=5)
    - Before: "--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: additional_bindings[0] declares

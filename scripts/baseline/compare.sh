@@ -16,20 +16,64 @@ body() {
 		{ print }' "$1"
 }
 
-# fold FILE prints body FILE, and for ERROR.txt and STDERR.txt (and their
+# fold FILE [out] prints body FILE, and for ERROR.txt and STDERR.txt (and their
 # .altN) also folds "proto:" + U+00A0 into "proto:" + space: protobuf-go picks
 # one of the two by a hash of the binary, so it is not a difference.
+# With a second argument (FILE is what the plugin wrote, not the baseline; and
+# FOLD_OUT is not 0, scripts/same-output.sh sets it to 0) it
+# also folds the lines the plugin now adds, the maintainer agreed to exactly
+# these, back to the baseline's text: in CONTRIBUTING.md the line
+# "brew install --cask the-protobuf-project/tap/kiln@VERSION" directly above
+# the "go install ...protoc-gen-sdk@..." line is dropped; in generate.sh
+# "# Needs buf, kiln, " becomes "# Needs buf, ", and the TypeScript pair
+# "...Node.js on" / "# PATH (CONTRIBUTING.md)." becomes the baseline's pair.
 fold() {
 	local nb tab
 	nb=$(printf '\302\240')
 	tab=$(printf '\t')
 	case $(basename "$1") in
+	CONTRIBUTING.md) if [ $# -gt 1 ] && [ "${FOLD_OUT:-1}" != 0 ]; then body "$1" | fold_contributing; else body "$1"; fi ;;
+	generate.sh) if [ $# -gt 1 ] && [ "${FOLD_OUT:-1}" != 0 ]; then body "$1" | fold_generate; else body "$1"; fi ;;
 	ERROR.txt* | STDERR.txt*) body "$1" | LC_ALL=C sed "s/proto:$nb/proto: /g" ;;
 	# cargo writes Cargo.lock from the crates.io index of the day: the digest of
 	# that input is left out (the line stays).
 	REQUESTS*) body "$1" | LC_ALL=C sed "s/^\(librarian${tab}[0-9][0-9]*${tab}input${tab}Cargo\.lock${tab}\).*/\1/" ;;
 	*) body "$1" ;;
 	esac
+}
+
+# fold_contributing drops the kiln brew line when the next line is the plugin's
+# go install; any other brew line stays.
+fold_contributing() {
+	awk '{
+		if (held != "") {
+			if ($0 ~ /^go install github\.com\/the-protobuf-project\/sdk\/plugin\/cmd\/protoc-gen-sdk@/) held = ""
+			else print held
+			held = ""
+		}
+		if ($0 ~ /^brew install --cask the-protobuf-project\/tap\/kiln@[0-9][0-9A-Za-z.+-]*$/) { held = $0; next }
+		print
+	}
+	END { if (held != "") print held }'
+}
+
+# fold_generate puts back the baseline's header lines (the first "# Needs buf,
+# kiln, " line only).
+fold_generate() {
+	awk 'BEGIN { ts1 = "# Needs buf, kiln, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on" }
+	{
+		if (held != "") {
+			if ($0 == "# PATH (CONTRIBUTING.md).") {
+				print "# Needs buf, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on PATH"
+				print "# (CONTRIBUTING.md)."
+			} else { print held; print }
+			held = ""; next
+		}
+		if (!done && $0 == ts1) { held = $0; done = 1; next }
+		if (!done && index($0, "# Needs buf, kiln, ") == 1) { sub(/kiln, /, ""); done = 1 }
+		print
+	}
+	END { if (held != "") print held }'
 }
 
 # variants WANTDIR FILE prints FILE and its stored variants FILE.alt2,
@@ -78,7 +122,7 @@ compare_dirs() {
 		else
 			same=
 			while IFS= read -r v; do
-				diff -u --label "baseline/$f" --label "output/$f" <(fold "$v") <(fold "$got/$f") >"$WORK/diff" && { same=1; break; }
+				diff -u --label "baseline/$f" --label "output/$f" <(fold "$v") <(fold "$got/$f" out) >"$WORK/diff" && { same=1; break; }
 				[ "$v" = "$want/$f" ] && cp "$WORK/diff" "$WORK/diff.first"
 			done < <(variants "$want" "$f")
 			if [ -z "$same" ]; then
