@@ -67,7 +67,7 @@ func run(t testing.TB, dir, lang string, extra ...string) ([]backend.File, error
 		cfg = filepath.Join(dir, "sdk.yaml") // the case's own configuration of the example
 	}
 	param := strings.Join(append([]string{"lang=" + lang, "config=" + cfg}, extra...), ",")
-	req := testproto.Request(t, protoDir, []string{filepath.Join(dir, "imports")}, param)
+	req := testproto.Request(t, protoDir, []string{filepath.Join(dir, "imports"), filepath.Join(src, "imports")}, param)
 	return generator.Generate(req, "test")
 }
 

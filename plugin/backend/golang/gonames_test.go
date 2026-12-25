@@ -69,15 +69,19 @@ func caseRequest(t *testing.T, dir string) *pluginpb.CodeGeneratorRequest {
 		cfg = filepath.Join(dir, "sdk.yaml")
 	}
 	param := "lang=go,gapic=off,config=" + cfg
-	if refs := imageOf(t, dir); refs != "" {
+	if refs := imageOf(t, src); refs != "" {
 		param += ",references=" + refs
 	}
-	return testproto.Request(t, filepath.Join(src, "proto"), importDirs(dir), param)
+	return testproto.Request(t, filepath.Join(src, "proto"), importDirs(dir, src), param)
 }
 
 // importDirs are the protos a case can import without generating them.
-func importDirs(dir string) []string {
-	return []string{filepath.Join(dir, "imports"), filepath.Join(root, "testdata", "cases", "acme", "imports")}
+func importDirs(dirs ...string) []string {
+	out := []string{filepath.Join(root, "testdata", "cases", "acme", "imports")}
+	for _, d := range dirs {
+		out = append(out, filepath.Join(d, "imports"))
+	}
+	return out
 }
 
 func TestGonamesEqualsProtogen(t *testing.T) {

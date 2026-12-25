@@ -41,23 +41,48 @@ func Request(t testing.TB, dir string, importDirs []string, parameter string) *p
 }
 
 // Image writes the descriptor set kiln builds for the protos in dir, with
-// their imports, to a file in the test's temporary directory and returns its
-// path: a reference image, as references= takes it.
-func Image(t testing.TB, dir string, importDirs ...string) string {
+// their imports, to out: a reference image, as references= takes it.
+func Image(t testing.TB, out, dir string, importDirs ...string) {
 	t.Helper()
+	kiln, args := kilnArgs(t, "--emit=descriptors="+out, dir, importDirs)
+	if b, err := exec.Command(kiln, args...).CombinedOutput(); err != nil {
+		t.Fatalf("%s could not compile %s (%v):\n%s", kiln, dir, err, b)
+	}
+}
+
+// Refused is Request for protos that kiln may refuse: it returns what kiln
+// says (and no request) when it cannot build the request with its Context,
+// as it does for a graph it refuses; the plugin under protoc would then run
+// kiln on the request's files and pass that on.
+func Refused(t testing.TB, dir string, importDirs []string, parameter string) (*pluginpb.CodeGeneratorRequest, string) {
+	t.Helper()
+	out := filepath.Join(t.TempDir(), "request.binpb")
+	kiln, args := kilnArgs(t, "--emit=plugin-request="+out, dir, importDirs)
+	if b, err := exec.Command(kiln, args...).CombinedOutput(); err != nil {
+		return nil, string(b)
+	}
+	b, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := &pluginpb.CodeGeneratorRequest{}
+	if err := proto.Unmarshal(b, req); err != nil {
+		t.Fatal(err)
+	}
+	req.Parameter = proto.String(parameter)
+	return req, ""
+}
+
+func kilnArgs(t testing.TB, emit, dir string, importDirs []string) (string, []string) {
 	kiln, err := plugin.FindKiln()
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := filepath.Join(t.TempDir(), filepath.Base(dir)+".binpb")
-	args := []string{"--emit=descriptors=" + out, "-I", dir}
+	args := []string{emit, "-I", dir}
 	for _, d := range importDirs {
 		if fi, err := os.Stat(d); err == nil && fi.IsDir() {
 			args = append(args, "-I", d)
 		}
 	}
-	if b, err := exec.Command(kiln, append(args, dir)...).CombinedOutput(); err != nil {
-		t.Fatalf("%s could not compile %s (%v):\n%s", kiln, dir, err, b)
-	}
-	return out
+	return kiln, append(args, dir)
 }

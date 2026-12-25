@@ -24,7 +24,9 @@ func imageOf(t *testing.T, dir string) string {
 	}
 	var images []string
 	for _, m := range mods {
-		images = append(images, testproto.Image(t, filepath.Join(dir, "refs", m.Name()), importDirs(dir)...))
+		img := filepath.Join(t.TempDir(), m.Name()+".binpb")
+		testproto.Image(t, img, filepath.Join(dir, "refs", m.Name()), importDirs(dir)...)
+		images = append(images, img)
 	}
 	return strings.Join(images, ":")
 }
