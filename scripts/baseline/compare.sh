@@ -27,6 +27,9 @@ body() {
 # the "go install ...protoc-gen-sdk@..." line is dropped; in generate.sh
 # "# Needs buf, kiln, " becomes "# Needs buf, ", and the TypeScript pair
 # "...Node.js on" / "# PATH (CONTRIBUTING.md)." becomes the baseline's pair.
+# In a .pb.go file both sides fold the protoc line of the header (fold_protoc)
+# unless FOLD_PROTOC is 0 (scripts/same-output.sh sets it: both sides come from
+# the plugin there).
 fold() {
 	local nb tab
 	nb=$(printf '\302\240')
@@ -34,6 +37,7 @@ fold() {
 	case $(basename "$1") in
 	CONTRIBUTING.md) if [ $# -gt 1 ] && [ "${FOLD_OUT:-1}" != 0 ]; then body "$1" | fold_contributing; else body "$1"; fi ;;
 	generate.sh) if [ $# -gt 1 ] && [ "${FOLD_OUT:-1}" != 0 ]; then body "$1" | fold_generate; else body "$1"; fi ;;
+	*.pb.go) if [ "${FOLD_PROTOC:-1}" != 0 ]; then body "$1" | fold_protoc; else body "$1"; fi ;;
 	ERROR.txt* | STDERR.txt*) body "$1" | LC_ALL=C sed "s/proto:$nb/proto: /g" ;;
 	# cargo writes Cargo.lock from the crates.io index of the day: the digest of
 	# that input is left out (the line stays).
@@ -74,6 +78,13 @@ fold_generate() {
 		print
 	}
 	END { if (held != "") print held }'
+}
+
+# fold_protoc gives the protoc line of a .pb.go header (within the first 10
+# lines) one spelling, "(unknown)": the baseline was made under protoc 37.0 and
+# says "v7.37.0", the plugin clears compiler_version. Both sides go through it.
+fold_protoc() {
+	awk 'NR <= 10 && /^\/\/[ \t]+protoc[ \t]+(v[0-9.]+|\(unknown\))$/ { print "// \tprotoc        (unknown)"; next } { print }'
 }
 
 # variants WANTDIR FILE prints FILE and its stored variants FILE.alt2,

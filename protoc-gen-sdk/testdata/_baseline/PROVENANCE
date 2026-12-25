@@ -202,6 +202,15 @@ PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never 
      TypeScript, before: "# Needs buf, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on PATH" /
      "# (CONTRIBUTING.md)."; after: "# Needs buf, kiln, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on" /
      "# PATH (CONTRIBUTING.md)." (the fold puts the baseline pair back).
+   - .pb.go files, the protoc line of the header (within the first 10 lines, matching
+     "// 	protoc        vN.N.N" or "(unknown)"): compare folds it to "(unknown)" on both sides.
+     Before: "// 	protoc        v7.37.0" (the baseline was made under protoc 37.0); after: the plugin
+     clears compiler_version, so the line reads "// 	protoc        (unknown)" under every driver.
+     Why: buf and kiln never set compiler_version, and the repository's own goldens already say
+     "(unknown)". The fold lets the compare pass before and after the plugin change. The stored files
+     are unchanged. scripts/same-output.sh does not fold it (FOLD_PROTOC=0): there both sides come
+     from the plugin and must be equal.
+
 10. _refusals/protokit-additional-nested recaptured (2026-12-25, kiln 0.4.3, REPEAT=5)
    - Before: "--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: additional_bindings[0] declares
      its own additional_bindings, which is not allowed" (the plugin's own check).

@@ -32,7 +32,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 ROOT=$(cd "$here/.." && pwd -P)
 LIB=$here/baseline
 BASE=${BASELINE_DIR:-$ROOT/protoc-gen-sdk/testdata/_baseline}
-export FOLD_OUT=0
+export FOLD_OUT=0 FOLD_PROTOC=0
 status=0
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then echo "usage: $0 PLUGIN [CASE]" >&2; exit 2; fi
 # shellcheck source=/dev/null
