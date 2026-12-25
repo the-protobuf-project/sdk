@@ -12,11 +12,11 @@ runs:
     - name: Install kiln
       shell: bash
       env:
-        KILN_VERSION: v0.4.2
-        SHA_LINUX_AMD64: 794fdacfb6548f96aa77b12912af254a2b7c6f383f833a40c40a9e7bcfc18d96
-        SHA_LINUX_ARM64: 0e9a3d44f10608e09270bff27aa152518bcd085be2524247bdc8bfd17468b31f
-        SHA_DARWIN_AMD64: dc8bb05baeb337c8ea5288b282d242748c891f506bbd6261ba3085901d59b2f1
-        SHA_DARWIN_ARM64: 33d4ab00802d73b5cb281c0011da35f012d39533c73f393e1d281f417d9fa1fb
+        KILN_VERSION: v0.4.3
+        SHA_LINUX_AMD64: c08a6bf2bc2c4a1f45124e6c84f7b32a10d21594073a05ef93892a7d05e14d1b
+        SHA_LINUX_ARM64: 163192df4d24ea3a8543173e0addfe00ef717d042b282c70260593170ae9ed02
+        SHA_DARWIN_AMD64: 0eac19619f107ad170a1cffcb5c1a07c1a3d2988feb75fcbd970ea2d4f139aa6
+        SHA_DARWIN_ARM64: 653a58e8ea627e817c21ef1f482e74e0bfaa019780bf2ea1df7fb1e3fb3e84c5
       run: |
         set -euo pipefail
         case "$RUNNER_OS/$RUNNER_ARCH" in
