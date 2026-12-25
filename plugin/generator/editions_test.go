@@ -1,0 +1,58 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+package generator_test
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func editionCase(name string) string {
+	return filepath.Join("..", "..", "protoc-gen-sdk", "testdata", name)
+}
+
+// TestEditionsRefusedBeforeGAPIC: a GAPIC program that cannot take an
+// edition is not run (edition 2024 is checked by running protoc, see
+// docs/editions.md: the compiler of these tests reads no edition 2024); the error names the file, the edition, the program and its
+// version, and says what to do.
+func TestEditionsRefusedBeforeGAPIC(t *testing.T) {
+	tests := []struct{ dir, lang, edition, program string }{
+		{"edition-2023", "go", "edition 2023", "protoc-gen-go_gapic 0.65.0"},
+		{"edition-2023", "python", "edition 2023", "protoc-gen-python_gapic 1.43.1"},
+		{"edition-2023", "rust", "edition 2023", "librarian 0.53.0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.dir+"/"+tt.lang, func(t *testing.T) {
+			// GAPIC is not off, and its program is not on PATH: the refusal
+			// comes first, or the error would be a missing program.
+			t.Setenv("PATH", t.TempDir())
+			_, err := run(editionCase(tt.dir), tt.lang)
+			if err == nil {
+				t.Fatal("no error")
+			}
+			for _, want := range []string{"acme/notes/v1/notes.proto", tt.edition, tt.program, "Declare the file in"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("err = %v, want it to hold %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+// TestEditionsWithoutGAPIC: with GAPIC off the editions files generate (the
+// TypeScript backend refuses them in its own words).
+func TestEditionsWithoutGAPIC(t *testing.T) {
+	for _, dir := range []string{"edition-2023"} {
+		for _, lang := range []string{"ir", "go", "python", "rust"} {
+			if _, err := run(editionCase(dir), lang, "gapic=off"); err != nil {
+				t.Errorf("%s lang=%s: %v", dir, lang, err)
+			}
+		}
+		_, err := run(editionCase(dir), "typescript", "gapic=off")
+		if err == nil || !strings.Contains(err.Error(), "an editions file") {
+			t.Errorf("%s lang=typescript: err = %v, want the editions refusal", dir, err)
+		}
+	}
+}

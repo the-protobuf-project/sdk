@@ -113,6 +113,9 @@ func GenerateWith(g *plugin.Gen, req *pluginpb.CodeGeneratorRequest, cfg *config
 			return nil, err
 		}
 	}
+	if err := checkEditions(g, cfg, p.Lang, req.GetFileToGenerate(), p.Extra["gapic"]); err != nil {
+		return nil, err
+	}
 	api, err := ir.Build(g, req.GetFileToGenerate(), cfg, ir.Options{
 		Reserved: reserved, Flatten: flatten,
 		CheckFiles: func(paths []string) error { return checkProtogen(req, paths) },
