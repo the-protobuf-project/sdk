@@ -1,0 +1,523 @@
+{
+  "name": "notes",
+  "title": "Acme Notes",
+  "description": "Every standard method of one resource: Get, List, Create, Update, Delete and Undelete.",
+  "client": {
+    "host": "notes.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "NOTES",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Notes",
+      "key": "notes",
+      "type_name": "NoteService",
+      "path": [
+        "Notes"
+      ],
+      "proto": "acme.notes.v1.NoteService",
+      "proto_name": "NoteService",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "default_host": "notes.acme.example",
+      "resource": "notes.acme.example/Note",
+      "doc": "NoteService manages notes. Note is a top-level resource with every standard\nmethod, soft delete included.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetNote",
+          "full_name": "acme.notes.v1.NoteService.GetNote",
+          "grpc_path": "/acme.notes.v1.NoteService/GetNote",
+          "kind": "get",
+          "input": "acme.notes.v1.GetNoteRequest",
+          "output": "acme.notes.v1.Note",
+          "output_type": "acme.notes.v1.Note",
+          "resource": "notes.acme.example/Note",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=notes/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a note."
+        },
+        {
+          "name": "List",
+          "rpc": "ListNotes",
+          "full_name": "acme.notes.v1.NoteService.ListNotes",
+          "grpc_path": "/acme.notes.v1.NoteService/ListNotes",
+          "kind": "list",
+          "input": "acme.notes.v1.ListNotesRequest",
+          "output": "acme.notes.v1.ListNotesResponse",
+          "output_type": "acme.notes.v1.ListNotesResponse",
+          "resource": "notes.acme.example/Note",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "notes",
+            "item_type": "acme.notes.v1.Note",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/notes"
+          },
+          "doc": "Lists notes."
+        },
+        {
+          "name": "New",
+          "rpc": "CreateNote",
+          "full_name": "acme.notes.v1.NoteService.CreateNote",
+          "grpc_path": "/acme.notes.v1.NoteService/CreateNote",
+          "kind": "create",
+          "input": "acme.notes.v1.CreateNoteRequest",
+          "output": "acme.notes.v1.Note",
+          "output_type": "acme.notes.v1.Note",
+          "resource": "notes.acme.example/Note",
+          "resource_field": "note",
+          "id_field": "note_id",
+          "required": [
+            "note"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/notes",
+            "body": "note"
+          },
+          "signatures": [
+            [
+              "note",
+              "note_id"
+            ]
+          ],
+          "doc": "Creates a note."
+        },
+        {
+          "name": "Update",
+          "rpc": "UpdateNote",
+          "full_name": "acme.notes.v1.NoteService.UpdateNote",
+          "grpc_path": "/acme.notes.v1.NoteService/UpdateNote",
+          "kind": "update",
+          "input": "acme.notes.v1.UpdateNoteRequest",
+          "output": "acme.notes.v1.Note",
+          "output_type": "acme.notes.v1.Note",
+          "resource": "notes.acme.example/Note",
+          "resource_field": "note",
+          "update_mask_field": "update_mask",
+          "required": [
+            "note"
+          ],
+          "http": {
+            "method": "PATCH",
+            "path": "/v1/{note.name=notes/*}",
+            "body": "note",
+            "path_params": [
+              "note.name"
+            ]
+          },
+          "signatures": [
+            [
+              "note",
+              "update_mask"
+            ]
+          ],
+          "doc": "Updates a note."
+        },
+        {
+          "name": "Delete",
+          "rpc": "DeleteNote",
+          "full_name": "acme.notes.v1.NoteService.DeleteNote",
+          "grpc_path": "/acme.notes.v1.NoteService/DeleteNote",
+          "kind": "delete",
+          "input": "acme.notes.v1.DeleteNoteRequest",
+          "output": "acme.notes.v1.Note",
+          "output_type": "acme.notes.v1.Note",
+          "resource": "notes.acme.example/Note",
+          "name_field": "name",
+          "etag_field": "etag",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "DELETE",
+            "path": "/v1/{name=notes/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Deletes a note. The note is soft-deleted: it stays until it expires, and\nUndeleteNote brings it back."
+        },
+        {
+          "name": "Undelete",
+          "rpc": "UndeleteNote",
+          "full_name": "acme.notes.v1.NoteService.UndeleteNote",
+          "grpc_path": "/acme.notes.v1.NoteService/UndeleteNote",
+          "kind": "undelete",
+          "input": "acme.notes.v1.UndeleteNoteRequest",
+          "output": "acme.notes.v1.Note",
+          "output_type": "acme.notes.v1.Note",
+          "resource": "notes.acme.example/Note",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/{name=notes/*}:undelete",
+            "body": "*",
+            "verb": "undelete",
+            "path_params": [
+              "name"
+            ]
+          },
+          "doc": "Undeletes a soft-deleted note."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "notes.acme.example/Note",
+      "patterns": [
+        "notes/{note}"
+      ],
+      "singular": "note",
+      "plural": "notes",
+      "message": "acme.notes.v1.Note",
+      "etag_field": "etag",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.notes.v1.CreateNoteRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "CreateNoteRequest",
+      "proto_name": "CreateNoteRequest",
+      "fields": [
+        {
+          "name": "note_id",
+          "json_name": "noteId",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The id of the note; the server chooses one when empty."
+        },
+        {
+          "name": "note",
+          "json_name": "note",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.notes.v1.Note",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The note to create."
+        }
+      ],
+      "doc": "The request of CreateNote."
+    },
+    {
+      "full_name": "acme.notes.v1.DeleteNoteRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "DeleteNoteRequest",
+      "proto_name": "DeleteNoteRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "notes.acme.example/Note"
+          },
+          "doc": "The name of the note."
+        },
+        {
+          "name": "etag",
+          "json_name": "etag",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The etag the note must have."
+        }
+      ],
+      "doc": "The request of DeleteNote."
+    },
+    {
+      "full_name": "acme.notes.v1.GetNoteRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "GetNoteRequest",
+      "proto_name": "GetNoteRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "notes.acme.example/Note"
+          },
+          "doc": "The name of the note."
+        }
+      ],
+      "doc": "The request of GetNote."
+    },
+    {
+      "full_name": "acme.notes.v1.ListNotesRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "ListNotesRequest",
+      "proto_name": "ListNotesRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most notes to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListNotes."
+        },
+        {
+          "name": "show_deleted",
+          "json_name": "showDeleted",
+          "number": 3,
+          "type": "bool",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "Also list soft-deleted notes."
+        }
+      ],
+      "doc": "The request of ListNotes."
+    },
+    {
+      "full_name": "acme.notes.v1.ListNotesResponse",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "ListNotesResponse",
+      "proto_name": "ListNotesResponse",
+      "fields": [
+        {
+          "name": "notes",
+          "json_name": "notes",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.notes.v1.Note",
+          "repeated": true,
+          "doc": "The notes."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListNotes."
+    },
+    {
+      "full_name": "acme.notes.v1.Note",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "Note",
+      "proto_name": "Note",
+      "resource": "notes.acme.example/Note",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the note."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The title of the note."
+        },
+        {
+          "name": "body",
+          "json_name": "body",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The text of the note."
+        },
+        {
+          "name": "etag",
+          "json_name": "etag",
+          "number": 4,
+          "type": "string",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "The etag of the note (AIP-154)."
+        },
+        {
+          "name": "create_time",
+          "json_name": "createTime",
+          "number": 5,
+          "type": "message",
+          "type_name": "google.protobuf.Timestamp",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "When the note was created."
+        },
+        {
+          "name": "update_time",
+          "json_name": "updateTime",
+          "number": 6,
+          "type": "message",
+          "type_name": "google.protobuf.Timestamp",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "When the note was last updated."
+        },
+        {
+          "name": "delete_time",
+          "json_name": "deleteTime",
+          "number": 7,
+          "type": "message",
+          "type_name": "google.protobuf.Timestamp",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "When the note was soft-deleted; unset while it is live."
+        },
+        {
+          "name": "expire_time",
+          "json_name": "expireTime",
+          "number": 8,
+          "type": "message",
+          "type_name": "google.protobuf.Timestamp",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "When the soft-deleted note is removed for good."
+        }
+      ],
+      "doc": "A note."
+    },
+    {
+      "full_name": "acme.notes.v1.UndeleteNoteRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "UndeleteNoteRequest",
+      "proto_name": "UndeleteNoteRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "notes.acme.example/Note"
+          },
+          "doc": "The name of the soft-deleted note."
+        }
+      ],
+      "doc": "The request of UndeleteNote."
+    },
+    {
+      "full_name": "acme.notes.v1.UpdateNoteRequest",
+      "package": "acme.notes.v1",
+      "file": "acme/notes/v1/notes.proto",
+      "name": "UpdateNoteRequest",
+      "proto_name": "UpdateNoteRequest",
+      "fields": [
+        {
+          "name": "note",
+          "json_name": "note",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.notes.v1.Note",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The note, its name identifying which."
+        },
+        {
+          "name": "update_mask",
+          "json_name": "updateMask",
+          "number": 2,
+          "type": "message",
+          "type_name": "google.protobuf.FieldMask",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The fields to update."
+        }
+      ],
+      "doc": "The request of UpdateNote."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/notes/v1/notes.proto",
+      "package": "acme.notes.v1"
+    }
+  ],
+  "errors": null
+}

@@ -1,9 +1,25 @@
 # What protoc-gen-sdk is, for anything composing plugins.
+# Nothing in this repository or in kiln reads this file, so it has no schema
+# and the keys below are descriptive.
 provides: sdk
 
-# The plugins protoc-gen-sdk runs as subprocesses, per language.
+# What the plugin needs to be on the machine. Without kiln it stops with
+# "this plugin reads the API graph and facts from kiln, which is not installed".
+# kiln is found through the KILN environment variable, else PATH; it is tested
+# with 0.4.4 (the abi/go version in go.mod). A kiln older than 0.4.3 (the
+# oldest that fills in every member the plugin reads) is refused ("sdk: kiln
+# 0.3.0 is older than 0.4.3, which this plugin needs: install kiln 0.4.4 ...");
+# 0.4.3 and any newer one are accepted.
+requires:
+  - kiln
+
+# The programs protoc-gen-sdk runs as subprocesses, per language (the GAPIC
+# programs, at the versions sdk.yaml pins; the defaults are in docs/editions.md).
 runs:
-  go: protoc-gen-go_gapic   # brew install the-protobuf-project/tap/protoc-gen-go-gapic
+  go: protoc-gen-go_gapic             # brew install the-protobuf-project/tap/protoc-gen-go-gapic
+  python: protoc-gen-python_gapic     # brew install the-protobuf-project/tap/protoc-gen-python-gapic
+  typescript: protoc-gen-typescript_gapic   # brew install the-protobuf-project/tap/protoc-gen-typescript-gapic
+  rust: librarian                     # brew install the-protobuf-project/tap/librarian taplo
 
 # Annotations read (none required; each enriches the SDK when present).
 annotations:

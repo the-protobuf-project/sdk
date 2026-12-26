@@ -9,14 +9,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 
+	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/plugin/backend"
 	"github.com/the-protobuf-project/sdk/plugin/config"
 	"github.com/the-protobuf-project/sdk/plugin/ir"
@@ -28,55 +27,13 @@ var Backends = map[string]backend.Backend{}
 // Register adds a backend.
 func Register(b backend.Backend) { Backends[b.Name()] = b }
 
-// Params are the plugin parameters: lang (go, typescript, python, or ir to
-// write the IR as ir.json), config (path to sdk.yaml), references (images to
-// read services from, colon-separated, instead of sdk.yaml's), and
-// backend-specific ones passed through.
-type Params struct {
-	Lang       string
-	Config     string
-	References []string
-	Extra      map[string]string
-}
-
-// ParseParams splits "lang=go,config=sdk.yaml,gapic=..." into Params.
-func ParseParams(s string) (Params, error) {
-	p := Params{Extra: map[string]string{}}
-	for _, kv := range strings.Split(s, ",") {
-		kv = strings.TrimSpace(kv)
-		if kv == "" {
-			continue
-		}
-		k, v, _ := strings.Cut(kv, "=")
-		switch k {
-		case "lang":
-			p.Lang = v
-		case "config":
-			p.Config = v
-		case "references":
-			p.References = append(p.References, strings.Split(v, ":")...)
-		default:
-			p.Extra[k] = v
-		}
-	}
-	if p.Lang == "" {
-		return p, fmt.Errorf("sdk: no lang= parameter; one of %s, ir", strings.Join(names(), ", "))
-	}
-	return p, nil
-}
-
-func names() []string {
-	var ns []string
-	for n := range Backends {
-		ns = append(ns, n)
-	}
-	sort.Strings(ns)
-	return ns
-}
-
 // Run handles one CodeGeneratorRequest.
 func Run(req *pluginpb.CodeGeneratorRequest, version string) *pluginpb.CodeGeneratorResponse {
-	files, err := Generate(req, version)
+	var files []backend.File
+	g, err := plugin.NewGen(req)
+	if err == nil {
+		files, err = GenerateGen(g, version)
+	}
 	resp := &pluginpb.CodeGeneratorResponse{
 		SupportedFeatures: proto.Uint64(uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)),
 	}
@@ -92,9 +49,29 @@ func Run(req *pluginpb.CodeGeneratorRequest, version string) *pluginpb.CodeGener
 	return resp
 }
 
-// Generate builds the IR and runs the backend, returning the files sorted by
-// path.
+// Generate is GenerateGen for a request that no kiln sent: NewGen makes the
+// Gen, and asks kiln for the graph only when something reads it.
 func Generate(req *pluginpb.CodeGeneratorRequest, version string) ([]backend.File, error) {
+	g, err := plugin.NewGen(req)
+	if err != nil {
+		return nil, err
+	}
+	return GenerateGen(g, version)
+}
+
+// GenerateGen builds the IR and runs the backend, returning the files sorted
+// by path. g carries the request and kiln's graph and facts for it. What goes
+// to a backend, and on to GAPIC or librarian, is the request without kiln's
+// Context: the one protoc sends, byte for byte.
+func GenerateGen(g *plugin.Gen, version string) ([]backend.File, error) {
+	b, err := plugin.StripContext(g.Request)
+	if err != nil {
+		return nil, err
+	}
+	req := &pluginpb.CodeGeneratorRequest{}
+	if err := proto.Unmarshal(b, req); err != nil {
+		return nil, err
+	}
 	p, err := ParseParams(req.GetParameter())
 	if err != nil {
 		return nil, err
@@ -103,11 +80,12 @@ func Generate(req *pluginpb.CodeGeneratorRequest, version string) ([]backend.Fil
 	if err != nil {
 		return nil, err
 	}
-	return GenerateWith(req, cfg, p, version)
+	return GenerateWith(g, req, cfg, p, version)
 }
 
-// GenerateWith is Generate with the config already loaded.
-func GenerateWith(req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params, version string) ([]backend.File, error) {
+// GenerateWith is GenerateGen with the config already loaded and the request
+// without the Context (req is g's request).
+func GenerateWith(g *plugin.Gen, req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params, version string) ([]backend.File, error) {
 	var b backend.Backend
 	var reserved []string
 	flatten := p.Lang == "ir"
@@ -119,11 +97,32 @@ func GenerateWith(req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params,
 		reserved = b.Reserved(cfg)
 		flatten = b.Flatten()
 	}
-	req, err := withReferences(req, cfg, p)
+	merged, err := withReferences(req, cfg, p)
 	if err != nil {
 		return nil, err
 	}
-	api, err := ir.Build(req.GetProtoFile(), req.GetFileToGenerate(), cfg, ir.Options{Reserved: reserved, Flatten: flatten})
+	if merged != req {
+		// The Context covers only the files kiln saw: the graph of the
+		// request with the images' files is made for that request, once the
+		// files are known to link (NewGen's own refusal has another text).
+		if err := checkLink(merged); err != nil {
+			return nil, err
+		}
+		req = merged
+		if g, err = plugin.NewGen(merged); err != nil {
+			return nil, err
+		}
+	}
+	if err := checkKiln(g); err != nil {
+		return nil, err
+	}
+	if err := checkEditions(g, cfg, p.Lang, req.GetFileToGenerate(), p.Extra["gapic"]); err != nil {
+		return nil, err
+	}
+	api, err := ir.Build(g, req.GetFileToGenerate(), cfg, ir.Options{
+		Reserved: reserved, Flatten: flatten,
+		CheckFiles: func(paths []string) error { return checkProtogen(req, paths) },
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +136,7 @@ func GenerateWith(req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params,
 		}
 		return []backend.File{{Path: "ir.json", Content: append(j, '\n')}}, nil
 	}
-	files, err := b.Generate(&backend.Input{API: api, Config: cfg, Request: req, Version: version, Params: p.Extra})
+	files, err := b.Generate(&backend.Input{API: api, Config: cfg, Request: req, Gen: g, Version: version, Params: p.Extra})
 	if err != nil {
 		return nil, err
 	}
@@ -148,75 +147,4 @@ func GenerateWith(req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params,
 		}
 	}
 	return files, nil
-}
-
-// withReferences adds the files of the reference images (descriptor sets,
-// `buf build <module> -o <image>`) the request does not carry, in
-// dependency order: buf runs a plugin once per input, so an SDK covering
-// services of several modules reads all but one from images, as protokit's
-// References do.
-func withReferences(req *pluginpb.CodeGeneratorRequest, cfg *config.SDK, p Params) (*pluginpb.CodeGeneratorRequest, error) {
-	paths := p.References
-	if len(paths) == 0 {
-		for _, r := range cfg.Source.References {
-			img := r.Image
-			if !filepath.IsAbs(img) {
-				img = filepath.Join(cfg.Dir, img)
-			}
-			paths = append(paths, img)
-		}
-	}
-	if len(paths) == 0 {
-		return req, nil
-	}
-	have := map[string]*descriptorpb.FileDescriptorProto{}
-	var order []string
-	for _, f := range req.GetProtoFile() {
-		have[f.GetName()] = f
-		order = append(order, f.GetName())
-	}
-	for _, path := range paths {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return nil, fmt.Errorf("sdk: reference image: %w (build it with buf build <module> -o %s)", err, path)
-		}
-		set := &descriptorpb.FileDescriptorSet{}
-		if err := proto.Unmarshal(b, set); err != nil {
-			return nil, fmt.Errorf("sdk: reference image %s: %w", path, err)
-		}
-		for _, f := range set.GetFile() {
-			if _, ok := have[f.GetName()]; !ok {
-				have[f.GetName()] = f
-				order = append(order, f.GetName())
-			}
-		}
-	}
-	// Topological order: every file after its dependencies.
-	out := proto.Clone(req).(*pluginpb.CodeGeneratorRequest)
-	out.ProtoFile = nil
-	done := map[string]bool{}
-	var visit func(name string) error
-	visit = func(name string) error {
-		if done[name] {
-			return nil
-		}
-		f, ok := have[name]
-		if !ok {
-			return fmt.Errorf("sdk: %s is imported but in neither the input nor a reference image", name)
-		}
-		done[name] = true
-		for _, d := range f.GetDependency() {
-			if err := visit(d); err != nil {
-				return err
-			}
-		}
-		out.ProtoFile = append(out.ProtoFile, f)
-		return nil
-	}
-	for _, name := range order {
-		if err := visit(name); err != nil {
-			return nil, err
-		}
-	}
-	return out, nil
 }

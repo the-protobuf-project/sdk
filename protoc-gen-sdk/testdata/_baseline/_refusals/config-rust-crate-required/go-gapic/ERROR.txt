@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-rust-crate-required/sdk.yaml: invalid sdk.yaml:
+  languages.rust.crate: required

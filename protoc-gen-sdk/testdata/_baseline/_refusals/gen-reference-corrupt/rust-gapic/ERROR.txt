@@ -1,0 +1,1 @@
+--sdk_out: sdk: reference image <TMP>/stage/_refusals/gen-reference-corrupt/imports/bad.binpb: proto: cannot parse invalid wire-format data

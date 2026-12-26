@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-service-name-invalid/sdk.yaml: invalid sdk.yaml:
+  services[0].name: "notes_api" must be a PascalCase identifier

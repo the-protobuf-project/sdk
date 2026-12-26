@@ -1,0 +1,3 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1/{name=**}/x): invalid path template: "**" must be the final segment, but 1 more follow it
+	/v1/{name=**}/x
+	^

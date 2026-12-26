@@ -1,0 +1,114 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.orders.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+
+option go_package = "example.com/acme/orders/v1;ordersv1";
+option java_multiple_files = true;
+option java_outer_classname = "OrdersProto";
+option java_package = "com.example.acme.orders.v1";
+
+// OrderService takes orders. An order's total is a google.type.Money, which
+// the billing module's image carries too, and its invoice is a resource of
+// the billing module.
+service OrderService {
+  option (google.api.default_host) = "orders.acme.example";
+
+  // Creates an order.
+  rpc CreateOrder(CreateOrderRequest) returns (Order) {
+    option (google.api.http) = {
+      post: "/v1/orders"
+      body: "order"
+    };
+    option (google.api.method_signature) = "order,order_id";
+  }
+
+  // Gets an order.
+  rpc GetOrder(GetOrderRequest) returns (Order) {
+    option (google.api.http) = {get: "/v1/{name=orders/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists orders.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse) {
+    option (google.api.http) = {get: "/v1/orders"};
+  }
+}
+
+// An order.
+message Order {
+  option (google.api.resource) = {
+    type: "orders.acme.example/Order"
+    pattern: "orders/{order}"
+    singular: "order"
+    plural: "orders"
+  };
+
+  // The name of the order.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // What was ordered.
+  string description = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // What the order costs: a type both this module and the billing image
+  // contain.
+  google.type.Money total = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The invoice billing sent for the order: a resource of the billing
+  // module, which this module's files do not import.
+  string invoice = 4 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "billing.acme.example/Invoice"
+  ];
+
+  // When the order was placed.
+  google.protobuf.Timestamp create_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The etag of the order (AIP-154).
+  string etag = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of CreateOrder.
+message CreateOrderRequest {
+  // The order to create.
+  Order order = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the order, unique among orders.
+  string order_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetOrder.
+message GetOrderRequest {
+  // The name of the order.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "orders.acme.example/Order"
+  ];
+}
+
+// The request of ListOrders.
+message ListOrdersRequest {
+  // The maximum number of orders to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The page token of a previous ListOrders call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListOrders.
+message ListOrdersResponse {
+  // The orders.
+  repeated Order orders = 1;
+
+  // The token of the next page; empty on the last.
+  string next_page_token = 2;
+}

@@ -1,0 +1,562 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "workspace": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "AliasService": {
+                  "options": {
+                    "(google.api.default_host)": "workspace.acme.example"
+                  },
+                  "methods": {
+                    "GetDatasetAlias": {
+                      "requestType": "acme.workspace.v1.GetDatasetAliasRequest",
+                      "responseType": "acme.workspace.v1.DatasetAlias",
+                      "options": {
+                        "(google.api.http).get": "/v1alias/{name=projects/*/datasets/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1alias/{name=projects/*/datasets/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListDatasetAliases": {
+                      "requestType": "acme.workspace.v1.ListDatasetAliasesRequest",
+                      "responseType": "acme.workspace.v1.ListDatasetAliasesResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1alias/{parent=projects/*}/datasets"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1alias/{parent=projects/*}/datasets"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "Cluster": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Dataset": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "region": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "DatasetAlias": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "target": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Document": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "DocumentService": {
+                  "options": {
+                    "(google.api.default_host)": "workspace.acme.example"
+                  },
+                  "methods": {
+                    "GetFolder": {
+                      "requestType": "acme.workspace.v1.GetFolderRequest",
+                      "responseType": "acme.workspace.v1.Folder",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=folders/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=folders/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListFolders": {
+                      "requestType": "acme.workspace.v1.ListFoldersRequest",
+                      "responseType": "acme.workspace.v1.ListFoldersResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/folders"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/folders"
+                          }
+                        }
+                      ]
+                    },
+                    "GetDocument": {
+                      "requestType": "acme.workspace.v1.GetDocumentRequest",
+                      "responseType": "acme.workspace.v1.Document",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=projects/*/documents/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=projects/*/documents/*}",
+                            "additional_bindings": [
+                              {
+                                "get": "/v1/{name=folders/*/documents/*}"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "ListDocuments": {
+                      "requestType": "acme.workspace.v1.ListDocumentsRequest",
+                      "responseType": "acme.workspace.v1.ListDocumentsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=projects/*}/documents"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=projects/*}/documents",
+                            "additional_bindings": [
+                              {
+                                "get": "/v1/{parent=folders/*}/documents"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "Folder": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetClusterRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetDatasetAliasRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetDatasetRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetDocumentRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetFolderRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetProjectRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "GetTableRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListClustersRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListClustersResponse": {
+                  "fields": {
+                    "clusters": {
+                      "rule": "repeated",
+                      "type": "acme.workspace.v1.Cluster",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListDatasetAliasesRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListDatasetAliasesResponse": {
+                  "fields": {
+                    "datasetAliases": {
+                      "rule": "repeated",
+                      "type": "acme.workspace.v1.DatasetAlias",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListDatasetsRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListDatasetsResponse": {
+                  "fields": {
+                    "datasets": {
+                      "rule": "repeated",
+                      "type": "acme.workspace.v1.Dataset",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListDocumentsRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListDocumentsResponse": {
+                  "fields": {
+                    "documents": {
+                      "rule": "repeated",
+                      "type": "acme.workspace.v1.Document",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListFoldersRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListFoldersResponse": {
+                  "fields": {
+                    "folders": {
+                      "rule": "repeated",
+                      "type": "acme.workspace.v1.Folder",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListProjectsRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListProjectsResponse": {
+                  "fields": {
+                    "projects": {
+                      "rule": "repeated",
+                      "type": "acme.workspace.v1.Project",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListTablesRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListTablesResponse": {
+                  "fields": {
+                    "tables": {
+                      "rule": "repeated",
+                      "type": "acme.workspace.v1.Table",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Project": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Table": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "TreeService": {
+                  "options": {
+                    "(google.api.default_host)": "workspace.acme.example"
+                  },
+                  "methods": {
+                    "GetProject": {
+                      "requestType": "acme.workspace.v1.GetProjectRequest",
+                      "responseType": "acme.workspace.v1.Project",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=projects/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=projects/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListProjects": {
+                      "requestType": "acme.workspace.v1.ListProjectsRequest",
+                      "responseType": "acme.workspace.v1.ListProjectsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/projects"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/projects"
+                          }
+                        }
+                      ]
+                    },
+                    "GetDataset": {
+                      "requestType": "acme.workspace.v1.GetDatasetRequest",
+                      "responseType": "acme.workspace.v1.Dataset",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=projects/*/datasets/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=projects/*/datasets/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListDatasets": {
+                      "requestType": "acme.workspace.v1.ListDatasetsRequest",
+                      "responseType": "acme.workspace.v1.ListDatasetsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=projects/*}/datasets"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=projects/*}/datasets"
+                          }
+                        }
+                      ]
+                    },
+                    "GetTable": {
+                      "requestType": "acme.workspace.v1.GetTableRequest",
+                      "responseType": "acme.workspace.v1.Table",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=projects/*/datasets/*/tables/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=projects/*/datasets/*/tables/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListTables": {
+                      "requestType": "acme.workspace.v1.ListTablesRequest",
+                      "responseType": "acme.workspace.v1.ListTablesResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=projects/*/datasets/*}/tables"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=projects/*/datasets/*}/tables"
+                          }
+                        }
+                      ]
+                    },
+                    "GetCluster": {
+                      "requestType": "acme.workspace.v1.GetClusterRequest",
+                      "responseType": "acme.workspace.v1.Cluster",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=regions/*/clusters/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=regions/*/clusters/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListClusters": {
+                      "requestType": "acme.workspace.v1.ListClustersRequest",
+                      "responseType": "acme.workspace.v1.ListClustersResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=regions/*}/clusters"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=regions/*}/clusters"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# The batch methods of one resource: BatchGet, BatchCreate, BatchUpdate and BatchDelete.
+version: 1
+name: tags
+title: Acme Tags
+description: "The batch methods of one resource: BatchGet, BatchCreate, BatchUpdate and BatchDelete."
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/tags
+services:
+  - proto: acme.tags.v1.TagService
+languages:
+  go:
+    module: example.com/acme-tags-go
+  python:
+    package: acme-tags
+    repository: acme/acme-tags-python
+  typescript:
+    package: "@acme/tags"
+    repository: acme/acme-tags-typescript
+  rust:
+    crate: acme-tags
+    repository: acme/acme-tags-rust

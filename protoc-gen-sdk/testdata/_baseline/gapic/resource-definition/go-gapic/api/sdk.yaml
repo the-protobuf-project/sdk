@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Two packages generated together, one declaring the other's resource type
+# with a file-level google.api.resource_definition (AIP-123, AIP-124).
+version: 1
+name: fleet
+title: Acme Fleet
+description: Robots and the tasks dispatched to them.
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+services:
+  - proto: acme.fleet.v1.RobotService
+  - proto: acme.dispatch.v1.DispatchService
+languages:
+  go:
+    module: example.com/acme-fleet
+  python:
+    package: acme-fleet
+    module: acmefleet

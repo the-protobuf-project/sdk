@@ -1,0 +1,1 @@
+--sdk_out: sdk: services: acme.notes.v1.GhostService is not in the input; generate its module, or add the module's image under source.references

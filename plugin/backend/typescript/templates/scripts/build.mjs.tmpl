@@ -62,7 +62,11 @@ export async function buildBrowser({outfile = path.join(root, 'dist/browser.mjs'
         b.onLoad({filter: /.*/, namespace: 'unused'}, () => ({contents: 'module.exports = {}', loader: 'js'}));
         // The SDK hands google-gax its own auth object; Google's auth library is never constructed.
         b.onLoad({filter: /.*/, namespace: 'noauth'}, () => ({
-          contents: 'export class GoogleAuth { constructor() { throw new Error("google-auth-library is not part of the browser build"); } }',
+          // google-gax also reads Compute, PassThroughClient and DEFAULT_UNIVERSE (its universe-domain check).
+          contents: 'export class GoogleAuth { constructor() { throw new Error("google-auth-library is not part of the browser build"); } }\n' +
+            'export class Compute {}\n' +
+            'export class PassThroughClient {}\n' +
+            "export const DEFAULT_UNIVERSE = 'googleapis.com';",
           loader: 'js',
         }));
       },

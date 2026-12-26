@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+# The cases the Go tests read (testdata/_cases, _refusals and their baseline), not
+# the kiln plugin test's cases, which "kiln plugin test" runs.
+filegroup(
+    name = "test_inputs",
+    testonly = True,
+    # Empty in the release archive, which has no test cases.
+    srcs = glob(
+        [
+            "testdata/_cases/**",
+            "testdata/_baseline/_refusals/**",
+            "testdata/_refusals/**",
+        ],
+        allow_empty = True,
+    ),
+    visibility = ["//visibility:public"],
+)
+
+go_library(
+    name = "protoc-gen-sdk_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/the-protobuf-project/sdk/protoc-gen-sdk",
+    visibility = ["//visibility:private"],
+    deps = ["//protoc-gen-sdk/sdkcmd"],
+)
+
+go_binary(
+    name = "protoc-gen-sdk",
+    embed = [":protoc-gen-sdk_lib"],
+    visibility = ["//visibility:public"],
+)

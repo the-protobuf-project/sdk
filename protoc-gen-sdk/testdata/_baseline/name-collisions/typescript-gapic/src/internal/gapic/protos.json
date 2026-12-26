@@ -1,0 +1,524 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "catalog": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "CreateItemRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "item": {
+                      "type": "acme.catalog.v1.Item",
+                      "id": 2
+                    },
+                    "itemId": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "GetItemRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Item": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "kind": {
+                      "type": "acme.catalog.v1.Item.Kind",
+                      "id": 3
+                    },
+                    "detail": {
+                      "type": "acme.catalog.v1.Item.Detail",
+                      "id": 4
+                    },
+                    "tier": {
+                      "type": "acme.catalog.v1.Tier",
+                      "id": 5
+                    },
+                    "label": {
+                      "type": "acme.catalog.v1.Label",
+                      "id": 6
+                    }
+                  },
+                  "nested": {
+                    "Detail": {
+                      "fields": {
+                        "note": {
+                          "type": "string",
+                          "id": 1
+                        }
+                      }
+                    },
+                    "Kind": {
+                      "values": {
+                        "KIND_UNSPECIFIED": 0,
+                        "UNIT": 1,
+                        "BUNDLE": 2
+                      }
+                    }
+                  }
+                },
+                "ItemService": {
+                  "options": {
+                    "(google.api.default_host)": "catalog.acme.example"
+                  },
+                  "methods": {
+                    "CreateItem": {
+                      "requestType": "acme.catalog.v1.CreateItemRequest",
+                      "responseType": "acme.catalog.v1.Item",
+                      "options": {
+                        "(google.api.http).post": "/v1/{parent=catalogs/*}/items",
+                        "(google.api.http).body": "item"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{parent=catalogs/*}/items",
+                            "body": "item"
+                          }
+                        }
+                      ]
+                    },
+                    "GetItem": {
+                      "requestType": "acme.catalog.v1.GetItemRequest",
+                      "responseType": "acme.catalog.v1.Item",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=catalogs/*/items/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=catalogs/*/items/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListItems": {
+                      "requestType": "acme.catalog.v1.ListItemsRequest",
+                      "responseType": "acme.catalog.v1.ListItemsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=catalogs/*}/items"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=catalogs/*}/items"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "Label": {
+                  "fields": {
+                    "text": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListItemsRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListItemsResponse": {
+                  "fields": {
+                    "items": {
+                      "rule": "repeated",
+                      "type": "acme.catalog.v1.Item",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Tier": {
+                  "values": {
+                    "TIER_UNSPECIFIED": 0,
+                    "STANDARD": 1,
+                    "PREMIUM": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "shipping": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "CreateItemRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "item": {
+                      "type": "acme.shipping.v1.Item",
+                      "id": 2
+                    },
+                    "itemId": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "GetItemRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Item": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "kind": {
+                      "type": "acme.shipping.v1.Item.Kind",
+                      "id": 3
+                    },
+                    "detail": {
+                      "type": "acme.shipping.v1.Item.Detail",
+                      "id": 4
+                    },
+                    "tier": {
+                      "type": "acme.shipping.v1.Tier",
+                      "id": 5
+                    },
+                    "label": {
+                      "type": "acme.shipping.v1.Label",
+                      "id": 6
+                    }
+                  },
+                  "nested": {
+                    "Detail": {
+                      "fields": {
+                        "note": {
+                          "type": "string",
+                          "id": 1
+                        }
+                      }
+                    },
+                    "Kind": {
+                      "values": {
+                        "KIND_UNSPECIFIED": 0,
+                        "UNIT": 1,
+                        "BUNDLE": 2
+                      }
+                    }
+                  }
+                },
+                "ItemService": {
+                  "options": {
+                    "(google.api.default_host)": "shipping.acme.example"
+                  },
+                  "methods": {
+                    "CreateItem": {
+                      "requestType": "acme.shipping.v1.CreateItemRequest",
+                      "responseType": "acme.shipping.v1.Item",
+                      "options": {
+                        "(google.api.http).post": "/v1/{parent=carriers/*}/items",
+                        "(google.api.http).body": "item"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{parent=carriers/*}/items",
+                            "body": "item"
+                          }
+                        }
+                      ]
+                    },
+                    "GetItem": {
+                      "requestType": "acme.shipping.v1.GetItemRequest",
+                      "responseType": "acme.shipping.v1.Item",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=carriers/*/items/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=carriers/*/items/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListItems": {
+                      "requestType": "acme.shipping.v1.ListItemsRequest",
+                      "responseType": "acme.shipping.v1.ListItemsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=carriers/*}/items"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=carriers/*}/items"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "Label": {
+                  "fields": {
+                    "text": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListItemsRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListItemsResponse": {
+                  "fields": {
+                    "items": {
+                      "rule": "repeated",
+                      "type": "acme.shipping.v1.Item",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Tier": {
+                  "values": {
+                    "TIER_UNSPECIFIED": 0,
+                    "STANDARD": 1,
+                    "PREMIUM": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "warehouse": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "CreateItemRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "item": {
+                      "type": "acme.warehouse.v1.Item",
+                      "id": 2
+                    },
+                    "itemId": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "GetItemRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Item": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "kind": {
+                      "type": "acme.warehouse.v1.Item.Kind",
+                      "id": 3
+                    },
+                    "detail": {
+                      "type": "acme.warehouse.v1.Item.Detail",
+                      "id": 4
+                    },
+                    "tier": {
+                      "type": "acme.warehouse.v1.Tier",
+                      "id": 5
+                    },
+                    "label": {
+                      "type": "acme.warehouse.v1.Label",
+                      "id": 6
+                    }
+                  },
+                  "nested": {
+                    "Detail": {
+                      "fields": {
+                        "note": {
+                          "type": "string",
+                          "id": 1
+                        }
+                      }
+                    },
+                    "Kind": {
+                      "values": {
+                        "KIND_UNSPECIFIED": 0,
+                        "UNIT": 1,
+                        "BUNDLE": 2
+                      }
+                    }
+                  }
+                },
+                "ItemService": {
+                  "options": {
+                    "(google.api.default_host)": "warehouse.acme.example"
+                  },
+                  "methods": {
+                    "CreateItem": {
+                      "requestType": "acme.warehouse.v1.CreateItemRequest",
+                      "responseType": "acme.warehouse.v1.Item",
+                      "options": {
+                        "(google.api.http).post": "/v1/{parent=warehouses/*}/items",
+                        "(google.api.http).body": "item"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{parent=warehouses/*}/items",
+                            "body": "item"
+                          }
+                        }
+                      ]
+                    },
+                    "GetItem": {
+                      "requestType": "acme.warehouse.v1.GetItemRequest",
+                      "responseType": "acme.warehouse.v1.Item",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=warehouses/*/items/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=warehouses/*/items/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListItems": {
+                      "requestType": "acme.warehouse.v1.ListItemsRequest",
+                      "responseType": "acme.warehouse.v1.ListItemsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/{parent=warehouses/*}/items"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{parent=warehouses/*}/items"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "Label": {
+                  "fields": {
+                    "text": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListItemsRequest": {
+                  "fields": {
+                    "parent": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 2
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "ListItemsResponse": {
+                  "fields": {
+                    "items": {
+                      "rule": "repeated",
+                      "type": "acme.warehouse.v1.Item",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Tier": {
+                  "values": {
+                    "TIER_UNSPECIFIED": 0,
+                    "STANDARD": 1,
+                    "PREMIUM": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

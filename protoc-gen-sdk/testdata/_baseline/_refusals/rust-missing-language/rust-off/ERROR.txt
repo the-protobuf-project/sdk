@@ -1,0 +1,1 @@
+--sdk_out: sdk: lang=rust needs languages.rust in sdk.yaml (at least its crate)

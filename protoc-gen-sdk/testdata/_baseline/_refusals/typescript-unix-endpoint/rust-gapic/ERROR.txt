@@ -1,0 +1,2 @@
+--sdk_out: sdk: rust:
+  client.endpoint unix:///var/run/notes.sock is a Unix socket, which the Rust backend cannot dial (its GAPIC clients reach the API over HTTP); set host:port in sdk.yaml (the Go and Python SDKs take unix: endpoints)

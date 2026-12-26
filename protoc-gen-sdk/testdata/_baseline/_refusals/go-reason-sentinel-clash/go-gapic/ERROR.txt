@@ -1,0 +1,5 @@
+--sdk_out: sdk: go:
+  error reason NOT_FOUND (ledger.acme.example) would be sentinel ErrNotFound, which is a status code's sentinel; rename it:
+    errors:
+      rename:
+        NOT_FOUND: <Name>

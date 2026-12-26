@@ -96,7 +96,7 @@ func TestIntegrationTypeScriptSDK(t *testing.T) {
 		t.Skip("protoc-gen-typescript_gapic not found (brew install the-protobuf-project/tap/protoc-gen-typescript-gapic, or set PROTOC_GEN_TYPESCRIPT_GAPIC)")
 	}
 	dir := filepath.Join("..", "..", "testdata", "typescript", "acme")
-	files, err := run(dir, "typescript", "gapic="+gapic)
+	files, err := run(t, dir, "typescript", "gapic="+gapic)
 	if err != nil {
 		if strings.Contains(err.Error(), "ERR_MODULE_NOT_FOUND") {
 			t.Skipf("the GAPIC TypeScript plugin at %s is incomplete (a module is missing); set PROTOC_GEN_TYPESCRIPT_GAPIC to a working one:\n%v", gapic, err)

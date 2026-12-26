@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Custom methods of every shape: on a resource, on a collection, on no resource, with an additional binding, and with no verb suffix.
+version: 1
+name: docs
+title: Acme Docs
+description: "Custom methods of every shape: on a resource, on a collection, on no resource, with an additional binding, and with no verb suffix."
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/docs
+services:
+  - proto: acme.docs.v1.DocService
+languages:
+  go:
+    module: example.com/acme-docs-go
+  python:
+    package: acme-docs
+    repository: acme/acme-docs-python
+  typescript:
+    package: "@acme/docs"
+    repository: acme/acme-docs-typescript
+  rust:
+    crate: acme-docs
+    repository: acme/acme-docs-rust

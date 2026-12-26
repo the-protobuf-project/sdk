@@ -1,0 +1,3 @@
+--sdk_out: sdk: python: GAPIC plugin "protoc-gen-python_gapic-not-installed" not found: exec: "protoc-gen-python_gapic-not-installed": executable file not found in $PATH
+install it (brew install the-protobuf-project/tap/protoc-gen-python-gapic, or
+pip install gapic-generator==1.43.1), or set languages.python.gapic.plugin / the gapic= parameter

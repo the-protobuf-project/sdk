@@ -1,0 +1,41 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "sdkcmd",
+    srcs = ["main.go"],
+    importpath = "github.com/the-protobuf-project/sdk/protoc-gen-sdk/sdkcmd",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//plugin/backend/golang",
+        "//plugin/backend/python",
+        "//plugin/backend/rust",
+        "//plugin/backend/typescript",
+        "//plugin/config",
+        "//plugin/generator",
+        "//plugin/version",
+        "@org_golang_google_protobuf//types/descriptorpb",
+        "@tpp_kiln.abi//go/plugin",
+    ],
+)
+
+go_test(
+    name = "sdkcmd_test",
+    srcs = [
+        "cli_test.go",
+        "main_test.go",
+        "serve_test.go",
+    ],
+    embed = [":sdkcmd"],
+    # Out of Bazel: TestMain runs "go build" on both main packages, so the test
+    # needs the go tool and its module cache (a sandbox has neither). "go test
+    # ./protoc-gen-sdk/sdkcmd" runs it; test.yaml does.
+    tags = ["manual"],
+    deps = [
+        "@org_golang_google_protobuf//encoding/protowire",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//types/descriptorpb",
+        "@org_golang_google_protobuf//types/pluginpb",
+        "@tpp_kiln.abi//go/plugin",
+        "@tpp_kiln.abi//go/plugintest",
+    ],
+)

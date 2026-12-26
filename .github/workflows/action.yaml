@@ -34,6 +34,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - uses: ./.github/actions/setup-kiln
       - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
         with:
           setup_only: true
@@ -41,7 +42,7 @@ jobs:
         env:
           LANGUAGE: ${{ matrix.language }}
         run: |
-          go build -o "$RUNNER_TEMP/protoc-gen-sdk" ./plugin/cmd/protoc-gen-sdk
+          go build -o "$RUNNER_TEMP/protoc-gen-sdk" ./protoc-gen-sdk
           cd testdata/action
           # The reference images sdk.yaml names.
           awk '/^    - module:/ { m = $3 } /^      image:/ { print m, $2 }' sdk.yaml | while read -r module image; do

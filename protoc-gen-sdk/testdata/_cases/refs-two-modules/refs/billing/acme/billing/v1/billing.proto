@@ -1,0 +1,134 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.billing.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/type/date.proto";
+import "google/type/money.proto";
+
+option go_package = "example.com/acme/billing/v1;billingv1";
+option java_multiple_files = true;
+option java_outer_classname = "BillingProto";
+option java_package = "com.example.acme.billing.v1";
+
+// InvoiceService bills orders. It belongs to the billing module, which the
+// SDK reads from a reference image.
+service InvoiceService {
+  option (google.api.default_host) = "billing.acme.example";
+
+  // Creates an invoice.
+  rpc CreateInvoice(CreateInvoiceRequest) returns (Invoice) {
+    option (google.api.http) = {
+      post: "/v1/invoices"
+      body: "invoice"
+    };
+    option (google.api.method_signature) = "invoice,invoice_id";
+  }
+
+  // Gets an invoice.
+  rpc GetInvoice(GetInvoiceRequest) returns (Invoice) {
+    option (google.api.http) = {get: "/v1/{name=invoices/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists invoices.
+  rpc ListInvoices(ListInvoicesRequest) returns (ListInvoicesResponse) {
+    option (google.api.http) = {get: "/v1/invoices"};
+  }
+
+  // Pays an invoice.
+  rpc PayInvoice(PayInvoiceRequest) returns (Invoice) {
+    option (google.api.http) = {
+      post: "/v1/{name=invoices/*}:pay"
+      body: "*"
+    };
+  }
+}
+
+// An invoice.
+message Invoice {
+  option (google.api.resource) = {
+    type: "billing.acme.example/Invoice"
+    pattern: "invoices/{invoice}"
+    singular: "invoice"
+    plural: "invoices"
+  };
+
+  // The state of an invoice.
+  enum State {
+    // Unset.
+    STATE_UNSPECIFIED = 0;
+
+    // Waiting for payment.
+    OPEN = 1;
+
+    // Paid in full.
+    PAID = 2;
+  }
+
+  // The name of the invoice.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // What the invoice asks for.
+  google.type.Money amount = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The day the invoice falls due.
+  google.type.Date due_date = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The state of the invoice.
+  State state = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of CreateInvoice.
+message CreateInvoiceRequest {
+  // The invoice to create.
+  Invoice invoice = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the invoice, unique among invoices.
+  string invoice_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetInvoice.
+message GetInvoiceRequest {
+  // The name of the invoice.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "billing.acme.example/Invoice"
+  ];
+}
+
+// The request of ListInvoices.
+message ListInvoicesRequest {
+  // The maximum number of invoices to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The page token of a previous ListInvoices call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListInvoices.
+message ListInvoicesResponse {
+  // The invoices.
+  repeated Invoice invoices = 1;
+
+  // The token of the next page; empty on the last.
+  string next_page_token = 2;
+}
+
+// The request of PayInvoice.
+message PayInvoiceRequest {
+  // The name of the invoice to pay.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "billing.acme.example/Invoice"
+  ];
+
+  // The amount paid.
+  google.type.Money amount = 2 [(google.api.field_behavior) = REQUIRED];
+}

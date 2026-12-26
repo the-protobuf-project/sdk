@@ -30,14 +30,10 @@ package golang
 import (
 	"bytes"
 	"fmt"
-	"go/ast"
 	"go/format"
-	"go/parser"
-	"go/token"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -169,68 +165,4 @@ func (g *gen) runGAPIC(p *gapicPackage) ([]genFile, error) {
 		return nil, err
 	}
 	return out, nil
-}
-
-// gapicHeader is GAPIC's license header.
-var gapicHeader = regexp.MustCompile(`(?s)\A// Copyright \d+ Google LLC\n(//.*?\n)*\n`)
-
-// stubServices are the simple names of every service in a package's GAPIC
-// files: GAPIC generates (and needs stubs for) all of them.
-func (g *gen) stubServices(p *gapicPackage) []string {
-	var out []string
-	for _, path := range p.Files {
-		if pf := g.types.plugin.FilesByPath[path]; pf != nil {
-			for _, s := range pf.Services {
-				out = append(out, s.GoName)
-			}
-		}
-	}
-	return out
-}
-
-var newClientRE = regexp.MustCompile(`^New(\w*)Client$`)
-
-// readClients finds, in GAPIC's output, the client type each service got:
-// the New<X>Client(ctx, opts...) whose body calls the service's stub
-// constructor, pb.New<Service>Client.
-func (g *gen) readClients(p *gapicPackage, files []genFile) error {
-	stubs := map[string]string{}
-	for _, s := range g.stubServices(p) {
-		stubs["New"+s+"Client"] = s
-	}
-	for _, gf := range files {
-		f, err := parser.ParseFile(token.NewFileSet(), gf.path, gf.content, 0)
-		if err != nil {
-			return fmt.Errorf("sdk: go: GAPIC's %s: %w", gf.path, err)
-		}
-		for _, d := range f.Decls {
-			fd, ok := d.(*ast.FuncDecl)
-			if !ok || fd.Recv != nil || fd.Body == nil {
-				continue
-			}
-			m := newClientRE.FindStringSubmatch(fd.Name.Name)
-			if m == nil {
-				continue
-			}
-			ast.Inspect(fd.Body, func(n ast.Node) bool {
-				if call, ok := n.(*ast.CallExpr); ok {
-					if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
-						if s, ok := stubs[sel.Sel.Name]; ok {
-							p.Clients[s] = m[1] + "Client"
-						}
-					}
-				}
-				return true
-			})
-		}
-	}
-	for _, s := range g.api.Services {
-		if s.Package != p.ProtoPackage {
-			continue
-		}
-		if _, ok := p.Clients[s.ProtoName]; !ok {
-			return fmt.Errorf("sdk: go: found no GAPIC client for %s in GAPIC's output for %s", s.Proto, p.ProtoPackage)
-		}
-	}
-	return nil
 }

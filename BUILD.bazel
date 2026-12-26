@@ -1,0 +1,54 @@
+load("@gazelle//:def.bzl", "gazelle")
+load("@rules_go//go:def.bzl", "go_library")
+
+# gazelle:prefix github.com/the-protobuf-project/sdk
+
+# The kiln helpers (github.com/the-protobuf-project/kiln/abi/go/...) resolve to
+# @tpp_kiln.abi//go/..., the Bazel module at the version that go.mod requires:
+# gazelle finds them by their import path, so no gazelle:resolve line is needed.
+
+# Not Bazel's: examples are inputs and Go and Rust modules of their own, the
+# test cases are data, and e2e is a module of its own (see .bazelignore).
+# gazelle:exclude examples
+# gazelle:exclude e2e
+# gazelle:exclude **/testdata
+gazelle(name = "gazelle")
+
+# The files that name the kiln release: plugin/version's pin test reads them
+# (go.mod, the setup-kiln action, action.yaml, the goreleaser cask and, as the
+# pin test is extended, MODULE.bazel).
+filegroup(
+    name = "kiln_pins",
+    testonly = True,
+    srcs = [
+        ".github/actions/setup-kiln/action.yaml",
+        ".github/release/goreleaser.yaml",
+        "MODULE.bazel",
+        "action.yaml",
+        "go.mod",
+    ],
+    visibility = ["//plugin/version:__pkg__"],
+)
+
+# The files the Go tests read through ../.. paths: the cases of the old test
+# layout and the example the cases are made from.
+filegroup(
+    name = "test_inputs",
+    testonly = True,
+    # Empty in the release archive, which has no test cases.
+    srcs = glob(
+        [
+            "testdata/**",
+            "examples/acme/**",
+        ],
+        allow_empty = True,
+    ),
+    visibility = ["//visibility:public"],
+)
+
+go_library(
+    name = "sdk",
+    srcs = ["doc.go"],
+    importpath = "github.com/the-protobuf-project/sdk",
+    visibility = ["//visibility:public"],
+)

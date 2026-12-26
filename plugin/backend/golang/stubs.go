@@ -46,30 +46,34 @@ type stubMethod struct {
 func (g *gen) stubs(p *gapicPackage) ([]genFile, error) {
 	var out []genFile
 	for _, path := range p.Files {
-		pf := g.types.plugin.FilesByPath[path]
-		if pf == nil || len(pf.Services) == 0 {
+		pf, err := g.types.files.FindFileByPath(path)
+		gf, ok := g.types.names.File(path)
+		if err != nil || !ok || pf.Services().Len() == 0 {
 			continue
 		}
-		sf := &stubFile{Pkg: string(pf.GoPackageName)}
-		for _, s := range pf.Services {
-			ss := &stubService{Name: s.GoName, FullName: string(s.Desc.FullName()), Lower: lowerFirst(s.GoName)}
+		sf := &stubFile{Pkg: gf.PackageName}
+		for i := 0; i < pf.Services().Len(); i++ {
+			s := pf.Services().Get(i)
+			name := g.types.names.Service(s)
+			ss := &stubService{Name: name, FullName: string(s.FullName()), Lower: lowerFirst(name)}
 			// Every method, streaming and excluded ones too: GAPIC's client
 			// calls each method of the service, whatever the facade keeps.
-			for _, m := range s.Methods {
+			for j := 0; j < s.Methods().Len(); j++ {
+				m := s.Methods().Get(j)
 				ss.Methods = append(ss.Methods, &stubMethod{
-					Name: m.GoName, Path: "/" + string(s.Desc.FullName()) + "/" + string(m.Desc.Name()),
-					Input: string(m.Input.Desc.FullName()), Output: string(m.Output.Desc.FullName()),
-					ClientStreams: m.Desc.IsStreamingClient(), ServerStreams: m.Desc.IsStreamingServer(),
+					Name: g.types.names.Method(m), Path: "/" + string(s.FullName()) + "/" + string(m.Name()),
+					Input: string(m.Input().FullName()), Output: string(m.Output().FullName()),
+					ClientStreams: m.IsStreamingClient(), ServerStreams: m.IsStreamingServer(),
 				})
 			}
 			sf.Services = append(sf.Services, ss)
 		}
-		src, err := g.renderGo("types/grpc.pb.go.tmpl", string(pf.GoImportPath), sf)
+		src, err := g.renderGo("types/grpc.pb.go.tmpl", gf.ImportPath, sf)
 		if err != nil {
 			return nil, err
 		}
 		base := strings.TrimSuffix(path[strings.LastIndex(path, "/")+1:], ".proto")
-		out = append(out, genFile{path: "pb/" + string(pf.GoPackageName) + "/" + base + "_grpc.pb.go", content: src})
+		out = append(out, genFile{path: "pb/" + gf.PackageName + "/" + base + "_grpc.pb.go", content: src})
 	}
 	return out, nil
 }

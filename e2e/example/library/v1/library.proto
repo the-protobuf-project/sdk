@@ -1,0 +1,76 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package example.library.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/library/v1;libraryv1";
+option java_multiple_files = true;
+option java_outer_classname = "LibraryProto";
+option java_package = "com.example.library.v1";
+
+// ShelfService manages the shelves of a library.
+service ShelfService {
+  option (google.api.default_host) = "library.example.com";
+
+  // Gets a shelf.
+  rpc GetShelf(GetShelfRequest) returns (Shelf) {
+    option (google.api.http) = {get: "/v1/{name=shelves/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists shelves.
+  rpc ListShelves(ListShelvesRequest) returns (ListShelvesResponse) {
+    option (google.api.http) = {get: "/v1/shelves"};
+    option (google.api.method_signature) = "";
+  }
+}
+
+// A shelf.
+message Shelf {
+  option (google.api.resource) = {
+    type: "library.example.com/Shelf"
+    pattern: "shelves/{shelf}"
+    singular: "shelf"
+    plural: "shelves"
+  };
+
+  // The resource name of the shelf.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The display name of the shelf.
+  string display_name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of GetShelf.
+message GetShelfRequest {
+  // The name of the shelf.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "library.example.com/Shelf"}
+  ];
+}
+
+// The request of ListShelves.
+message ListShelvesRequest {
+  // The most shelves to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The token of the page to return.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListShelves.
+message ListShelvesResponse {
+  // The shelves.
+  repeated Shelf shelves = 1;
+
+  // The token of the next page, empty at the end.
+  string next_page_token = 2;
+}

@@ -1,0 +1,269 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "tags": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "BatchCreateTagsRequest": {
+                  "fields": {
+                    "requests": {
+                      "rule": "repeated",
+                      "type": "acme.tags.v1.CreateTagRequest",
+                      "id": 1
+                    }
+                  }
+                },
+                "BatchCreateTagsResponse": {
+                  "fields": {
+                    "tags": {
+                      "rule": "repeated",
+                      "type": "acme.tags.v1.Tag",
+                      "id": 1
+                    }
+                  }
+                },
+                "BatchDeleteTagsRequest": {
+                  "fields": {
+                    "names": {
+                      "rule": "repeated",
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "BatchGetTagsRequest": {
+                  "fields": {
+                    "names": {
+                      "rule": "repeated",
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "BatchGetTagsResponse": {
+                  "fields": {
+                    "tags": {
+                      "rule": "repeated",
+                      "type": "acme.tags.v1.Tag",
+                      "id": 1
+                    }
+                  }
+                },
+                "BatchUpdateTagsRequest": {
+                  "fields": {
+                    "requests": {
+                      "rule": "repeated",
+                      "type": "acme.tags.v1.UpdateTagRequest",
+                      "id": 1
+                    }
+                  }
+                },
+                "BatchUpdateTagsResponse": {
+                  "fields": {
+                    "tags": {
+                      "rule": "repeated",
+                      "type": "acme.tags.v1.Tag",
+                      "id": 1
+                    }
+                  }
+                },
+                "CreateTagRequest": {
+                  "fields": {
+                    "tagId": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "tag": {
+                      "type": "acme.tags.v1.Tag",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetTagRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListTagsRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListTagsResponse": {
+                  "fields": {
+                    "tags": {
+                      "rule": "repeated",
+                      "type": "acme.tags.v1.Tag",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Tag": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "etag": {
+                      "type": "string",
+                      "id": 3
+                    }
+                  }
+                },
+                "TagService": {
+                  "options": {
+                    "(google.api.default_host)": "tags.acme.example"
+                  },
+                  "methods": {
+                    "GetTag": {
+                      "requestType": "acme.tags.v1.GetTagRequest",
+                      "responseType": "acme.tags.v1.Tag",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=tags/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=tags/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListTags": {
+                      "requestType": "acme.tags.v1.ListTagsRequest",
+                      "responseType": "acme.tags.v1.ListTagsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/tags"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/tags"
+                          }
+                        }
+                      ]
+                    },
+                    "BatchGetTags": {
+                      "requestType": "acme.tags.v1.BatchGetTagsRequest",
+                      "responseType": "acme.tags.v1.BatchGetTagsResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/tags:batchGet"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/tags:batchGet"
+                          }
+                        }
+                      ]
+                    },
+                    "BatchCreateTags": {
+                      "requestType": "acme.tags.v1.BatchCreateTagsRequest",
+                      "responseType": "acme.tags.v1.BatchCreateTagsResponse",
+                      "options": {
+                        "(google.api.http).post": "/v1/tags:batchCreate",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/tags:batchCreate",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    },
+                    "BatchUpdateTags": {
+                      "requestType": "acme.tags.v1.BatchUpdateTagsRequest",
+                      "responseType": "acme.tags.v1.BatchUpdateTagsResponse",
+                      "options": {
+                        "(google.api.http).post": "/v1/tags:batchUpdate",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/tags:batchUpdate",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    },
+                    "BatchDeleteTags": {
+                      "requestType": "acme.tags.v1.BatchDeleteTagsRequest",
+                      "responseType": "google.protobuf.Empty",
+                      "options": {
+                        "(google.api.http).post": "/v1/tags:batchDelete",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/tags:batchDelete",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "UpdateTagRequest": {
+                  "fields": {
+                    "tag": {
+                      "type": "acme.tags.v1.Tag",
+                      "id": 1
+                    },
+                    "updateMask": {
+                      "type": "google.protobuf.FieldMask",
+                      "id": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "google": {
+      "nested": {
+        "protobuf": {
+          "nested": {
+            "Empty": {
+              "fields": {}
+            },
+            "FieldMask": {
+              "fields": {
+                "paths": {
+                  "rule": "repeated",
+                  "type": "string",
+                  "id": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

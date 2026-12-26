@@ -1,0 +1,17 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.notes.v2;
+
+option go_package = "example.com/acme/acme/notes/v2;extrapb";
+option java_multiple_files = true;
+option java_outer_classname = "ExtraProto";
+option java_package = "com.example.acme.notes.v2";
+
+// Extra data of a note.
+message Extra {
+  // A label.
+  string label = 1;
+}

@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1/{name=notes/*}): response_body "a.b" names a nested field; response_body must name a top-level field of the message, or "*"

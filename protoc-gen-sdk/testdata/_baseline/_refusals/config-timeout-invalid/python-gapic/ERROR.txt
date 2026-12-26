@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-timeout-invalid/sdk.yaml: invalid sdk.yaml:
+  client.timeout: time: invalid duration "soon"

@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-python-package-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.python.package: "-notes" is not a PyPI distribution name

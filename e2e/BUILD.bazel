@@ -1,0 +1,54 @@
+load("@rules_go//go:def.bzl", "go_test")
+load("@tpp_sdk//protoc-gen-sdk/bazel:defs.bzl", "sdk_compile")
+
+# The API: one resource and two methods. kiln has google/api built in.
+filegroup(
+    name = "library_proto",
+    srcs = ["example/library/v1/library.proto"],
+)
+
+# lang=ir: the API graph the backends read, as JSON.
+sdk_compile(
+    name = "library_ir",
+    srcs = [":library_proto"],
+    outs = ["ir.json"],
+    config = "sdk.yaml",
+    out_dir = "ir",
+    params = {"lang": "ir"},
+)
+
+# lang=go with GAPIC off: the Go SDK repository without the GAPIC layer, which
+# needs programs this module does not have.
+sdk_compile(
+    name = "library_go",
+    srcs = [":library_proto"],
+    outs = [
+        "README.md",
+        "go.mod",
+        "pb/librarypb/library.pb.go",
+        "pb/librarypb/resource_names.go",
+        "service/client.go",
+        "service/shelves.go",
+    ],
+    config = "sdk.yaml",
+    out_dir = "go",
+    params = {
+        "gapic": "off",
+        "lang": "go",
+    },
+)
+
+# The files are there and say what the API says.
+go_test(
+    name = "output_test",
+    srcs = ["output_test.go"],
+    data = [
+        ":library_go",
+        ":library_ir",
+    ],
+    env = {
+        "GO_FILES": "$(rlocationpaths :library_go)",
+        "IR_FILES": "$(rlocationpaths :library_ir)",
+    },
+    deps = ["@rules_go//go/runfiles"],
+)

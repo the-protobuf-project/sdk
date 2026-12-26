@@ -1,0 +1,105 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.parcels.v1;
+
+import "acme/common/v1/measures.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/parcels/v1;parcelsv1";
+option java_multiple_files = true;
+option java_outer_classname = "ParcelsProto";
+option java_package = "com.example.acme.parcels.v1";
+
+// ParcelService tracks parcels. Its messages use the Weight and Unit types
+// of acme.common.v1, which are in a file this case compiles but does not
+// generate: their comments are in that file only.
+service ParcelService {
+  option (google.api.default_host) = "parcels.acme.example";
+
+  // Creates an parcel.
+  rpc CreateParcel(CreateParcelRequest) returns (Parcel) {
+    option (google.api.http) = {
+      post: "/v1/parcels"
+      body: "parcel"
+    };
+    option (google.api.method_signature) = "parcel,parcel_id";
+  }
+
+  // Gets an parcel.
+  rpc GetParcel(GetParcelRequest) returns (Parcel) {
+    option (google.api.http) = {get: "/v1/{name=parcels/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists parcels.
+  rpc ListParcels(ListParcelsRequest) returns (ListParcelsResponse) {
+    option (google.api.http) = {get: "/v1/parcels"};
+  }
+}
+
+// A parcel.
+message Parcel {
+  option (google.api.resource) = {
+    type: "parcels.acme.example/Parcel"
+    pattern: "parcels/{parcel}"
+    singular: "parcel"
+    plural: "parcels"
+  };
+
+  // The name of the parcel.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // How much the parcel weighs: a documented message of another package.
+  acme.common.v1.Weight weight = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The unit the parcel is billed in: a documented enum of another package.
+  acme.common.v1.Unit billing_unit = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The tolerance of the weight: a message nested in a documented message.
+  acme.common.v1.Weight.Tolerance weight_tolerance = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The weights of the parcel's items.
+  repeated acme.common.v1.Weight item_weights = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of CreateParcel.
+message CreateParcelRequest {
+  // The parcel to create.
+  Parcel parcel = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the parcel, unique among its siblings.
+  string parcel_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetParcel.
+message GetParcelRequest {
+  // The name of the parcel.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "parcels.acme.example/Parcel"
+  ];
+}
+
+// The request of ListParcels.
+message ListParcelsRequest {
+  // The maximum number of parcels to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The page token of a previous ListParcels call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListParcels.
+message ListParcelsResponse {
+  // The parcels.
+  repeated Parcel parcels = 1;
+
+  // The token of the next page; empty on the last.
+  string next_page_token = 2;
+}

@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: client streaming cannot be transcoded; remove the google.api.http rule or the stream keyword

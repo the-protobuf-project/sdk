@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-go-output-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.go.output: "full" is not one of types, grpc, sdk

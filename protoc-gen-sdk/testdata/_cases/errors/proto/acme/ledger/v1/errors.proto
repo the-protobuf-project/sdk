@@ -1,0 +1,86 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.ledger.v1;
+
+import "service/v1/annotations.proto";
+
+option go_package = "example.com/acme/ledger/v1;ledgerv1";
+option java_multiple_files = true;
+option java_outer_classname = "ErrorsProto";
+option java_package = "com.example.acme.ledger.v1";
+
+// The reasons the ledger returns: google.rpc.ErrorInfo reasons (AIP-193) in
+// the ledger.acme.example domain. Every field of an error_reason is used
+// somewhere in this enum.
+enum ErrorReason {
+  option (service.v1.error_domain) = {domain: "ledger.acme.example"};
+
+  // Unset; never returned.
+  ERROR_REASON_UNSPECIFIED = 0;
+
+  // The account is frozen: a precondition failure, with a sentinel of its own.
+  ERROR_REASON_ACCOUNT_FROZEN = 1 [(service.v1.error_reason) = {
+    code: "FAILED_PRECONDITION"
+    description: "The account is frozen and takes no transfers."
+    fix: "Ask the ledger operator to unfreeze the account."
+    detail: DETAIL_KIND_PRECONDITION_FAILURE
+    sentinel: true
+  }];
+
+  // The amount of a transfer is not valid: names the request field at fault.
+  ERROR_REASON_INVALID_AMOUNT = 2 [(service.v1.error_reason) = {
+    code: "INVALID_ARGUMENT"
+    description: "The amount is zero, negative or has too many decimals."
+    fix: "Send a positive amount with at most two decimals."
+    detail: DETAIL_KIND_BAD_REQUEST
+  }];
+
+  // The account does not exist: names the missing resource.
+  ERROR_REASON_ACCOUNT_NOT_FOUND = 3 [(service.v1.error_reason) = {
+    code: "NOT_FOUND"
+    description: "The account does not exist."
+    fix: "Check the account name."
+    detail: DETAIL_KIND_RESOURCE_INFO
+  }];
+
+  // The caller is over its rate limit: retrying later can succeed.
+  ERROR_REASON_RATE_LIMITED = 4 [(service.v1.error_reason) = {
+    code: "RESOURCE_EXHAUSTED"
+    description: "Too many requests."
+    fix: "Retry after a pause."
+    retryable: true
+    sentinel: true
+  }];
+
+  // Two transfers touched the account at once: retryable, with no fix text.
+  ERROR_REASON_TRANSFER_CONFLICT = 5 [(service.v1.error_reason) = {
+    code: "ABORTED"
+    description: "Another transfer changed the account first."
+    detail: DETAIL_KIND_UNSPECIFIED
+    retryable: true
+  }];
+
+  // A reason with a code and nothing else.
+  ERROR_REASON_CODE_ONLY = 6 [(service.v1.error_reason) = {
+    code: "INTERNAL"
+  }];
+}
+
+// The reasons of the ledger's old API, kept for old clients. The SDK leaves
+// the domain out (errors.domains in sdk.yaml).
+enum LegacyReason {
+  option (service.v1.error_domain) = {domain: "legacy.acme.example"};
+
+  // Unset; never returned.
+  LEGACY_REASON_UNSPECIFIED = 0;
+
+  // The old name of the frozen account error.
+  LEGACY_REASON_ACCOUNT_FROZEN = 1 [(service.v1.error_reason) = {
+    code: "FAILED_PRECONDITION"
+    description: "The account is frozen (old API)."
+    fix: "Use the new API."
+  }];
+}

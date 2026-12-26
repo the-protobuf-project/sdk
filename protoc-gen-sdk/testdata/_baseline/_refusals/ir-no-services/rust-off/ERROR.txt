@@ -1,0 +1,1 @@
+--sdk_out: sdk: no services: the files generated declare none; list them under services: in sdk.yaml (services of reference images too)

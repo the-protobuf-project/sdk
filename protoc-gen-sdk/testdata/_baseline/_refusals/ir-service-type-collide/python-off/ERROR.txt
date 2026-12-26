@@ -1,0 +1,1 @@
+--sdk_out: sdk: service Memos (acme.memo.v1.MemoService) takes the type name Shared, already service Notes; set type: for it in sdk.yaml

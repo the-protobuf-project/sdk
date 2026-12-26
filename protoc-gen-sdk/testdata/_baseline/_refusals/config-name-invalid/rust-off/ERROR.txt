@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-name-invalid/sdk.yaml: invalid sdk.yaml:
+  name: "Notes_API" must be lower-case letters, digits and dashes, starting with a letter

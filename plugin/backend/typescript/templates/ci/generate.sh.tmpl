@@ -3,8 +3,8 @@
 # api/sdk.yaml lists, runs protoc-gen-sdk over the API with buf, then
 # installs, type-checks, lints, tests and builds the package.
 #
-# Needs buf, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on PATH
-# (CONTRIBUTING.md).
+# Needs buf, kiln, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on
+# PATH (CONTRIBUTING.md).
 set -euo pipefail
 cd "$(dirname "$0")/../api"
 [[- range .References]]

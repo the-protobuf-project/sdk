@@ -1,0 +1,51 @@
+acme/notes/v1/notes.proto: is an editions file, but code generator protoc-gen-sdk hasn't been updated to support editions yet.  Please ask the owner of this code generator to add support or switch back to proto2/proto3.
+
+See https://protobuf.dev/editions/overview/ for more information.--sdk_out: sdk: rust: librarian (<TMP>/shims/edition-2024/rust-gapic/librarian) on acme.notes.v1: exit status 1
+librarian: generate library "acme-notes-gapic-acme-notes-v1" (rust): generating prost module: <PREFIX>/toolchain/bin/cargo build --features _generate-protos:     Updating crates.io index
+     Locking 41 packages to highest compatible versions
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling anyhow v1.0.105
+   Compiling libc v0.2.192
+   Compiling either v1.19.0
+   Compiling rustix v1.1.7
+   Compiling equivalent v1.0.3
+   Compiling bitflags v2.13.2
+   Compiling foldhash v0.1.5
+   Compiling prettyplease v0.3.0
+   Compiling bytes v1.12.2
+   Compiling regex-syntax v0.8.12
+   Compiling hashbrown v0.17.2
+   Compiling fixedbitset v0.5.9
+   Compiling once_cell v1.21.4
+   Compiling hashbrown v0.15.5
+   Compiling fastrand v2.5.0
+   Compiling multimap v0.10.1
+   Compiling log v0.4.35
+   Compiling heck v0.5.0
+   Compiling itertools v0.15.0
+   Compiling indexmap v2.15.0
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling errno v0.3.15
+   Compiling petgraph v0.8.3
+   Compiling regex-automata v0.4.19
+   Compiling tempfile v3.27.0
+   Compiling prost-derive v0.14.6
+   Compiling regex v1.13.2
+   Compiling prost v0.14.6
+   Compiling prost-types v0.14.6
+   Compiling prost-build v0.14.6
+   Compiling acme-notes-gapic-acme-notes-v1-code-generation v0.0.0 (<TMPDIR>/rust-prost-2374272514)
+error: failed to run custom build command for `acme-notes-gapic-acme-notes-v1-code-generation v0.0.0 (<TMPDIR>/rust-prost-2374272514)`
+
+Caused by:
+  process didn't exit successfully: `<TMPDIR>/rust-prost-2374272514/target/debug/build/acme-notes-gapic-acme-notes-v1-code-generation/7f117e910ce53267/out/build_script_build` (exit status: 101)
+  --- stderr
+
+  thread 'main' (88561922) panicked at <HOME>/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/prost-build-0.14.6/src/code_generator/syntax.rs:11:24:
+  unknown syntax: editions
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+: exit status 101
+

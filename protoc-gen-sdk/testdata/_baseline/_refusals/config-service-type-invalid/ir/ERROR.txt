@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-service-type-invalid/sdk.yaml: invalid sdk.yaml:
+  services[0].type: "note_service" must be a PascalCase identifier

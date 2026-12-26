@@ -1,0 +1,3 @@
+--sdk_out: sdk: rust: librarian "librarian-not-installed" not found: exec: "librarian-not-installed": executable file not found in $PATH
+install it (brew install the-protobuf-project/tap/librarian, or the rs-v0.53.0 release of
+the-protobuf-project/gapic), or set languages.rust.gapic.plugin / the gapic= parameter

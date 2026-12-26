@@ -1,0 +1,272 @@
+PROVENANCE of testdata/_baseline/ (the baseline of the old protoc-gen-sdk)
+
+Old plugin: origin/main 99c3ceb08254b04e7d1f3b0dab11ed1b95721333, which is release v0.3.0 plus 8
+  commits ("Build(deps): Bump github.com/the-protobuf-project/protokit (#31)"), protokit v1.4.3.
+  Built with -X github.com/the-protobuf-project/sdk/plugin/version.Version=0.3.0 (the flag of
+  .github/release/goreleaser.yaml), so it reports itself as "protoc-gen-sdk 0.3.0".
+Driver: protoc 37.0 (libprotoc 37.0), the .proto files of each case sorted by path (ir.json lists
+  the files in request order). buf was not the driver.
+Runs: 2026-12-23 and 2026-12-24, darwin/arm64.
+PREFIX below is the directory of the tool prefix (BASELINE_PREFIX); it is never recorded here.
+
+1. The tool prefix (what ran, with its checksums)
+   scripts/baseline-tools.sh builds PREFIX: src/ (git archive of 99c3ceb), bin/, include/,
+   toolchain/bin/ (symlinks to the tools found) and VERSIONS. While a case runs, PATH is
+   PREFIX/bin, PREFIX/toolchain/bin, /usr/bin and /bin only. Rebuild and check it:
+     BASELINE_PREFIX=PREFIX scripts/baseline-tools.sh
+     BASELINE_PREFIX=PREFIX scripts/baseline-tools.sh --check
+   The first is idempotent; a step that fails is recorded in PREFIX/failures.d and the rest go on.
+   Two Pythons are in the prefix, and VERSIONS says which is which:
+     venv-gapic-py-python  Python 3.15.3 (Homebrew python@3.15), read from the pyvenv.cfg of
+       venv-gapic-py (and venv-ruff): the interpreter of protoc-gen-python_gapic, whose
+       shebang is the venv's python3.15. This is the Python of every python-gapic result.
+     toolchain-python3  Python 3.9.6 (/usr/bin/python3): only the link in toolchain/bin. The old
+       plugin never runs python3 (plugin/ execs only the GAPIC program, librarian and
+       rustfmt); the GAPIC wrapper in bin/ runs the venv script directly. So 3.9.6 is on PATH
+       during a run but runs no case.
+     How it came about: step_gapic_python makes the venv with the first python3 on the PATH
+     of that run (Homebrew 3.15.3); a later run (step_toolchain) had /usr/bin first and linked
+     3.9.6; the venv step then found its record up to date and did not rebuild.
+   VERSIONS, one entry per tool (name, version, sha256, source, note):
+  include  buf.build/googleapis/googleapis:8ac61b9e502343289c8c42b17aa5b245
+    buf.build/the-protobuf-project/service:762d14895f404b728d04fcbaa1604083
+    sha256 10ddf956c410d91a84908bed8faf62925935e4d015e99fc742ac8a8568568f39
+    from https://buf.build/googleapis/googleapis:8ac61b9e502343289c8c42b17aa5b245
+    https://buf.build/the-protobuf-project/service:762d14895f404b728d04fcbaa1604083
+    note: sha256 is of the exported file tree
+  librarian  0.53.0 (binary reports: librarian version (devel))
+    sha256 4abb08207466ee8db2b799e5f2b1653aa386ac51a521adb99a53c4090ab43cfc
+    from https://github.com/the-protobuf-project/gapic/releases/tag/rs-v0.53.0
+    (librarian_0.53.0_darwin_arm64.tar.gz)
+    note: sha256 is of the archive, checked against checksums.txt
+  pandoc  3.9
+    sha256 7d56ac6fe6fad0a7407bcd776aa142f61ca41838f286165f79d0584fa57b24d1
+    from https://github.com/jgm/pandoc/releases/download/3.9/pandoc-3.9-arm64-macOS.zip
+    note: used only because the pandoc bundled in pypandoc_binary pandoc is x86_64 and cannot run
+    here (no Rosetta); same version 3.9; sha256 is of the zip, checked against the release digest
+  prettier  3.6.2
+    sha256 bc81ab83674f175a8601b7d013786f48ec2507dd4a5fcf3415831ff13a875bdf
+    from https://registry.npmjs.org/prettier/-/prettier-3.6.2.tgz
+    note: sha256 is of the npm tarball
+  protoc-gen-go_gapic  v0.65.0
+    sha256 6dfcff4ef2d367d8e993b5af865cf94ca510312639d6f062e8ba5e33d3185983
+    from https://github.com/googleapis/gapic-generator-go/tree/v0.65.0 (go install, verified by
+    sum.golang.org)
+  protoc-gen-python_gapic  1.43.1
+    sha256 a9a73a2caa5dcb63477f52b12aa9f39c38fefcc47b73493b0f9c3db4387e93fc
+    from https://pypi.org/project/gapic-generator/1.43.1/ (pip into venv-gapic-py)
+    note: default from protoc-gen-sdk: 1.43.1; sha256 is of the console script
+  protoc-gen-sdk  0.3.0
+    sha256 74557de68d0a52e22689a47cd4455739a550217c35f7ead9f3bc96292034915b
+    from git:99c3ceb08254b04e7d1f3b0dab11ed1b95721333 (built from src/)
+    note: commit 99c3ceb08254b04e7d1f3b0dab11ed1b95721333
+  protoc-gen-typescript_gapic  5.3.0
+    sha256 12f3d19f747882c46c2ad39f741b483f4e4b2bf7ba29ad9527b81d170fcce737
+    from https://github.com/the-protobuf-project/gapic/releases/tag/ts-v5.3.0
+    note: default from protoc-gen-sdk: 5.3.0; sha256 is of the release tarball; version is the
+    release tag
+  ruff  0.17.5
+    sha256 1af9b4c19c81c8cc3ead3b71ad1d38f89a18d0e5ed8e39f7611a07977b23ea01
+    from https://pypi.org/project/ruff/0.17.5/ (pip into venv-ruff)
+    note: sha256 is of the installed binary
+  src  99c3ceb08254b04e7d1f3b0dab11ed1b95721333
+    sha256 66e4b199d9af1bf2468417c95e93f30259f1ea92367aeaa27ac4666121d39cde
+    from git archive 99c3ceb of this repository
+    note: sha256 is of the file tree
+  taplo  0.10.0
+    sha256 713734314c3e71894b9e77513c5349835eefbd52908445a0d73b0c7dc469347d
+    from https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-darwin-aarch64.gz
+    note: no pinned or published digest for taplo-darwin-aarch64.gz; sha256 is trust on first use
+  toolchain-buf  1.76.0
+    sha256 0f4db39c442747e744a2b164642410de654351d7fe707584212a2f86c8910e89
+    from /opt/homebrew/bin/buf (symlink, as found)
+  toolchain-cargo  cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)
+    sha256 452a9a4f0510448dd1abf6cee09a1a7559e81b923d05003f818f8cea497ed4b9
+    from /opt/homebrew/bin/cargo (symlink, as found)
+  toolchain-cargo-fmt  rustfmt 1.11.0
+    sha256 1134b0d836cc847029f052abcc35deeb235d380abbcaba21b3ec0fd34f26c20e
+    from /opt/homebrew/bin/cargo-fmt (symlink, as found)
+  toolchain-go  go version go1.27.5 darwin/arm64
+    sha256 b483ccca42c57e09e1828499c5cb9eef724e4380a45be0f2c456fedc70d26a4f
+    from /opt/homebrew/bin/go (symlink, as found)
+  toolchain-gofmt  go version go1.27.5 darwin/arm64
+    sha256 e01b231ddf30e5c47d44b5e8f0e67b42815d6f51ff31a869319fcf0fdba427e4
+    from /opt/homebrew/bin/gofmt (symlink, as found)
+  toolchain-node  v26.15.1
+    sha256 d43ee9b814f9cfa96b87fb42325cedeecd7f16d4e3883f823dcf3f4073241cc9
+    from /opt/homebrew/bin/node (symlink, as found)
+  toolchain-npm  11.21.3
+    sha256 8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7
+    from /opt/homebrew/bin/npm (symlink, as found)
+  toolchain-protoc  libprotoc 37.0
+    sha256 a372eb034cb18599c17ab128b36991227fc00724f9aef91af23d3689941bf627
+    from /opt/homebrew/bin/protoc (symlink, as found)
+  toolchain-python3  Python 3.9.6
+    sha256 ed6f5284033aa2aae6a58427c25ba3ab119947b40365627b24e5d51a4b70a1cd
+    from /usr/bin/python3 (symlink, as found)
+  toolchain-rustc  rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)
+    sha256 99d6f1e1b485700c5fa2e62ad4237541f1a4b6edfe56e2064f873b74cd986f0d
+    from /opt/homebrew/bin/rustc (symlink, as found)
+  toolchain-rustfmt  rustfmt 1.11.0
+    sha256 7d891436c873d0f273cae8bcf3f967bfc1913fd5ff96de5af16b19ce2beca5e7
+    from /opt/homebrew/bin/rustfmt (symlink, as found)
+
+2. Layout: _baseline/CASE/MODE/
+   CASE is a directory of protoc-gen-sdk/testdata (14 new cases, each with a README.md), a legacy
+   case (cases/acme, cases/acme-grpc, cases/acme-types, cases/acme-streaming, python/acme,
+   typescript/acme, rust/acme, gapic/resource-definition; 8) or _refusals/NAME (159).
+   MODE is ir, go-off, go-gapic, python-off, python-gapic, typescript-off, typescript-gapic,
+   rust-off, rust-gapic, or params (a case with a "params" file runs only in that mode).
+   ir is lang=ir (ir.json); LANG-off is gapic=off; LANG-gapic runs the real GAPIC program.
+   A _refusals case stores only the modes that fail.
+   ERROR.txt    the run failed; this is its text, normalised.
+   REQUESTS     size and sha256 of what the plugin sent to each GAPIC program (a stand-in
+                recorded it; for librarian, its arguments and the sha256 of each input file).
+   NAME.altN    another content seen for NAME on a repeat run (NAME is the first).
+   UNSTABLE     only the first N lines of ERROR.txt are compared (N is its first line, the
+                rest is the reason); every other file and every .altN is ignored.
+   Size: about 5,600 files, 19 MB.
+
+3. Capture
+   GOLDEN_FROM=capture REPEAT=5 over 181 cases (8 legacy, 14 new, 159 _refusals). Then
+   patterns-parents again with REPEAT=12, and _refusals/ir-descriptors-conflict and
+   _refusals/ir-protokit-descriptors again with REPEAT=20, because 5 runs missed a variant in
+   some modes. Capture never overwrites a mode that has files (REFUSED, status 2).
+     BASELINE_PREFIX=PREFIX GOLDEN_FROM=capture REPEAT=5 \
+       scripts/diff-baseline.sh PREFIX/bin/protoc-gen-sdk [CASE [MODE]]
+   With no CASE it runs every case; CASES=FILE (one case per line) runs a list, and WORK=DIR
+   lets several copies run side by side. The longer repeats are the same command with
+   REPEAT=12 or REPEAT=20 and the case name.
+   Compare (no GOLDEN_FROM; any of the .altN files is accepted; exit 1 on a difference):
+     BASELINE_PREFIX=PREFIX scripts/diff-baseline.sh PREFIX/bin/protoc-gen-sdk [CASE [MODE]]
+
+4. Not deterministic in the old plugin
+   a. patterns-parents: the parent of Table is Dataset or DatasetAlias at random (the pattern
+      shape is the same): 6 and 6 of 12 runs. 1 file differs in ir, 5 in every other mode.
+   b. _refusals/ir-descriptors-conflict and _refusals/ir-protokit-descriptors: the refusal
+      text names its two files in either order (.altN of ERROR.txt).
+   c. Three rust-gapic modes (edition-2023, edition-2024, _refusals/typescript-editions-file)
+      end in cargo's build log (prost-build panics with "unknown syntax: editions"): UNSTABLE,
+      N=3.
+
+5. What could not run
+   - edition-2023 and edition-2024, every mode: protoc says the plugin does not declare editions
+     support. The modes hold that refusal.
+   - lro, every language: refused (no google.longrunning support). ir works.
+   - errors in python and rust: the enum ErrorReason takes an SDK name.
+   - pagination-nonaip in go-gapic and typescript-gapic.
+   - proto2 in rust-gapic: librarian writes a struct field with no type for a group.
+   - The legacy cases configure one or two languages, so the modes of the other languages hold
+     the "needs languages.X" refusal.
+
+6. Differences from CI
+   - Node v26.15.1 (CI: 22).
+   - The GAPIC Python venv is Python 3.15.3 (CI: 3.13); toolchain/bin/python3 is 3.9.6, which
+     runs nothing (section 1). A rebuild from scratch uses the first python3 on the PATH of the
+     rebuilding run, not the one linked in toolchain/bin: 3.15.3 with a Homebrew-first PATH
+     (as the venv was made), 3.9.6 with /usr/bin first. gapic-generator 1.43.1 was not tried
+     on 3.9.6, so such a rebuild could give other python-gapic output.
+   - pandoc 3.9 arm64 from jgm/pandoc in place of the x86_64 one bundled in pypandoc_binary 1.17
+     (same version).
+   - taplo: the digest is trust on first use.
+   - librarian's cargo resolves crates from crates.io at run time (prost-build 0.14.6 seen), so
+     rust-gapic needs the network and may change with a new crate release.
+
+7. Checks made when this was written
+   - A second full run against the capture: 1306 case/mode results, 1302 ok, 3 unstable, 1 DIFF
+     (_refusals/ir-protokit-descriptors/python-off: the second name order, not seen in 5 runs).
+   - After the REPEAT=20 recapture of the two cases: 6 compare runs of both cases and a rerun of
+     their shard (278 results) were all ok.
+
+8. Not covered
+   _refusals/UNREACHED-backends.md, UNREACHED-core.md and UNREACHED-protokit.md list the error
+   sites of the old plugin that no input reaches.
+
+9. What compare leaves out or folds (2026-12-25)
+   - REQUESTS: in rust-gapic, the line "librarian N input Cargo.lock SHA256" (N is the call) is compared
+     without the digest (the line itself must be there, on both sides). cargo writes
+     Cargo.lock from the crates.io index of the day, so the digest changes over time; the old
+     plugin fails the same way. The stored files are unchanged.
+   - ERROR.txt, STDERR.txt: the path of the kiln binary (the environment variable KILN, with
+     or without /private) is folded to "<KILN>" by normalise, in capture and in compare.
+     abi/go starts the error of a failed kiln run with that path, which depends on the machine.
+   - CONTRIBUTING.md, scripts/generate.sh (2026-12-25, agreed with the maintainer): the plugin now
+     writes lines the old plugin did not; compare folds the OUTPUT side back to the stored text
+     (the stored files are unchanged), and any other difference in these two files is a DIFF.
+     CONTRIBUTING.md, before: "go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@v0.3.0"
+     directly after the gapic install line; after: one line
+     "brew install --cask the-protobuf-project/tap/kiln@0.4.3" (kiln@ and a version; it is
+     plugin/version.KilnVersion) directly above it, which the fold drops.
+     generate.sh line 6, before: "# Needs buf, protoc-gen-sdk and protoc-gen-go_gapic on PATH (CONTRIBUTING.md)."
+     (python, rust likewise); after: "# Needs buf, kiln, protoc-gen-sdk and ..." (the fold removes "kiln, ").
+     TypeScript, before: "# Needs buf, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on PATH" /
+     "# (CONTRIBUTING.md)."; after: "# Needs buf, kiln, protoc-gen-sdk, protoc-gen-typescript_gapic and Node.js on" /
+     "# PATH (CONTRIBUTING.md)." (the fold puts the baseline pair back).
+   - .pb.go files, the protoc line of the header (within the first 10 lines, matching
+     "// 	protoc        vN.N.N" or "(unknown)"): compare folds it to "(unknown)" on both sides.
+     Before: "// 	protoc        v7.37.0" (the baseline was made under protoc 37.0); after: the plugin
+     clears compiler_version, so the line reads "// 	protoc        (unknown)" under every driver.
+     Why: buf and kiln never set compiler_version, and the repository's own goldens already say
+     "(unknown)". The fold lets the compare pass before and after the plugin change. The stored files
+     are unchanged. scripts/same-output.sh does not fold it (FOLD_PROTOC=0): there both sides come
+     from the plugin and must be equal.
+
+10. _refusals/protokit-additional-nested recaptured (2026-12-25, kiln 0.4.3, REPEAT=5)
+   - Before: "--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: additional_bindings[0] declares
+     its own additional_bindings, which is not allowed" (the plugin's own check).
+   - After: "--sdk_out: <KILN> could not compile the request's files (exit status 1):" then
+     kiln's error[kiln::ir-build::bad-option] for the same nested additional_bindings.
+   - Why: kiln 0.4.3 rejects a nested additional_bindings itself, before the plugin's check
+     runs, so the refusal text changed. All nine modes were captured again.
+
+11. name-collisions recaptured (2026-12-25, kiln 0.4.3, REPEAT=5)
+   - Before: the services and methods of acme.warehouse.v1 and acme.shipping.v1 carried
+     "resource": "catalog.acme.example/Item" (the old plugin bound them to catalog's Item by
+     bare name).
+   - After: "resource": "warehouse.acme.example/Item" and "shipping.acme.example/Item"; both
+     resources are listed; CreateItem has "resource_field": "item"; pb/warehousepb/resource_names.go
+     and pb/shippingpb/resource_names.go are written; the example text reads "parent, such as
+     carriers/my-carrier".
+   - Why: the plugin now binds each service to its own resource, as kiln's aip.resource says. All
+     nine modes were captured again; the old-vs-new diff of each mode was read and approved first.
+   - CONTRIBUTING.md and scripts/generate.sh of the nine modes keep the text of the old
+     baseline: the capture wrote the plugin's added lines (see section 9), which compare folds
+     away, so those files were put back unchanged.
+
+12. Cases whose behaviour is new (2026-12-26): edition-2023, edition-2024, _refusals/typescript-editions-file
+   Listed in _baseline/NEW_BEHAVIOUR; scripts/diff-baseline.sh does not run the plugin on them and
+   prints "new     CASE/MODE: not compared (NEW_BEHAVIOUR)" (counted apart from ok). A listed entry with
+   no baseline directory, or naming no case, is an ERROR. The stored ERROR.txt files and the
+   UNSTABLE files of their rust-gapic modes stay unchanged, as the record of the old plugin.
+   - Before (all nine modes): only protoc's refusal, quoted once: "acme/notes/v1/notes.proto: is an
+     editions file, but code generator protoc-gen-sdk hasn't been updated to support editions yet.
+     Please ask the owner of this code generator to add support or switch back to proto2/proto3."
+     In the TypeScript modes it is followed by the sdk's own TypeScript refusal ("sdk: typescript:
+     acme.notes.v1.CreateNoteRequest is declared in acme/notes/v1/notes.proto, an editions file; ...").
+   - After: the plugin declares proto2 through edition 2024, so protoc runs it. lang=ir and
+     gapic=off generate (TypeScript gapic=off refuses with its own text, naming the type and the
+     file). With GAPIC the sdk refuses in its own error, "sdk: editions: FILE is in EDITION, which
+     GENERATOR VERSION does not take: ...", naming the file, the edition and the generator
+     (TypeScript: the TypeScript refusal comes first, before the program is looked for).
+   - Reason: there is no old output to be equal to; the old output was only protoc's refusal.
+   - Held by: the golden trees protoc-gen-sdk/testdata/edition-2023/golden and
+     edition-2024/golden (checked by the Go and kiln tests), and docs/editions.md (what each
+     GAPIC program takes, as observed).
+
+13. The google-auth-library stub in scripts/build.mjs (2026-12-26)
+   Compare folds the plugin's side of scripts/build.mjs (fold_buildmjs in scripts/baseline/compare.sh);
+   the stored baselines of every typescript mode keep the old text, unchanged.
+   - Before: the browser build's stub of google-auth-library is one line, contents: 'export class
+     GoogleAuth { ... }', so Compute, PassThroughClient and DEFAULT_UNIVERSE are undefined and
+     google-gax 6.18 fails in the browser test ("Right-hand side of 'instanceof' is not an object").
+   - After: the plugin writes a comment line, the same GoogleAuth text ending in "\n' +", and three
+     lines that export Compute, PassThroughClient and DEFAULT_UNIVERSE (five lines added, one
+     changed). Compare puts back the baseline's one line, for exactly this block; any other edit
+     of scripts/build.mjs is still a DIFF.
+   - Reason: a bug of the generated SDK that predates the port, found by TestIntegrationTypeScriptSDK
+     with a fresh npm install; fixed in the plugin, and not in the baseline, which records the old
+     plugin. Without that commit the fold changes nothing.
+
+Note of 2026-12-26: the sdk now pins kiln 0.4.4 (0.4.3 and 0.4.4 are the same program). The stored baseline is
+  unchanged: it still records the old plugin's output, and scripts/baseline/compare.sh folds the
+  CONTRIBUTING.md line "brew install --cask the-protobuf-project/tap/kiln@VERSION" whatever the version.

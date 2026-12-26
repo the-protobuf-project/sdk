@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-auth-type/sdk.yaml: invalid sdk.yaml:
+  client.auth.type: "oauth" is not one of none, bearer, api_key

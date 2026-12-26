@@ -1,0 +1,357 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "billing": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "CreateInvoiceRequest": {
+                  "fields": {
+                    "invoice": {
+                      "type": "acme.billing.v1.Invoice",
+                      "id": 1
+                    },
+                    "invoiceId": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetInvoiceRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "Invoice": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "amount": {
+                      "type": "google.type.Money",
+                      "id": 2
+                    },
+                    "dueDate": {
+                      "type": "google.type.Date",
+                      "id": 3
+                    },
+                    "state": {
+                      "type": "acme.billing.v1.Invoice.State",
+                      "id": 4
+                    }
+                  },
+                  "nested": {
+                    "State": {
+                      "values": {
+                        "STATE_UNSPECIFIED": 0,
+                        "OPEN": 1,
+                        "PAID": 2
+                      }
+                    }
+                  }
+                },
+                "InvoiceService": {
+                  "options": {
+                    "(google.api.default_host)": "billing.acme.example"
+                  },
+                  "methods": {
+                    "CreateInvoice": {
+                      "requestType": "acme.billing.v1.CreateInvoiceRequest",
+                      "responseType": "acme.billing.v1.Invoice",
+                      "options": {
+                        "(google.api.http).post": "/v1/invoices",
+                        "(google.api.http).body": "invoice"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/invoices",
+                            "body": "invoice"
+                          }
+                        }
+                      ]
+                    },
+                    "GetInvoice": {
+                      "requestType": "acme.billing.v1.GetInvoiceRequest",
+                      "responseType": "acme.billing.v1.Invoice",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=invoices/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=invoices/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListInvoices": {
+                      "requestType": "acme.billing.v1.ListInvoicesRequest",
+                      "responseType": "acme.billing.v1.ListInvoicesResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/invoices"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/invoices"
+                          }
+                        }
+                      ]
+                    },
+                    "PayInvoice": {
+                      "requestType": "acme.billing.v1.PayInvoiceRequest",
+                      "responseType": "acme.billing.v1.Invoice",
+                      "options": {
+                        "(google.api.http).post": "/v1/{name=invoices/*}:pay",
+                        "(google.api.http).body": "*"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/{name=invoices/*}:pay",
+                            "body": "*"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "ListInvoicesRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListInvoicesResponse": {
+                  "fields": {
+                    "invoices": {
+                      "rule": "repeated",
+                      "type": "acme.billing.v1.Invoice",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "PayInvoiceRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "amount": {
+                      "type": "google.type.Money",
+                      "id": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "orders": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "CreateOrderRequest": {
+                  "fields": {
+                    "order": {
+                      "type": "acme.orders.v1.Order",
+                      "id": 1
+                    },
+                    "orderId": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetOrderRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "ListOrdersRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListOrdersResponse": {
+                  "fields": {
+                    "orders": {
+                      "rule": "repeated",
+                      "type": "acme.orders.v1.Order",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "Order": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "total": {
+                      "type": "google.type.Money",
+                      "id": 3
+                    },
+                    "invoice": {
+                      "type": "string",
+                      "id": 4
+                    },
+                    "createTime": {
+                      "type": "google.protobuf.Timestamp",
+                      "id": 5
+                    },
+                    "etag": {
+                      "type": "string",
+                      "id": 6
+                    }
+                  }
+                },
+                "OrderService": {
+                  "options": {
+                    "(google.api.default_host)": "orders.acme.example"
+                  },
+                  "methods": {
+                    "CreateOrder": {
+                      "requestType": "acme.orders.v1.CreateOrderRequest",
+                      "responseType": "acme.orders.v1.Order",
+                      "options": {
+                        "(google.api.http).post": "/v1/orders",
+                        "(google.api.http).body": "order"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/orders",
+                            "body": "order"
+                          }
+                        }
+                      ]
+                    },
+                    "GetOrder": {
+                      "requestType": "acme.orders.v1.GetOrderRequest",
+                      "responseType": "acme.orders.v1.Order",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=orders/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=orders/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListOrders": {
+                      "requestType": "acme.orders.v1.ListOrdersRequest",
+                      "responseType": "acme.orders.v1.ListOrdersResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/orders"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/orders"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "google": {
+      "nested": {
+        "protobuf": {
+          "nested": {
+            "Timestamp": {
+              "fields": {
+                "seconds": {
+                  "type": "int64",
+                  "id": 1
+                },
+                "nanos": {
+                  "type": "int32",
+                  "id": 2
+                }
+              }
+            }
+          }
+        },
+        "type": {
+          "nested": {
+            "Date": {
+              "fields": {
+                "year": {
+                  "type": "int32",
+                  "id": 1
+                },
+                "month": {
+                  "type": "int32",
+                  "id": 2
+                },
+                "day": {
+                  "type": "int32",
+                  "id": 3
+                }
+              }
+            },
+            "Money": {
+              "fields": {
+                "currencyCode": {
+                  "type": "string",
+                  "id": 1
+                },
+                "units": {
+                  "type": "int64",
+                  "id": 2
+                },
+                "nanos": {
+                  "type": "int32",
+                  "id": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

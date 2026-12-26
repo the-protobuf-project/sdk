@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "config",
+    srcs = [
+        "client.go",
+        "config.go",
+        "defaults.go",
+        "duration.go",
+        "languages.go",
+        "load.go",
+        "naming.go",
+        "publish.go",
+        "python.go",
+        "rust.go",
+        "service.go",
+        "typescript.go",
+        "validate.go",
+    ],
+    importpath = "github.com/the-protobuf-project/sdk/plugin/config",
+    visibility = ["//visibility:public"],
+    deps = ["@in_gopkg_yaml_v3//:yaml_v3"],
+)

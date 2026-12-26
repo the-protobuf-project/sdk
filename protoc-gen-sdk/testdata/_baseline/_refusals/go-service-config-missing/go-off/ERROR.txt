@@ -1,0 +1,1 @@
+--sdk_out: sdk: languages.go.gapic.service_config: open <TMP>/stage/_refusals/go-service-config-missing/missing-service-config.json: no such file or directory

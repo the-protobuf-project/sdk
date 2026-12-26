@@ -1,0 +1,3 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1/{name={x}}): invalid path template: a variable may not contain another variable
+	/v1/{name={x}}
+	          ^

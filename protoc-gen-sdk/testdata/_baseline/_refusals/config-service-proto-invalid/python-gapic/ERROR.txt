@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-service-proto-invalid/sdk.yaml: invalid sdk.yaml:
+  services[0].proto: "NoteService" is not a full proto service name

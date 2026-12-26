@@ -1,0 +1,120 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.audit.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "service/v1/annotations.proto";
+
+option go_package = "example.com/acme/audit/v1;auditv1";
+option java_multiple_files = true;
+option java_outer_classname = "AuditProto";
+option java_package = "com.example.acme.audit.v1";
+
+// AuditService reads the audit trail. Its errors are the ErrorReason values
+// below, in the audit.acme.example domain: ACCOUNT_FROZEN is also a reason
+// of the ledger.acme.example domain.
+service AuditService {
+  option (google.api.default_host) = "audit.acme.example";
+
+  // Creates an entry.
+  rpc CreateEntry(CreateEntryRequest) returns (Entry) {
+    option (google.api.http) = {
+      post: "/v1/entries"
+      body: "entry"
+    };
+    option (google.api.method_signature) = "entry,entry_id";
+  }
+
+  // Gets an entry.
+  rpc GetEntry(GetEntryRequest) returns (Entry) {
+    option (google.api.http) = {get: "/v1/{name=entries/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists entries.
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse) {
+    option (google.api.http) = {get: "/v1/entries"};
+  }
+}
+
+// An entry of the audit trail.
+message Entry {
+  option (google.api.resource) = {
+    type: "audit.acme.example/Entry"
+    pattern: "entries/{entry}"
+    singular: "entry"
+    plural: "entries"
+  };
+
+  // The name of the entry.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // What happened.
+  string summary = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of CreateEntry.
+message CreateEntryRequest {
+  // The entry to create.
+  Entry entry = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the entry, unique among its siblings.
+  string entry_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetEntry.
+message GetEntryRequest {
+  // The name of the entry.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "audit.acme.example/Entry"
+  ];
+}
+
+// The request of ListEntries.
+message ListEntriesRequest {
+  // The maximum number of entries to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The page token of a previous ListEntries call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListEntries.
+message ListEntriesResponse {
+  // The entries.
+  repeated Entry entries = 1;
+
+  // The token of the next page; empty on the last.
+  string next_page_token = 2;
+}
+
+// The reasons the audit trail returns, in the audit.acme.example domain.
+enum ErrorReason {
+  option (service.v1.error_domain) = {domain: "audit.acme.example"};
+
+  // Unset; never returned.
+  ERROR_REASON_UNSPECIFIED = 0;
+
+  // The same reason name as the ledger's, in another domain, with another
+  // code.
+  ERROR_REASON_ACCOUNT_FROZEN = 1 [(service.v1.error_reason) = {
+    code: "PERMISSION_DENIED"
+    description: "The audit of a frozen account is closed."
+    fix: "Ask for audit access."
+    detail: DETAIL_KIND_RESOURCE_INFO
+  }];
+
+  // The trail has a hole.
+  ERROR_REASON_AUDIT_GAP = 2 [(service.v1.error_reason) = {
+    code: "DATA_LOSS"
+    description: "Entries are missing from the trail."
+    fix: "Report the gap."
+  }];
+}

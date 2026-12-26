@@ -1,0 +1,1 @@
+--sdk_out: sdk: custom files: lstat <TMP>/stage/_refusals/rust-custom-files-missing/custom: no such file or directory

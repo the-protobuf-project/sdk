@@ -1,0 +1,1 @@
+--sdk_out: sdk: ambiguous routes: POST "/v1/items" (acme.notes.v1.NoteService.GetNote binding 0) and POST "/v1/items" (acme.notes.v1.NoteService.FetchNote binding 0) both match "/v1/items", and neither is more specific

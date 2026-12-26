@@ -1,0 +1,167 @@
+{
+  "nested": {
+    "acme": {
+      "nested": {
+        "library": {
+          "nested": {
+            "v1": {
+              "nested": {
+                "Binding": {
+                  "values": {
+                    "BINDING_UNSPECIFIED": 0,
+                    "BINDING_PAPERBACK": 1,
+                    "BINDING_HARDCOVER": 2
+                  }
+                },
+                "Book": {
+                  "fields": {
+                    "review": {
+                      "type": "acme.library.v1.Book.Review",
+                      "id": 7
+                    },
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "id": 2
+                    },
+                    "pageCount": {
+                      "type": "int32",
+                      "id": 3
+                    },
+                    "binding": {
+                      "type": "acme.library.v1.Binding",
+                      "id": 4
+                    },
+                    "tags": {
+                      "rule": "repeated",
+                      "type": "string",
+                      "id": 5
+                    },
+                    "ratings": {
+                      "rule": "repeated",
+                      "type": "int32",
+                      "id": 6
+                    }
+                  },
+                  "nested": {
+                    "Review": {
+                      "fields": {
+                        "text": {
+                          "type": "string",
+                          "id": 8
+                        },
+                        "stars": {
+                          "type": "int32",
+                          "id": 9
+                        }
+                      }
+                    }
+                  }
+                },
+                "CreateBookRequest": {
+                  "fields": {
+                    "book": {
+                      "type": "acme.library.v1.Book",
+                      "id": 1
+                    },
+                    "bookId": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "GetBookRequest": {
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "id": 1
+                    }
+                  }
+                },
+                "LibraryService": {
+                  "options": {
+                    "(google.api.default_host)": "library.acme.example"
+                  },
+                  "methods": {
+                    "CreateBook": {
+                      "requestType": "acme.library.v1.CreateBookRequest",
+                      "responseType": "acme.library.v1.Book",
+                      "options": {
+                        "(google.api.http).post": "/v1/books",
+                        "(google.api.http).body": "book"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "post": "/v1/books",
+                            "body": "book"
+                          }
+                        }
+                      ]
+                    },
+                    "GetBook": {
+                      "requestType": "acme.library.v1.GetBookRequest",
+                      "responseType": "acme.library.v1.Book",
+                      "options": {
+                        "(google.api.http).get": "/v1/{name=books/*}"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/{name=books/*}"
+                          }
+                        }
+                      ]
+                    },
+                    "ListBooks": {
+                      "requestType": "acme.library.v1.ListBooksRequest",
+                      "responseType": "acme.library.v1.ListBooksResponse",
+                      "options": {
+                        "(google.api.http).get": "/v1/books"
+                      },
+                      "parsedOptions": [
+                        {
+                          "(google.api.http)": {
+                            "get": "/v1/books"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "ListBooksRequest": {
+                  "fields": {
+                    "pageSize": {
+                      "type": "int32",
+                      "id": 1
+                    },
+                    "pageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                },
+                "ListBooksResponse": {
+                  "fields": {
+                    "books": {
+                      "rule": "repeated",
+                      "type": "acme.library.v1.Book",
+                      "id": 1
+                    },
+                    "nextPageToken": {
+                      "type": "string",
+                      "id": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

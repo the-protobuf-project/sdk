@@ -1,0 +1,5 @@
+--sdk_out: <KILN> could not compile the request's files (exit status 1):
+error[kiln::ir-build::bad-option]: google.api.http of acme.notes.v1.NoteService.GetNote has an additional_bindings inside the additional_bindings of GET /v1/a, which google/api/http.proto does not allow: move GET /v1/b up beside it
+ --> acme/notes/v1/notes.proto
+
+1 error

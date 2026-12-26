@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Two services: one nested under the other, a method excluded from each, and a method renamed.
+version: 1
+name: nest
+title: Acme Nest
+description: "Two services: one nested under the other, a method excluded from each, and a method renamed."
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/nest
+services:
+  # Reports is reachable as client.Catalog.Reports and as client.Reports.
+  - proto: acme.nest.v1.CatalogService
+    name: Catalog
+    nest: [Reports]
+  - proto: acme.nest.v1.ReportService
+    name: Reports
+methods:
+  acme.nest.v1.CatalogService.ArchiveItem: {name: Retire}
+  acme.nest.v1.CatalogService.PreviewItem: {exclude: true}
+  acme.nest.v1.ReportService.PruneReports: {exclude: true}
+languages:
+  go:
+    module: example.com/acme-nest-go
+  python:
+    package: acme-nest
+    repository: acme/acme-nest-python
+  typescript:
+    package: "@acme/nest"
+    repository: acme/acme-nest-typescript
+  rust:
+    crate: acme-nest
+    repository: acme/acme-nest-rust

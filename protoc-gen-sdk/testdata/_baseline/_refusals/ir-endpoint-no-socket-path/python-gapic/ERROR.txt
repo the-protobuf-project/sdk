@@ -1,0 +1,1 @@
+--sdk_out: sdk: client.endpoint: no socket path in "unix:" (unix:///abs/path.sock or unix:rel/path.sock)

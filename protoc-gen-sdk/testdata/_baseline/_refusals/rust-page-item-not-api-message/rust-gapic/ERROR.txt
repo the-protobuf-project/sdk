@@ -1,0 +1,1 @@
+--sdk_out: sdk: rust: acme.notes.v1.NoteService.ListTimes: page item google.protobuf.Timestamp is not an API message

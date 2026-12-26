@@ -1,0 +1,1 @@
+--sdk_out: sdk: descriptors: proto: file "acme/notes/v1/dup.proto" has a name conflict over acme.notes.v1.Note

@@ -4,6 +4,11 @@ name: Test
 # aliases), the integration test that generates a small API with the real
 # GAPIC plugin and builds and tests the generated SDK against a fake gRPC
 # server, and the release build matrix.
+#
+# protoc-gen-sdk is a kiln plugin: the jobs that run it or its tests get kiln
+# from .github/actions/setup-kiln, the one version it is tested with. The Go
+# job also installs the Go, Python, TypeScript and Rust GAPIC generators
+# (scripts/action/install-gapic.sh), so no integration test is skipped.
 
 on:
   push:
@@ -20,7 +25,9 @@ permissions:
   contents: read
 
 env:
-  GAPIC_VERSION: 0.65.0
+  GAPIC_GO_VERSION: 0.65.0
+  GAPIC_PYTHON_VERSION: 1.43.1
+  GAPIC_TS_VERSION: 5.3.0
   LIBRARIAN_VERSION: 0.53.0
 
 jobs:
@@ -35,8 +42,50 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Install protoc-gen-go_gapic
-        run: go install "github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v${GAPIC_VERSION}"
+      - uses: ./.github/actions/setup-kiln
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable (the branch, as of 2026-12-10)
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      # The GAPIC generators, all at the versions the baseline was made with,
+      # through the installer the action uses (into the bin directory it puts
+      # on PATH), so that no integration test is skipped.
+      - name: Make the GAPIC bin directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/protoc-gen-sdk-bin"
+          echo "$RUNNER_TEMP/protoc-gen-sdk-bin" >> "$GITHUB_PATH"
+      - name: Install the go GAPIC generator
+        env:
+          LANGUAGE: go
+          GAPIC_VERSION: ${{ env.GAPIC_GO_VERSION }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/action/install-gapic.sh
+      - name: Install the python GAPIC generator
+        env:
+          LANGUAGE: python
+          GAPIC_VERSION: ${{ env.GAPIC_PYTHON_VERSION }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/action/install-gapic.sh
+      - name: Install the typescript GAPIC generator
+        env:
+          LANGUAGE: typescript
+          GAPIC_VERSION: ${{ env.GAPIC_TS_VERSION }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/action/install-gapic.sh
+      - name: Install the rust GAPIC generator
+        env:
+          LANGUAGE: rust
+          GAPIC_VERSION: ${{ env.LIBRARIAN_VERSION }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/action/install-gapic.sh
       # The formatters the README snippet check runs (rustfmt comes with the
       # runner's Rust toolchain; the Rust goldens are formatted with it).
       - name: Install ruff and prettier
@@ -45,6 +94,10 @@ jobs:
           npm install -g prettier@3.6.2
       - name: Test
         run: go test -race ./...
+      # The golden cases of protoc-gen-sdk/testdata under kiln (lang=ir and
+      # lang=go,gapic=off; docs/testing.md). kiln is on PATH from setup-kiln.
+      - name: kiln plugin test
+        run: kiln plugin test protoc-gen-sdk
 
   rust:
     name: Test (Rust SDK)
@@ -57,26 +110,24 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-kiln
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable (the branch, as of 2026-12-10)
         with:
+          toolchain: stable
           components: rustfmt, clippy
-      - name: Install librarian and taplo
-        env:
-          GH_TOKEN: ${{ github.token }}
+      # The GAPIC generators, all at the versions the baseline was made with,
+      # through the installer the action uses (into the bin directory it puts
+      # on PATH), so that no integration test is skipped.
+      - name: Make the GAPIC bin directory
         run: |
-          # librarian as the-protobuf-project/gapic releases it, checked
-          # against its checksums; taplo pinned by digest.
-          bin="$HOME/.local/bin"
-          mkdir -p "$bin"
-          archive="librarian_${LIBRARIAN_VERSION}_linux_amd64.tar.gz"
-          gh release download "rs-v${LIBRARIAN_VERSION}" --repo the-protobuf-project/gapic --pattern "$archive" --pattern checksums.txt
-          grep " $archive\$" checksums.txt | sha256sum -c -
-          tar -xzf "$archive" -C "$bin" ./librarian
-          curl -fsSL -o taplo.gz https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz
-          echo "8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156  taplo.gz" | sha256sum -c -
-          gunzip -c taplo.gz > "$bin/taplo"
-          chmod +x "$bin/taplo"
-          echo "$bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/protoc-gen-sdk-bin"
+          echo "$RUNNER_TEMP/protoc-gen-sdk-bin" >> "$GITHUB_PATH"
+      - name: Install the rust GAPIC generator
+        env:
+          LANGUAGE: rust
+          GAPIC_VERSION: ${{ env.LIBRARIAN_VERSION }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/action/install-gapic.sh
       - name: Test
         env:
           SDK_CARGO_TARGET: ${{ runner.temp }}/rust-target
@@ -130,4 +181,4 @@ jobs:
           CGO_ENABLED: 0
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-        run: go build -ldflags "-s -w" -o /dev/null ./plugin/cmd/protoc-gen-sdk
+        run: go build -ldflags "-s -w" -o /dev/null ./protoc-gen-sdk

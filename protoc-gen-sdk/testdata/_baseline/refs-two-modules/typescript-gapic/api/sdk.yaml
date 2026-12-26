@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Two modules: OrderService is in proto/, InvoiceService in the billing
+# module (refs/billing/), read from a reference image.
+version: 1
+name: orders
+title: Acme Orders
+description: Orders and their invoices.
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/orders
+  references:
+    - module: buf.build/acme/billing
+      image: billing.binpb # protoc --include_imports --descriptor_set_out
+services:
+  - proto: acme.orders.v1.OrderService
+  - proto: acme.billing.v1.InvoiceService
+languages:
+  go:
+    module: example.com/acme-orders
+  typescript:
+    package: "@acme/orders"
+    repository: acme/acme-orders-typescript
+  python:
+    package: acme-orders
+    module: acme_orders
+    repository: acme/acme-orders-python
+  rust:
+    crate: acme-orders
+    repository: acme/acme-orders-rust

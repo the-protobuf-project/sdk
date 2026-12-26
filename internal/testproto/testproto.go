@@ -1,110 +1,88 @@
 // Copyright 2026 The Protobuf Project authors.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package testproto compiles a directory of .proto files in process into
-// the CodeGeneratorRequest buf would hand protoc-gen-sdk, for tests: no buf
-// or protoc on PATH. google/api/* and the well-known types come from the
-// descriptors linked into the test binary.
+// Package testproto builds the requests and reference images of the tests
+// through kiln, as `kiln plugin test` does: kiln compiles the protos (it has
+// google/api, google/protobuf and the rest of the well-known imports itself,
+// and takes editions 2023 and 2024), and the request carries kiln's Context.
+// kiln is found through KILN, then PATH (.github/actions/setup-kiln installs
+// the version go.mod pins).
 package testproto
 
 import (
-	"context"
-	"fmt"
-	"io/fs"
+	"os"
+	"os/exec"
 	"path/filepath"
-	"sort"
-	"strings"
+	"testing"
 
-	"github.com/bufbuild/protocompile"
-	"github.com/bufbuild/protocompile/linker"
-	_ "google.golang.org/genproto/googleapis/api/annotations" // google/api/*.proto
+	"github.com/the-protobuf-project/kiln/abi/go/plugin"
+	"github.com/the-protobuf-project/kiln/abi/go/plugintest"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protodesc"
-	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
-	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 )
 
-// Request compiles every .proto under dir, resolving imports there and in
-// importDirs (stand-ins for BSR dependencies); toGenerate are the files to
-// generate (paths relative to dir); parameter is the plugin parameter.
-func Request(dir string, importDirs []string, toGenerate []string, parameter string) (*pluginpb.CodeGeneratorRequest, error) {
-	var protos []string
-	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".proto") {
-			return err
-		}
-		rel, _ := filepath.Rel(dir, p)
-		protos = append(protos, filepath.ToSlash(rel))
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	sort.Strings(protos)
-	c := protocompile.Compiler{
-		Resolver: protocompile.WithStandardImports(protocompile.CompositeResolver{
-			&protocompile.SourceResolver{ImportPaths: append([]string{dir}, importDirs...)},
-			registryResolver{},
-		}),
-		SourceInfoMode: protocompile.SourceInfoStandard,
-	}
-	compiled, err := c.Compile(context.Background(), protos...)
-	if err != nil {
-		return nil, fmt.Errorf("compile: %w", err)
-	}
-	seen := map[string]bool{}
-	var fdps []*descriptorpb.FileDescriptorProto
-	var add func(fd protoreflect.FileDescriptor) error
-	add = func(fd protoreflect.FileDescriptor) error {
-		if seen[fd.Path()] {
-			return nil
-		}
-		seen[fd.Path()] = true
-		for i := 0; i < fd.Imports().Len(); i++ {
-			if err := add(fd.Imports().Get(i).FileDescriptor); err != nil {
-				return err
-			}
-		}
-		var fdp *descriptorpb.FileDescriptorProto
-		if r, ok := fd.(linker.Result); ok {
-			fdp = r.FileDescriptorProto()
-		} else {
-			fdp = protodesc.ToFileDescriptorProto(fd)
-		}
-		// Through the wire, so custom options are interned as the linked
-		// extension types, as in a real protoc run.
-		b, err := proto.Marshal(fdp)
-		if err != nil {
-			return err
-		}
-		out := &descriptorpb.FileDescriptorProto{}
-		if err := proto.Unmarshal(b, out); err != nil {
-			return err
-		}
-		fdps = append(fdps, out)
-		return nil
-	}
-	for _, fd := range compiled {
-		if err := add(fd); err != nil {
-			return nil, err
+// Request is the request kiln makes for the protos in dir: every file there
+// is a file to generate; the files of importDirs (the stand-ins of BSR
+// dependencies) can be imported and are not generated. A directory that does
+// not exist is left out. parameter is the plugin parameter.
+func Request(t testing.TB, dir string, importDirs []string, parameter string) *pluginpb.CodeGeneratorRequest {
+	t.Helper()
+	var imports []string
+	for _, d := range importDirs {
+		if fi, err := os.Stat(d); err == nil && fi.IsDir() {
+			imports = append(imports, d)
 		}
 	}
-	return &pluginpb.CodeGeneratorRequest{
-		FileToGenerate:  toGenerate,
-		Parameter:       proto.String(parameter),
-		ProtoFile:       fdps,
-		CompilerVersion: nil,
-	}, nil
+	req := &pluginpb.CodeGeneratorRequest{}
+	if err := proto.Unmarshal(plugintest.Request(t, dir, parameter, imports...), req); err != nil {
+		t.Fatal(err)
+	}
+	return req
 }
 
-type registryResolver struct{}
-
-func (registryResolver) FindFileByPath(path string) (protocompile.SearchResult, error) {
-	fd, err := protoregistry.GlobalFiles.FindFileByPath(path)
-	if err != nil {
-		return protocompile.SearchResult{}, err
+// Image writes the descriptor set kiln builds for the protos in dir, with
+// their imports, to out: a reference image, as references= takes it.
+func Image(t testing.TB, out, dir string, importDirs ...string) {
+	t.Helper()
+	kiln, args := kilnArgs(t, "--emit=descriptors="+out, dir, importDirs)
+	if b, err := exec.Command(kiln, args...).CombinedOutput(); err != nil {
+		t.Fatalf("%s could not compile %s (%v):\n%s", kiln, dir, err, b)
 	}
-	return protocompile.SearchResult{Desc: fd}, nil
+}
+
+// Refused is Request for protos that kiln may refuse: it returns what kiln
+// says (and no request) when it cannot build the request with its Context,
+// as it does for a graph it refuses; the plugin under protoc would then run
+// kiln on the request's files and pass that on.
+func Refused(t testing.TB, dir string, importDirs []string, parameter string) (*pluginpb.CodeGeneratorRequest, string) {
+	t.Helper()
+	out := filepath.Join(t.TempDir(), "request.binpb")
+	kiln, args := kilnArgs(t, "--emit=plugin-request="+out, dir, importDirs)
+	if b, err := exec.Command(kiln, args...).CombinedOutput(); err != nil {
+		return nil, string(b)
+	}
+	b, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := &pluginpb.CodeGeneratorRequest{}
+	if err := proto.Unmarshal(b, req); err != nil {
+		t.Fatal(err)
+	}
+	req.Parameter = proto.String(parameter)
+	return req, ""
+}
+
+func kilnArgs(t testing.TB, emit, dir string, importDirs []string) (string, []string) {
+	kiln, err := plugin.FindKiln()
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := []string{emit, "-I", dir}
+	for _, d := range importDirs {
+		if fi, err := os.Stat(d); err == nil && fi.IsDir() {
+			args = append(args, "-I", d)
+		}
+	}
+	return kiln, append(args, dir)
 }

@@ -1,0 +1,24 @@
+"""A module that depends on tpp_sdk as any other would: it runs the plugin on a
+small API with lang=ir and with lang=go,gapic=off, and its tests read what the
+plugin wrote. The BCR's presubmit builds and tests it against each release (see
+.bcr/presubmit.yml).
+"""
+
+module(name = "tpp_sdk.e2e")
+
+bazel_dep(name = "tpp_sdk", version = "0.3.0")
+
+# The copy of tpp_sdk in this repository. The BCR's presubmit points this at
+# the release instead.
+local_path_override(
+    module_name = "tpp_sdk",
+    path = "..",
+)
+
+bazel_dep(name = "rules_go", version = "0.66.0")
+
+# tpp_sdk declares the same SDK. go.mod of tpp_sdk says go 1.27.0, which is
+# newer than the default of rules_go; a consumer that lists rules_go itself
+# needs one too.
+go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
+go_sdk.download(version = "1.27.5")

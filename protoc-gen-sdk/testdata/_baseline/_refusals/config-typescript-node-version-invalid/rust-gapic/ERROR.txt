@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-typescript-node-version-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.typescript.node_version: "lts" must be a Node.js major version ("22")

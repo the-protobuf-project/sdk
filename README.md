@@ -216,11 +216,15 @@ flowchart LR
 
 1. buf compiles the API module and hands the plugin every file
    (`strategy: all`). Services of other modules (an API that also serves a
-   shared module's services) come in as reference images, the way
-   protokit's References do: buf runs a plugin once per input.
-2. `plugin/ir` builds the IR from the descriptors and `sdk.yaml` — the AIP
-   classification, HTTP bindings and method signatures come from protokit's
-   service IR (`protokit/service`) — and refuses
+   shared module's services) come in as reference images: buf runs a plugin
+   once per input.
+2. `plugin/ir` builds the IR from kiln's API graph and facts (the plugin
+   reads them from kiln; see [Install](#install)) and `sdk.yaml`. kiln's
+   members are used where kiln has them: the HTTP rule's variables and the
+   facts for method class, custom verb, resource, pagination and parents.
+   The rules that are the SDK's own stay in `plugin/ir`: the `service`
+   kind, paging by `max_results`, role fields, naming, ordering, and the
+   decoding of the `service.v1` error options. The IR refuses
    what it cannot express with a message naming the `sdk.yaml` key that fixes
    it.
 3. A backend renders the repository. The Go backend generates the protobuf
@@ -240,6 +244,50 @@ brew install the-protobuf-project/tap/librarian taplo   # the Rust engine (needs
 go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@latest
 go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.65.0
 ```
+
+protoc-gen-sdk is a [kiln](https://github.com/the-protobuf-project/kiln)
+plugin (kiln 0.4.4, `abi/go` v0.4.4) and reads the API graph and facts from
+kiln. **kiln must be installed** in every case, on `PATH` or named by the
+`KILN` environment variable, with `protoc`, `buf` and kiln alike: under
+kiln they come with the request; under protoc and buf the plugin runs kiln
+itself, once per request. Install it with the cask
+(`brew install --cask the-protobuf-project/tap/kiln`; the protoc-gen-sdk cask
+depends on `kiln@0.4.4`), or take a release binary from
+[kiln's releases](https://github.com/the-protobuf-project/kiln/releases) and set
+`KILN=/path/to/kiln`. The [GitHub Action](#github-action) installs kiln
+itself, by sha256. A kiln older than 0.4.3 is refused (0.4.3 and newer are
+accepted; 0.4.4 is the one tested); see below. Without kiln the plugin stops with:
+
+```text
+--sdk_out: this plugin reads the API graph and facts from kiln, which is not installed: install it ("brew install --cask the-protobuf-project/tap/kiln", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
+```
+
+With a kiln older than 0.4.3 it stops with the text below (here for kiln 0.3.0),
+because the older kiln does not fill in members the plugin reads:
+
+```text
+sdk: kiln 0.3.0 is older than 0.4.3, which this plugin needs: install kiln 0.4.4 ("brew install --cask the-protobuf-project/tap/kiln@0.4.4", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
+```
+
+Building from source needs Go 1.27 (`abi/go` requires it).
+
+### Bazel
+
+`tpp_sdk` is not in the Bazel Central Registry yet. Once it is:
+
+```starlark
+bazel_dep(name = "tpp_sdk", version = "X.Y.Z")
+```
+
+| Label | What it is |
+|---|---|
+| `@tpp_sdk//protoc-gen-sdk` | the plugin (a `go_binary`) |
+| `@tpp_sdk//protoc-gen-sdk/bazel:kiln` | the kiln the plugin runs |
+| `@tpp_sdk//protoc-gen-sdk/bazel:defs.bzl` | `sdk_compile` |
+
+[`e2e/`](e2e) is a worked example: a module that depends on `tpp_sdk` and runs
+`sdk_compile` on a small API. How the module is built and tested is in
+[docs/developing.md](docs/developing.md#bazel).
 
 ## Use
 
@@ -272,11 +320,27 @@ source:
       image: common.binpb           # buf build buf.build/acme/common:v1.0.0 -o common.binpb
 ```
 
+kiln can also drive the plugin (`protoc-gen-sdk` on `PATH`): one
+`-C sdk.KEY=VALUE` for each parameter, and `-I` for the dependencies kiln does
+not have built in (`google/api` is built in; export the rest, here
+`buf export buf.build/the-protobuf-project/service -o third_party`).
+It writes the same files as `buf generate`, below the file header:
+
+```sh
+kiln -I proto -I third_party --emit=sdk=out/acme-go -C sdk.lang=go -C sdk.config=sdk.yaml proto
+```
+
 Plugin parameters: `lang` (`go`, `typescript`, `python`, `rust`, or `ir` to write the IR as `ir.json`),
 `config` (path to `sdk.yaml`), `references` (images, colon-separated, in
 place of `source.references`), and for Go, Python and Rust `gapic=<path>`
 (the GAPIC executable; for Rust, librarian) or `gapic=off` (golden tests
 only).
+
+Editions: the plugin reads proto2, proto3 and editions 2023 and 2024. The GAPIC
+programs do not all take editions, so with GAPIC an editions file is refused
+for a language whose program cannot take it, with a message that says so; what
+each language does is in [docs/editions.md](docs/editions.md), with its known
+limits.
 
 ## GitHub Action
 
@@ -320,7 +384,8 @@ which runs the action on that dispatch, weekly, and by hand:
     token: ${{ steps.minerva.outputs.token || github.token }}
 ```
 
-The action installs buf, protoc-gen-sdk (the release matching the action's
+The action installs buf, kiln (0.4.4, checked against its sha256),
+protoc-gen-sdk (the release matching the action's
 tag, or the action's own source at a branch or commit) and the language's
 GAPIC generator (the version `api/sdk.yaml` sets: `protoc-gen-sdk
 --gapic-version <language>` prints it), moves the released module's pins
@@ -709,6 +774,10 @@ plugin the way `plugin/backend/golang/gapic.go` does.
 
 ## Development
 
+How the repository is laid out, its scripts, the baseline and the decisions
+behind the port to kiln are in [docs/developing.md](docs/developing.md); the
+tests are in [docs/testing.md](docs/testing.md). The tests need kiln 0.4.4 (0.4.3 also passes them).
+
 ```sh
 go test ./...                                     # goldens, determinism, refusals, integration
 go test ./plugin/generator -run TestGolden -update  # rewrite the goldens
@@ -768,13 +837,25 @@ Supply chain, on both this repository and the SDKs it generates: SPDX SBOMs
 verifiable with `gh attestation verify`), cosign keyless signatures over the
 checksums here, and govulncheck and OSV-Scanner in CI.
 
-1. Merge to `main` with Test and Lint green.
-2. Tag `vX.Y.Z` and push the tag. `release.yaml` runs GoReleaser: binaries
-   for linux/darwin/windows × amd64/arm64 (version stamped by ldflags), an
-   SBOM per archive, signed checksums, a GitHub release, the
-   `protoc-gen-sdk` cask in `the-protobuf-project/homebrew-tap`
-   (`HOMEBREW_TAP_GITHUB_TOKEN`), then provenance attestations.
-3. Generated SDK repositories pick the version up through `source.plugin`
+1. Merge to `main` with the pull request workflows green: Test, Lint, Bazel,
+   Same output and Action.
+2. Stamp the version: `scripts/set-version.sh X.Y.Z` writes it into
+   `MODULE.bazel`; commit that on `main`. The `verify` job of `release.yaml`
+   runs `scripts/set-version.sh --check` and refuses a tag whose version is
+   not stamped.
+3. Tag `vX.Y.Z` and push the tag. `release.yaml` makes a draft release with the
+   source archive, then runs GoReleaser: binaries for linux/darwin/windows ×
+   amd64/arm64 (version stamped by ldflags), an SBOM per archive, signed
+   checksums and provenance attestations, added to the draft. It then
+   publishes the release, and the cask job commits the `protoc-gen-sdk` cask to
+   `the-protobuf-project/homebrew-tap` with the walle GitHub App when its
+   variable and key reach the repository, else with the repository's
+   `HOMEBREW_TAP_GITHUB_TOKEN`. The Bazel Central Registry job runs only when
+   `BCR_PUBLISH_TOKEN` is set; the major tag (`v0`) moves to the release, not
+   for a pre-release. The notes come from
+   `.github/workflows/release_prep.sh`. See
+   [docs/developing.md](docs/developing.md#before-releasing).
+4. Generated SDK repositories pick the version up through `source.plugin`
    (or `@latest`) on their next regenerate run.
 
 ## License

@@ -1,0 +1,1 @@
+--sdk_out: sdk: services[Notes].nest: a service cannot nest itself

@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-rust-service-config/sdk.yaml: invalid sdk.yaml:
+  languages.rust.gapic.service_config: librarian takes no gRPC service config; retries are client.max_retries

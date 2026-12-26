@@ -1,0 +1,1 @@
+--sdk_out: sdk: custom files: lstat <TMP>/stage/_refusals/typescript-custom-files-missing/custom: no such file or directory

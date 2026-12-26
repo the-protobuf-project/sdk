@@ -1,0 +1,1037 @@
+{
+  "name": "catalog",
+  "title": "Acme Catalog",
+  "description": "List methods that do not page the AIP-158 way: max_results, a uint32 page size, a map as items and two repeated fields.",
+  "client": {
+    "host": "catalog.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "CATALOG",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Catalog",
+      "key": "catalog",
+      "type_name": "CatalogService",
+      "path": [
+        "Catalog"
+      ],
+      "proto": "acme.catalog.v1.CatalogService",
+      "proto_name": "CatalogService",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "default_host": "catalog.acme.example",
+      "doc": "CatalogService has one List method per way a list can be paged. Product is\npaged by the AIP-158 names and is the control; the others are not:\nListOrders takes max_results for the page size, ListInvoices a uint32 page\nsize, ListRates returns a map as its items, and ListEvents returns two\nrepeated fields.",
+      "methods": null,
+      "children": [
+        {
+          "name": "Products",
+          "key": "catalog",
+          "type_name": "CatalogProductService",
+          "path": [
+            "Catalog",
+            "Products"
+          ],
+          "proto": "acme.catalog.v1.CatalogService",
+          "proto_name": "CatalogService",
+          "package": "acme.catalog.v1",
+          "file": "acme/catalog/v1/catalog.proto",
+          "default_host": "catalog.acme.example",
+          "resource": "catalog.acme.example/Product",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetProduct",
+              "full_name": "acme.catalog.v1.CatalogService.GetProduct",
+              "grpc_path": "/acme.catalog.v1.CatalogService/GetProduct",
+              "kind": "get",
+              "input": "acme.catalog.v1.GetProductRequest",
+              "output": "acme.catalog.v1.Product",
+              "output_type": "acme.catalog.v1.Product",
+              "resource": "catalog.acme.example/Product",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=products/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a product."
+            },
+            {
+              "name": "List",
+              "rpc": "ListProducts",
+              "full_name": "acme.catalog.v1.CatalogService.ListProducts",
+              "grpc_path": "/acme.catalog.v1.CatalogService/ListProducts",
+              "kind": "list",
+              "input": "acme.catalog.v1.ListProductsRequest",
+              "output": "acme.catalog.v1.ListProductsResponse",
+              "output_type": "acme.catalog.v1.ListProductsResponse",
+              "resource": "catalog.acme.example/Product",
+              "pagination": {
+                "page_size_field": "page_size",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "products",
+                "item_type": "acme.catalog.v1.Product",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/products"
+              },
+              "doc": "Lists products."
+            }
+          ]
+        },
+        {
+          "name": "Orders",
+          "key": "catalog",
+          "type_name": "CatalogOrderService",
+          "path": [
+            "Catalog",
+            "Orders"
+          ],
+          "proto": "acme.catalog.v1.CatalogService",
+          "proto_name": "CatalogService",
+          "package": "acme.catalog.v1",
+          "file": "acme/catalog/v1/catalog.proto",
+          "default_host": "catalog.acme.example",
+          "resource": "catalog.acme.example/Order",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetOrder",
+              "full_name": "acme.catalog.v1.CatalogService.GetOrder",
+              "grpc_path": "/acme.catalog.v1.CatalogService/GetOrder",
+              "kind": "get",
+              "input": "acme.catalog.v1.GetOrderRequest",
+              "output": "acme.catalog.v1.Order",
+              "output_type": "acme.catalog.v1.Order",
+              "resource": "catalog.acme.example/Order",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=orders/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a order."
+            },
+            {
+              "name": "List",
+              "rpc": "ListOrders",
+              "full_name": "acme.catalog.v1.CatalogService.ListOrders",
+              "grpc_path": "/acme.catalog.v1.CatalogService/ListOrders",
+              "kind": "list",
+              "input": "acme.catalog.v1.ListOrdersRequest",
+              "output": "acme.catalog.v1.ListOrdersResponse",
+              "output_type": "acme.catalog.v1.ListOrdersResponse",
+              "resource": "catalog.acme.example/Order",
+              "pagination": {
+                "page_size_field": "max_results",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "orders",
+                "item_type": "acme.catalog.v1.Order",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/orders"
+              },
+              "doc": "Lists orders."
+            }
+          ]
+        },
+        {
+          "name": "Invoices",
+          "key": "catalog",
+          "type_name": "CatalogInvoiceService",
+          "path": [
+            "Catalog",
+            "Invoices"
+          ],
+          "proto": "acme.catalog.v1.CatalogService",
+          "proto_name": "CatalogService",
+          "package": "acme.catalog.v1",
+          "file": "acme/catalog/v1/catalog.proto",
+          "default_host": "catalog.acme.example",
+          "resource": "catalog.acme.example/Invoice",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetInvoice",
+              "full_name": "acme.catalog.v1.CatalogService.GetInvoice",
+              "grpc_path": "/acme.catalog.v1.CatalogService/GetInvoice",
+              "kind": "get",
+              "input": "acme.catalog.v1.GetInvoiceRequest",
+              "output": "acme.catalog.v1.Invoice",
+              "output_type": "acme.catalog.v1.Invoice",
+              "resource": "catalog.acme.example/Invoice",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=invoices/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a invoice."
+            },
+            {
+              "name": "List",
+              "rpc": "ListInvoices",
+              "full_name": "acme.catalog.v1.CatalogService.ListInvoices",
+              "grpc_path": "/acme.catalog.v1.CatalogService/ListInvoices",
+              "kind": "list",
+              "input": "acme.catalog.v1.ListInvoicesRequest",
+              "output": "acme.catalog.v1.ListInvoicesResponse",
+              "output_type": "acme.catalog.v1.ListInvoicesResponse",
+              "resource": "catalog.acme.example/Invoice",
+              "pagination": {
+                "page_size_field": "page_size",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "invoices",
+                "item_type": "acme.catalog.v1.Invoice",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/invoices"
+              },
+              "doc": "Lists invoices."
+            }
+          ]
+        },
+        {
+          "name": "Rates",
+          "key": "catalog",
+          "type_name": "CatalogRateService",
+          "path": [
+            "Catalog",
+            "Rates"
+          ],
+          "proto": "acme.catalog.v1.CatalogService",
+          "proto_name": "CatalogService",
+          "package": "acme.catalog.v1",
+          "file": "acme/catalog/v1/catalog.proto",
+          "default_host": "catalog.acme.example",
+          "resource": "catalog.acme.example/Rate",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetRate",
+              "full_name": "acme.catalog.v1.CatalogService.GetRate",
+              "grpc_path": "/acme.catalog.v1.CatalogService/GetRate",
+              "kind": "get",
+              "input": "acme.catalog.v1.GetRateRequest",
+              "output": "acme.catalog.v1.Rate",
+              "output_type": "acme.catalog.v1.Rate",
+              "resource": "catalog.acme.example/Rate",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=rates/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a rate."
+            },
+            {
+              "name": "List",
+              "rpc": "ListRates",
+              "full_name": "acme.catalog.v1.CatalogService.ListRates",
+              "grpc_path": "/acme.catalog.v1.CatalogService/ListRates",
+              "kind": "list",
+              "input": "acme.catalog.v1.ListRatesRequest",
+              "output": "acme.catalog.v1.ListRatesResponse",
+              "output_type": "acme.catalog.v1.ListRatesResponse",
+              "resource": "catalog.acme.example/Rate",
+              "http": {
+                "method": "GET",
+                "path": "/v1/rates"
+              },
+              "doc": "Lists rates."
+            }
+          ]
+        },
+        {
+          "name": "Events",
+          "key": "catalog",
+          "type_name": "CatalogEventService",
+          "path": [
+            "Catalog",
+            "Events"
+          ],
+          "proto": "acme.catalog.v1.CatalogService",
+          "proto_name": "CatalogService",
+          "package": "acme.catalog.v1",
+          "file": "acme/catalog/v1/catalog.proto",
+          "default_host": "catalog.acme.example",
+          "resource": "catalog.acme.example/Event",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetEvent",
+              "full_name": "acme.catalog.v1.CatalogService.GetEvent",
+              "grpc_path": "/acme.catalog.v1.CatalogService/GetEvent",
+              "kind": "get",
+              "input": "acme.catalog.v1.GetEventRequest",
+              "output": "acme.catalog.v1.Event",
+              "output_type": "acme.catalog.v1.Event",
+              "resource": "catalog.acme.example/Event",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=events/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a event."
+            },
+            {
+              "name": "List",
+              "rpc": "ListEvents",
+              "full_name": "acme.catalog.v1.CatalogService.ListEvents",
+              "grpc_path": "/acme.catalog.v1.CatalogService/ListEvents",
+              "kind": "list",
+              "input": "acme.catalog.v1.ListEventsRequest",
+              "output": "acme.catalog.v1.ListEventsResponse",
+              "output_type": "acme.catalog.v1.ListEventsResponse",
+              "resource": "catalog.acme.example/Event",
+              "pagination": {
+                "page_size_field": "page_size",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "events",
+                "item_type": "acme.catalog.v1.Event",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/events"
+              },
+              "doc": "Lists events."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "catalog.acme.example/Event",
+      "patterns": [
+        "events/{event}"
+      ],
+      "singular": "event",
+      "plural": "events",
+      "message": "acme.catalog.v1.Event",
+      "name_field": "name"
+    },
+    {
+      "type": "catalog.acme.example/Invoice",
+      "patterns": [
+        "invoices/{invoice}"
+      ],
+      "singular": "invoice",
+      "plural": "invoices",
+      "message": "acme.catalog.v1.Invoice",
+      "name_field": "name"
+    },
+    {
+      "type": "catalog.acme.example/Order",
+      "patterns": [
+        "orders/{order}"
+      ],
+      "singular": "order",
+      "plural": "orders",
+      "message": "acme.catalog.v1.Order",
+      "name_field": "name"
+    },
+    {
+      "type": "catalog.acme.example/Product",
+      "patterns": [
+        "products/{product}"
+      ],
+      "singular": "product",
+      "plural": "products",
+      "message": "acme.catalog.v1.Product",
+      "name_field": "name"
+    },
+    {
+      "type": "catalog.acme.example/Rate",
+      "patterns": [
+        "rates/{rate}"
+      ],
+      "singular": "rate",
+      "plural": "rates",
+      "message": "acme.catalog.v1.Rate",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.catalog.v1.Alert",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Alert",
+      "proto_name": "Alert",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The text of the alert."
+        }
+      ],
+      "doc": "A notice raised with events. It is not a resource."
+    },
+    {
+      "full_name": "acme.catalog.v1.Event",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Event",
+      "proto_name": "Event",
+      "resource": "catalog.acme.example/Event",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the event."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The title of the event."
+        }
+      ],
+      "doc": "A event."
+    },
+    {
+      "full_name": "acme.catalog.v1.GetEventRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "GetEventRequest",
+      "proto_name": "GetEventRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "catalog.acme.example/Event"
+          },
+          "doc": "The name of the event."
+        }
+      ],
+      "doc": "The request of GetEvent."
+    },
+    {
+      "full_name": "acme.catalog.v1.GetInvoiceRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "GetInvoiceRequest",
+      "proto_name": "GetInvoiceRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "catalog.acme.example/Invoice"
+          },
+          "doc": "The name of the invoice."
+        }
+      ],
+      "doc": "The request of GetInvoice."
+    },
+    {
+      "full_name": "acme.catalog.v1.GetOrderRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "GetOrderRequest",
+      "proto_name": "GetOrderRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "catalog.acme.example/Order"
+          },
+          "doc": "The name of the order."
+        }
+      ],
+      "doc": "The request of GetOrder."
+    },
+    {
+      "full_name": "acme.catalog.v1.GetProductRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "GetProductRequest",
+      "proto_name": "GetProductRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "catalog.acme.example/Product"
+          },
+          "doc": "The name of the product."
+        }
+      ],
+      "doc": "The request of GetProduct."
+    },
+    {
+      "full_name": "acme.catalog.v1.GetRateRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "GetRateRequest",
+      "proto_name": "GetRateRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "catalog.acme.example/Rate"
+          },
+          "doc": "The name of the rate."
+        }
+      ],
+      "doc": "The request of GetRate."
+    },
+    {
+      "full_name": "acme.catalog.v1.Invoice",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Invoice",
+      "proto_name": "Invoice",
+      "resource": "catalog.acme.example/Invoice",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the invoice."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The title of the invoice."
+        }
+      ],
+      "doc": "A invoice."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListEventsRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListEventsRequest",
+      "proto_name": "ListEventsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most events to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListEvents."
+        }
+      ],
+      "doc": "The request of ListEvents."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListEventsResponse",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListEventsResponse",
+      "proto_name": "ListEventsResponse",
+      "fields": [
+        {
+          "name": "events",
+          "json_name": "events",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Event",
+          "repeated": true,
+          "doc": "The events."
+        },
+        {
+          "name": "alerts",
+          "json_name": "alerts",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Alert",
+          "repeated": true,
+          "doc": "The alerts raised with the events."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 3,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListEvents: two repeated fields, so no one of them is the\nitems."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListInvoicesRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListInvoicesRequest",
+      "proto_name": "ListInvoicesRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "uint32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most invoices to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListInvoices."
+        }
+      ],
+      "doc": "The request of ListInvoices: the page size is unsigned."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListInvoicesResponse",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListInvoicesResponse",
+      "proto_name": "ListInvoicesResponse",
+      "fields": [
+        {
+          "name": "invoices",
+          "json_name": "invoices",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Invoice",
+          "repeated": true,
+          "doc": "The invoices."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListInvoices."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListOrdersRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListOrdersRequest",
+      "proto_name": "ListOrdersRequest",
+      "fields": [
+        {
+          "name": "max_results",
+          "json_name": "maxResults",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most orders to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListOrders."
+        }
+      ],
+      "doc": "The request of ListOrders: the page size is max_results."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListOrdersResponse",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListOrdersResponse",
+      "proto_name": "ListOrdersResponse",
+      "fields": [
+        {
+          "name": "orders",
+          "json_name": "orders",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Order",
+          "repeated": true,
+          "doc": "The orders."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListOrders."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListProductsRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListProductsRequest",
+      "proto_name": "ListProductsRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most products to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListProducts."
+        }
+      ],
+      "doc": "The request of ListProducts: the AIP-158 names."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListProductsResponse",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListProductsResponse",
+      "proto_name": "ListProductsResponse",
+      "fields": [
+        {
+          "name": "products",
+          "json_name": "products",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Product",
+          "repeated": true,
+          "doc": "The products."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListProducts."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListRatesRequest",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListRatesRequest",
+      "proto_name": "ListRatesRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most rates to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListRates."
+        }
+      ],
+      "doc": "The request of ListRates."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListRatesResponse",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListRatesResponse",
+      "proto_name": "ListRatesResponse",
+      "fields": [
+        {
+          "name": "rates",
+          "json_name": "rates",
+          "number": 1,
+          "type": "map",
+          "map": true,
+          "map_key": "string",
+          "map_value": "acme.catalog.v1.Rate",
+          "doc": "The rates, by currency code."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListRates: the items are a map."
+    },
+    {
+      "full_name": "acme.catalog.v1.ListRatesResponse.RatesEntry",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "ListRatesResponse",
+      "path": [
+        "RatesEntry"
+      ],
+      "proto_name": "RatesEntry",
+      "map_entry": true,
+      "fields": [
+        {
+          "name": "key",
+          "json_name": "key",
+          "number": 1,
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "json_name": "value",
+          "number": 2,
+          "type": "message",
+          "type_name": "acme.catalog.v1.Rate"
+        }
+      ]
+    },
+    {
+      "full_name": "acme.catalog.v1.Order",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Order",
+      "proto_name": "Order",
+      "resource": "catalog.acme.example/Order",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the order."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The title of the order."
+        }
+      ],
+      "doc": "A order."
+    },
+    {
+      "full_name": "acme.catalog.v1.Product",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Product",
+      "proto_name": "Product",
+      "resource": "catalog.acme.example/Product",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the product."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The title of the product."
+        }
+      ],
+      "doc": "A product."
+    },
+    {
+      "full_name": "acme.catalog.v1.Rate",
+      "package": "acme.catalog.v1",
+      "file": "acme/catalog/v1/catalog.proto",
+      "name": "Rate",
+      "proto_name": "Rate",
+      "resource": "catalog.acme.example/Rate",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the rate."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The title of the rate."
+        }
+      ],
+      "doc": "A rate."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/catalog/v1/catalog.proto",
+      "package": "acme.catalog.v1"
+    }
+  ],
+  "errors": null
+}

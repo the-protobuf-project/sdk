@@ -1,0 +1,1 @@
+--sdk_out: sdk: lang=go needs languages.go in sdk.yaml (at least its module)

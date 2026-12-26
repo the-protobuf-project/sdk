@@ -1,0 +1,97 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.nest.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/nest/v1;nestv1";
+option java_multiple_files = true;
+option java_outer_classname = "ReportsProto";
+option java_package = "com.example.acme.nest.v1";
+
+// ReportService manages reports. The SDK reaches it as a field of the
+// catalog service, and leaves its method PruneReports out.
+service ReportService {
+  option (google.api.default_host) = "nest.acme.example";
+
+  // Gets a report.
+  rpc GetReport(GetReportRequest) returns (Report) {
+    option (google.api.http) = {get: "/v1/{name=reports/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists reports.
+  rpc ListReports(ListReportsRequest) returns (ListReportsResponse) {
+    option (google.api.http) = {get: "/v1/reports"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Prunes old reports. The SDK leaves it out.
+  rpc PruneReports(PruneReportsRequest) returns (PruneReportsResponse) {
+    option (google.api.http) = {
+      post: "/v1/reports:prune"
+      body: "*"
+    };
+  }
+}
+
+// A report.
+message Report {
+  option (google.api.resource) = {
+    type: "nest.acme.example/Report"
+    pattern: "reports/{report}"
+    singular: "report"
+    plural: "reports"
+  };
+
+  // The name of the report.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the report.
+  string title = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetReport.
+message GetReportRequest {
+  // The name of the report.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "nest.acme.example/Report"
+  ];
+}
+
+// The request of ListReports.
+message ListReportsRequest {
+  // The most reports to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListReports.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListReports.
+message ListReportsResponse {
+  // The reports.
+  repeated Report reports = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of PruneReports.
+message PruneReportsRequest {
+  // Prune the reports older than this many days.
+  int32 older_than_days = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of PruneReports.
+message PruneReportsResponse {
+  // How many reports were pruned.
+  int32 pruned_count = 1;
+}

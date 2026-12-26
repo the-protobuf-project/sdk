@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# List methods that do not page the AIP-158 way: max_results, a uint32 page size, a map as items and two repeated fields.
+version: 1
+name: catalog
+title: Acme Catalog
+description: "List methods that do not page the AIP-158 way: max_results, a uint32 page size, a map as items and two repeated fields."
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/catalog
+services:
+  - proto: acme.catalog.v1.CatalogService
+languages:
+  go:
+    module: example.com/acme-catalog-go
+  python:
+    package: acme-catalog
+    repository: acme/acme-catalog-python
+  typescript:
+    package: "@acme/catalog"
+    repository: acme/acme-catalog-typescript
+  rust:
+    crate: acme-catalog
+    repository: acme/acme-catalog-rust

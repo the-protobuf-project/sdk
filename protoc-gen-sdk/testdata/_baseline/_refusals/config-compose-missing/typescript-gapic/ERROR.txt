@@ -1,0 +1,1 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-compose-missing/sdk.yaml: publish.sandbox.compose: stat <TMP>/stage/_refusals/config-compose-missing/sandbox/compose.yaml: no such file or directory

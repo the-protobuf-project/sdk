@@ -1,0 +1,4 @@
+--sdk_out: sdk: go:
+  acme.notes.v1.NoteService.GetNote is server-streaming; the Go backend generates unary methods only. Leave it out:
+    methods:
+      acme.notes.v1.NoteService.GetNote: {exclude: true}

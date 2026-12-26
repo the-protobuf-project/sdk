@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# Resource patterns and parents: several patterns for one resource, a three-level tree, a file-level resource_definition, and two resources whose patterns have the same shape.
+version: 1
+name: workspace
+title: Acme Workspace
+description: "Resource patterns and parents: several patterns for one resource, a three-level tree, a file-level resource_definition, and two resources whose patterns have the same shape."
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/workspace
+services:
+  - proto: acme.workspace.v1.TreeService
+  - proto: acme.workspace.v1.DocumentService
+  - proto: acme.workspace.v1.AliasService
+languages:
+  go:
+    module: example.com/acme-workspace-go
+  python:
+    package: acme-workspace
+    repository: acme/acme-workspace-python
+  typescript:
+    package: "@acme/workspace"
+    repository: acme/acme-workspace-typescript
+  rust:
+    crate: acme-workspace
+    repository: acme/acme-workspace-rust

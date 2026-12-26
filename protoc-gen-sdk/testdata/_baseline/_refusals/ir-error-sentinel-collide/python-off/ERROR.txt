@@ -1,0 +1,4 @@
+--sdk_out: sdk: error reasons FROZEN (a.acme.example) and FROZEN (b.acme.example) both become sentinel Frozen; rename one, by domain/reason:
+  errors:
+    rename:
+      b.acme.example/FROZEN: <Name>

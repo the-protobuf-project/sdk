@@ -1,0 +1,65 @@
+name: Same output
+
+# The plugin writes the same under protoc, buf and kiln: scripts/same-output.sh
+# runs every case of protoc-gen-sdk/testdata/_baseline that is not a refusal in
+# the modes lang=ir and lang=go,gapic=off under the three drivers and compares
+# them.
+#
+# It needs protoc, buf, kiln and the include directory (google/api and
+# service/v1); it does not need the old plugin, the GAPIC programs or the
+# formatters of scripts/baseline-tools.sh. The job builds a small prefix for
+# BASELINE_PREFIX (scripts/baseline/env.sh):
+#   toolchain/bin   protoc (scripts/install-protoc.sh), buf, go, gofmt
+#   include         buf export of the two modules of scripts/baseline/tools-lib.sh
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, 'walle/deps-*']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUF_VERSION: 1.76.0
+  # The pinned modules of BUF_GOOGLEAPIS and BUF_SERVICE in scripts/baseline/tools-lib.sh.
+  BUF_GOOGLEAPIS: buf.build/googleapis/googleapis:8ac61b9e502343289c8c42b17aa5b245
+  BUF_SERVICE: buf.build/the-protobuf-project/service:762d14895f404b728d04fcbaa1604083
+
+jobs:
+  same-output:
+    name: Same output (kiln, protoc, buf)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: ./.github/actions/setup-kiln
+      - name: Install buf
+        uses: bufbuild/buf-setup-action@a47c93e0b1648d5651a065437926377d060baa99 # v1.50.0
+        with:
+          version: ${{ env.BUF_VERSION }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build the prefix
+        run: |
+          prefix="$RUNNER_TEMP/prefix"
+          scripts/install-protoc.sh "$prefix/toolchain"
+          for t in buf go gofmt; do ln -s "$(command -v "$t")" "$prefix/toolchain/bin/$t"; done
+          buf export "$BUF_GOOGLEAPIS" -o "$prefix/include"
+          buf export "$BUF_SERVICE" -o "$prefix/include"
+          echo "BASELINE_PREFIX=$prefix" >> "$GITHUB_ENV"
+      - name: Build the plugin
+        run: go build -o "$RUNNER_TEMP/protoc-gen-sdk" ./protoc-gen-sdk
+      - name: Every case writes the same files
+        env:
+          WORK: ${{ runner.temp }}/same-output
+        run: bash scripts/same-output.sh "$RUNNER_TEMP/protoc-gen-sdk"

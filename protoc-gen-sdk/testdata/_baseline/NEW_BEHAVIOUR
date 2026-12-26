@@ -1,0 +1,6 @@
+# Cases (or CASE/MODE) whose behaviour is new: scripts/diff-baseline.sh does not run
+# the plugin on them and prints "new     CASE/MODE: not compared (NEW_BEHAVIOUR)".
+# See PROVENANCE section 12. The reason and the date go on the line.
+edition-2023                      # 2026-12-26: the old output was protoc's refusal of an editions file; now generated
+edition-2024                      # 2026-12-26: as edition-2023
+_refusals/typescript-editions-file  # 2026-12-26: old: protoc's refusal; now ir and gapic=off generate, TypeScript refuses with its own text

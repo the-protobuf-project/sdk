@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-rust-version-old/sdk.yaml: invalid sdk.yaml:
+  languages.rust.rust_version: 1.80 is older than 1.91, the oldest the GAPIC crates support

@@ -16,6 +16,7 @@ next regeneration.
 
 ```sh
 go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v{{.GAPICVer}}
+brew install --cask the-protobuf-project/tap/kiln@{{.KilnVersion}}
 go install {{.Plugin}}
 bash scripts/generate.sh
 ```

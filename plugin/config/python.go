@@ -71,3 +71,27 @@ func (p *Python) validate(add func(string, ...any)) {
 		add("languages.python.python_version: %s is older than 3.10, the oldest the SDK supports", p.PythonVersion)
 	}
 }
+
+// Python is the Python SDK's settings (see python.go for its defaults).
+type Python struct {
+	// Package is the distribution on PyPI: "acme-shop".
+	Package    string `yaml:"package" json:"package"`
+	Repository string `yaml:"repository" json:"repository,omitempty"`
+	// Module is the import name; default Package with - replaced by _.
+	Module      string `yaml:"module" json:"module,omitempty"`
+	CustomFiles string `yaml:"custom_files" json:"custom_files,omitempty"`
+	// Client is the client class's name ("Acme"); the asyncio client is
+	// "Async" + Client. Default: the SDK name in PascalCase.
+	Client string `yaml:"client" json:"client,omitempty"`
+	// PythonVersion is the oldest Python supported, "3.10" or later;
+	// default "3.10".
+	PythonVersion string `yaml:"python_version" json:"python_version,omitempty"`
+	// GAPIC configures the protoc-gen-python_gapic subprocess
+	// (service_config is its retry-config).
+	GAPIC GAPIC `yaml:"gapic" json:"gapic"`
+	// Dependencies overrides pyproject.toml's requirement specifiers by
+	// distribution: {grpcio: ">=1.70"}.
+	Dependencies map[string]string `yaml:"dependencies" json:"dependencies,omitempty"`
+	// Examples writes examples/<service>.py skeletons; default true.
+	Examples *bool `yaml:"examples" json:"examples,omitempty"`
+}

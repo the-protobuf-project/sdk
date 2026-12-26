@@ -48,7 +48,7 @@ func TestUnixEndpoint(t *testing.T) {
 			"go":     {"internal/request/request.go", "const DefaultEndpoint = \"" + endpoint + "\""},
 			"python": {"src/acme/_base.py", "DEFAULT_ENDPOINT = \"" + endpoint + "\""},
 		} {
-			files, err := run(dir, lang, "gapic=off")
+			files, err := run(t, dir, lang, "gapic=off")
 			if err != nil {
 				t.Fatalf("%s, %s: %v", lang, endpoint, err)
 			}
@@ -63,13 +63,13 @@ func TestUnixEndpoint(t *testing.T) {
 			}
 		}
 		for _, lang := range []string{"typescript", "rust"} {
-			_, err := run(dir, lang, "gapic=off")
+			_, err := run(t, dir, lang, "gapic=off")
 			if err == nil || !strings.Contains(err.Error(), "is a Unix socket") {
 				t.Errorf("%s, %s: err = %v, want the Unix socket refused", lang, endpoint, err)
 			}
 		}
 	}
-	if _, err := run(unixCase(t, "unix://"), "go", "gapic=off"); err == nil || !strings.Contains(err.Error(), "no socket path") {
+	if _, err := run(t, unixCase(t, "unix://"), "go", "gapic=off"); err == nil || !strings.Contains(err.Error(), "no socket path") {
 		t.Errorf("unix://: err = %v, want no socket path", err)
 	}
 }

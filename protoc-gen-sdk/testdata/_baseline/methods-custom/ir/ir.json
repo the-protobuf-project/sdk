@@ -1,0 +1,764 @@
+{
+  "name": "docs",
+  "title": "Acme Docs",
+  "description": "Custom methods of every shape: on a resource, on a collection, on no resource, with an additional binding, and with no verb suffix.",
+  "client": {
+    "host": "docs.acme.example",
+    "port": 443,
+    "tls": true,
+    "env_prefix": "DOCS",
+    "auth": "none",
+    "max_retries": 2
+  },
+  "services": [
+    {
+      "name": "Folders",
+      "key": "folders",
+      "type_name": "FolderService",
+      "path": [
+        "Folders"
+      ],
+      "proto": "acme.docs.v1.DocService",
+      "proto_name": "DocService",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "default_host": "docs.acme.example",
+      "resource": "docs.acme.example/Folder",
+      "doc": "DocService manages documents in folders. Beyond the standard Gets it has one\ncustom method of each shape the SDK has to place: on a resource, on a\ncollection, on no resource, with an additional binding, and with no verb\nsuffix.",
+      "methods": [
+        {
+          "name": "Get",
+          "rpc": "GetFolder",
+          "full_name": "acme.docs.v1.DocService.GetFolder",
+          "grpc_path": "/acme.docs.v1.DocService/GetFolder",
+          "kind": "get",
+          "input": "acme.docs.v1.GetFolderRequest",
+          "output": "acme.docs.v1.Folder",
+          "output_type": "acme.docs.v1.Folder",
+          "resource": "docs.acme.example/Folder",
+          "name_field": "name",
+          "required": [
+            "name"
+          ],
+          "http": {
+            "method": "GET",
+            "path": "/v1/{name=folders/*}",
+            "path_params": [
+              "name"
+            ]
+          },
+          "signatures": [
+            [
+              "name"
+            ]
+          ],
+          "doc": "Gets a folder."
+        },
+        {
+          "name": "List",
+          "rpc": "ListFolders",
+          "full_name": "acme.docs.v1.DocService.ListFolders",
+          "grpc_path": "/acme.docs.v1.DocService/ListFolders",
+          "kind": "list",
+          "input": "acme.docs.v1.ListFoldersRequest",
+          "output": "acme.docs.v1.ListFoldersResponse",
+          "output_type": "acme.docs.v1.ListFoldersResponse",
+          "resource": "docs.acme.example/Folder",
+          "pagination": {
+            "page_size_field": "page_size",
+            "page_token_field": "page_token",
+            "next_page_token_field": "next_page_token",
+            "items_field": "folders",
+            "item_type": "acme.docs.v1.Folder",
+            "item_is_message": true
+          },
+          "http": {
+            "method": "GET",
+            "path": "/v1/folders"
+          },
+          "doc": "Lists folders."
+        },
+        {
+          "name": "NormalizeText",
+          "rpc": "NormalizeText",
+          "full_name": "acme.docs.v1.DocService.NormalizeText",
+          "grpc_path": "/acme.docs.v1.DocService/NormalizeText",
+          "kind": "service",
+          "input": "acme.docs.v1.NormalizeTextRequest",
+          "output": "acme.docs.v1.NormalizeTextResponse",
+          "output_type": "acme.docs.v1.NormalizeTextResponse",
+          "required": [
+            "text"
+          ],
+          "http": {
+            "method": "POST",
+            "path": "/v1/text:normalize",
+            "body": "*",
+            "verb": "normalize"
+          },
+          "doc": "Normalizes a text. Custom method bound to no resource."
+        }
+      ],
+      "children": [
+        {
+          "name": "Docs",
+          "key": "folders",
+          "type_name": "FolderDocService",
+          "path": [
+            "Folders",
+            "Docs"
+          ],
+          "proto": "acme.docs.v1.DocService",
+          "proto_name": "DocService",
+          "package": "acme.docs.v1",
+          "file": "acme/docs/v1/docs.proto",
+          "default_host": "docs.acme.example",
+          "resource": "docs.acme.example/Doc",
+          "methods": [
+            {
+              "name": "Get",
+              "rpc": "GetDoc",
+              "full_name": "acme.docs.v1.DocService.GetDoc",
+              "grpc_path": "/acme.docs.v1.DocService/GetDoc",
+              "kind": "get",
+              "input": "acme.docs.v1.GetDocRequest",
+              "output": "acme.docs.v1.Doc",
+              "output_type": "acme.docs.v1.Doc",
+              "resource": "docs.acme.example/Doc",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=folders/*/docs/*}",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "signatures": [
+                [
+                  "name"
+                ]
+              ],
+              "doc": "Gets a document."
+            },
+            {
+              "name": "List",
+              "rpc": "ListDocs",
+              "full_name": "acme.docs.v1.DocService.ListDocs",
+              "grpc_path": "/acme.docs.v1.DocService/ListDocs",
+              "kind": "list",
+              "input": "acme.docs.v1.ListDocsRequest",
+              "output": "acme.docs.v1.ListDocsResponse",
+              "output_type": "acme.docs.v1.ListDocsResponse",
+              "resource": "docs.acme.example/Doc",
+              "parent_field": "parent",
+              "required": [
+                "parent"
+              ],
+              "pagination": {
+                "page_size_field": "page_size",
+                "page_token_field": "page_token",
+                "next_page_token_field": "next_page_token",
+                "items_field": "docs",
+                "item_type": "acme.docs.v1.Doc",
+                "item_is_message": true
+              },
+              "http": {
+                "method": "GET",
+                "path": "/v1/{parent=folders/*}/docs",
+                "path_params": [
+                  "parent"
+                ]
+              },
+              "signatures": [
+                [
+                  "parent"
+                ]
+              ],
+              "doc": "Lists the documents of a folder."
+            },
+            {
+              "name": "Archive",
+              "rpc": "ArchiveDoc",
+              "full_name": "acme.docs.v1.DocService.ArchiveDoc",
+              "grpc_path": "/acme.docs.v1.DocService/ArchiveDoc",
+              "kind": "custom",
+              "verb": "archive",
+              "input": "acme.docs.v1.ArchiveDocRequest",
+              "output": "acme.docs.v1.Doc",
+              "output_type": "acme.docs.v1.Doc",
+              "resource": "docs.acme.example/Doc",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "POST",
+                "path": "/v1/{name=folders/*/docs/*}:archive",
+                "body": "*",
+                "verb": "archive",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "doc": "Archives a document. Custom method on a resource: it names the document."
+            },
+            {
+              "name": "Import",
+              "rpc": "ImportDocs",
+              "full_name": "acme.docs.v1.DocService.ImportDocs",
+              "grpc_path": "/acme.docs.v1.DocService/ImportDocs",
+              "kind": "custom",
+              "verb": "import",
+              "input": "acme.docs.v1.ImportDocsRequest",
+              "output": "acme.docs.v1.ImportDocsResponse",
+              "output_type": "acme.docs.v1.ImportDocsResponse",
+              "resource": "docs.acme.example/Doc",
+              "parent_field": "parent",
+              "required": [
+                "parent",
+                "uris"
+              ],
+              "http": {
+                "method": "POST",
+                "path": "/v1/{parent=folders/*}/docs:import",
+                "body": "*",
+                "verb": "import",
+                "path_params": [
+                  "parent"
+                ]
+              },
+              "doc": "Imports documents into a folder. Custom method on a collection: it names\nthe parent folder."
+            },
+            {
+              "name": "Export",
+              "rpc": "ExportDoc",
+              "full_name": "acme.docs.v1.DocService.ExportDoc",
+              "grpc_path": "/acme.docs.v1.DocService/ExportDoc",
+              "kind": "custom",
+              "verb": "export",
+              "input": "acme.docs.v1.ExportDocRequest",
+              "output": "acme.docs.v1.ExportDocResponse",
+              "output_type": "acme.docs.v1.ExportDocResponse",
+              "resource": "docs.acme.example/Doc",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "GET",
+                "path": "/v1/{name=folders/*/docs/*}:export",
+                "verb": "export",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "additional_http": [
+                {
+                  "method": "POST",
+                  "path": "/v1/{name=folders/*/docs/*}:export",
+                  "body": "*",
+                  "verb": "export",
+                  "path_params": [
+                    "name"
+                  ]
+                }
+              ],
+              "doc": "Exports a document, by GET or, for a long list of options, by POST.\nCustom method with an additional binding."
+            },
+            {
+              "name": "Duplicate",
+              "rpc": "DuplicateDoc",
+              "full_name": "acme.docs.v1.DocService.DuplicateDoc",
+              "grpc_path": "/acme.docs.v1.DocService/DuplicateDoc",
+              "kind": "custom",
+              "input": "acme.docs.v1.DuplicateDocRequest",
+              "output": "acme.docs.v1.Doc",
+              "output_type": "acme.docs.v1.Doc",
+              "resource": "docs.acme.example/Doc",
+              "name_field": "name",
+              "required": [
+                "name"
+              ],
+              "http": {
+                "method": "POST",
+                "path": "/v1/{name=folders/*/docs/*}/duplicate",
+                "body": "*",
+                "path_params": [
+                  "name"
+                ]
+              },
+              "doc": "Duplicates a document. Custom method whose path has no :verb suffix."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "docs.acme.example/Doc",
+      "patterns": [
+        "folders/{folder}/docs/{doc}"
+      ],
+      "singular": "doc",
+      "plural": "docs",
+      "message": "acme.docs.v1.Doc",
+      "parents": [
+        "docs.acme.example/Folder"
+      ],
+      "name_field": "name"
+    },
+    {
+      "type": "docs.acme.example/Folder",
+      "patterns": [
+        "folders/{folder}"
+      ],
+      "singular": "folder",
+      "plural": "folders",
+      "message": "acme.docs.v1.Folder",
+      "name_field": "name"
+    }
+  ],
+  "messages": [
+    {
+      "full_name": "acme.docs.v1.ArchiveDocRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ArchiveDocRequest",
+      "proto_name": "ArchiveDocRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "docs.acme.example/Doc"
+          },
+          "doc": "The name of the document."
+        }
+      ],
+      "doc": "The request of ArchiveDoc."
+    },
+    {
+      "full_name": "acme.docs.v1.Doc",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "Doc",
+      "proto_name": "Doc",
+      "resource": "docs.acme.example/Doc",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the document."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The title of the document."
+        },
+        {
+          "name": "archived",
+          "json_name": "archived",
+          "number": 3,
+          "type": "bool",
+          "behaviors": [
+            "OUTPUT_ONLY"
+          ],
+          "doc": "Whether the document is archived."
+        }
+      ],
+      "doc": "A document in a folder."
+    },
+    {
+      "full_name": "acme.docs.v1.DuplicateDocRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "DuplicateDocRequest",
+      "proto_name": "DuplicateDocRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "docs.acme.example/Doc"
+          },
+          "doc": "The name of the document."
+        }
+      ],
+      "doc": "The request of DuplicateDoc."
+    },
+    {
+      "full_name": "acme.docs.v1.ExportDocRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ExportDocRequest",
+      "proto_name": "ExportDocRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "docs.acme.example/Doc"
+          },
+          "doc": "The name of the document."
+        },
+        {
+          "name": "format",
+          "json_name": "format",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The format to export to, such as \"pdf\"."
+        }
+      ],
+      "doc": "The request of ExportDoc."
+    },
+    {
+      "full_name": "acme.docs.v1.ExportDocResponse",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ExportDocResponse",
+      "proto_name": "ExportDocResponse",
+      "fields": [
+        {
+          "name": "content",
+          "json_name": "content",
+          "number": 1,
+          "type": "bytes",
+          "doc": "The exported content."
+        }
+      ],
+      "doc": "The response of ExportDoc."
+    },
+    {
+      "full_name": "acme.docs.v1.Folder",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "Folder",
+      "proto_name": "Folder",
+      "resource": "docs.acme.example/Folder",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "IDENTIFIER"
+          ],
+          "doc": "The name of the folder."
+        },
+        {
+          "name": "title",
+          "json_name": "title",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The title of the folder."
+        }
+      ],
+      "doc": "A folder."
+    },
+    {
+      "full_name": "acme.docs.v1.GetDocRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "GetDocRequest",
+      "proto_name": "GetDocRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "docs.acme.example/Doc"
+          },
+          "doc": "The name of the document."
+        }
+      ],
+      "doc": "The request of GetDoc."
+    },
+    {
+      "full_name": "acme.docs.v1.GetFolderRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "GetFolderRequest",
+      "proto_name": "GetFolderRequest",
+      "fields": [
+        {
+          "name": "name",
+          "json_name": "name",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "type": "docs.acme.example/Folder"
+          },
+          "doc": "The name of the folder."
+        }
+      ],
+      "doc": "The request of GetFolder."
+    },
+    {
+      "full_name": "acme.docs.v1.ImportDocsRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ImportDocsRequest",
+      "proto_name": "ImportDocsRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "docs.acme.example/Doc"
+          },
+          "doc": "The folder to import into."
+        },
+        {
+          "name": "uris",
+          "json_name": "uris",
+          "number": 2,
+          "type": "string",
+          "repeated": true,
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The locations of the documents to import."
+        }
+      ],
+      "doc": "The request of ImportDocs."
+    },
+    {
+      "full_name": "acme.docs.v1.ImportDocsResponse",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ImportDocsResponse",
+      "proto_name": "ImportDocsResponse",
+      "fields": [
+        {
+          "name": "docs",
+          "json_name": "docs",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.docs.v1.Doc",
+          "repeated": true,
+          "doc": "The documents imported."
+        }
+      ],
+      "doc": "The response of ImportDocs."
+    },
+    {
+      "full_name": "acme.docs.v1.ListDocsRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ListDocsRequest",
+      "proto_name": "ListDocsRequest",
+      "fields": [
+        {
+          "name": "parent",
+          "json_name": "parent",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "reference": {
+            "child_type": "docs.acme.example/Doc"
+          },
+          "doc": "The folder."
+        },
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 2,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most documents to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 3,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListDocs."
+        }
+      ],
+      "doc": "The request of ListDocs."
+    },
+    {
+      "full_name": "acme.docs.v1.ListDocsResponse",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ListDocsResponse",
+      "proto_name": "ListDocsResponse",
+      "fields": [
+        {
+          "name": "docs",
+          "json_name": "docs",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.docs.v1.Doc",
+          "repeated": true,
+          "doc": "The documents."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListDocs."
+    },
+    {
+      "full_name": "acme.docs.v1.ListFoldersRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ListFoldersRequest",
+      "proto_name": "ListFoldersRequest",
+      "fields": [
+        {
+          "name": "page_size",
+          "json_name": "pageSize",
+          "number": 1,
+          "type": "int32",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "The most folders to return."
+        },
+        {
+          "name": "page_token",
+          "json_name": "pageToken",
+          "number": 2,
+          "type": "string",
+          "behaviors": [
+            "OPTIONAL"
+          ],
+          "doc": "A page token from a previous ListFolders."
+        }
+      ],
+      "doc": "The request of ListFolders."
+    },
+    {
+      "full_name": "acme.docs.v1.ListFoldersResponse",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "ListFoldersResponse",
+      "proto_name": "ListFoldersResponse",
+      "fields": [
+        {
+          "name": "folders",
+          "json_name": "folders",
+          "number": 1,
+          "type": "message",
+          "type_name": "acme.docs.v1.Folder",
+          "repeated": true,
+          "doc": "The folders."
+        },
+        {
+          "name": "next_page_token",
+          "json_name": "nextPageToken",
+          "number": 2,
+          "type": "string",
+          "doc": "The token of the next page; empty on the last one."
+        }
+      ],
+      "doc": "The response of ListFolders."
+    },
+    {
+      "full_name": "acme.docs.v1.NormalizeTextRequest",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "NormalizeTextRequest",
+      "proto_name": "NormalizeTextRequest",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "behaviors": [
+            "REQUIRED"
+          ],
+          "doc": "The text to normalize."
+        }
+      ],
+      "doc": "The request of NormalizeText."
+    },
+    {
+      "full_name": "acme.docs.v1.NormalizeTextResponse",
+      "package": "acme.docs.v1",
+      "file": "acme/docs/v1/docs.proto",
+      "name": "NormalizeTextResponse",
+      "proto_name": "NormalizeTextResponse",
+      "fields": [
+        {
+          "name": "text",
+          "json_name": "text",
+          "number": 1,
+          "type": "string",
+          "doc": "The normalized text."
+        }
+      ],
+      "doc": "The response of NormalizeText."
+    }
+  ],
+  "enums": null,
+  "files": [
+    {
+      "path": "acme/docs/v1/docs.proto",
+      "package": "acme.docs.v1"
+    }
+  ],
+  "errors": null
+}

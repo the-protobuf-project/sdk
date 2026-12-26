@@ -1,0 +1,1 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1/{labels}): path variable "labels" binds field "labels" of type map, which cannot be parsed from a path segment

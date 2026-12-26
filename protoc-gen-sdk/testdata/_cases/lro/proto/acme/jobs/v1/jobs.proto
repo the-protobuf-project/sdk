@@ -1,0 +1,207 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.jobs.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/longrunning/operations.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/acme/jobs/v1;jobsv1";
+option java_multiple_files = true;
+option java_outer_classname = "JobsProto";
+option java_package = "com.example.acme.jobs.v1";
+
+// JobService runs jobs. Create, Update, Delete and the custom method Run
+// return a long-running operation; Get and List return at once.
+service JobService {
+  option (google.api.default_host) = "jobs.acme.example";
+
+  // Gets a job.
+  rpc GetJob(GetJobRequest) returns (Job) {
+    option (google.api.http) = {get: "/v1/{name=jobs/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists jobs.
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse) {
+    option (google.api.http) = {get: "/v1/jobs"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Creates a job. The operation resolves to the job.
+  rpc CreateJob(CreateJobRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/jobs"
+      body: "job"
+    };
+    option (google.api.method_signature) = "job,job_id";
+    option (google.longrunning.operation_info) = {
+      response_type: "Job"
+      metadata_type: "JobMetadata"
+    };
+  }
+
+  // Updates a job. The operation resolves to the job.
+  rpc UpdateJob(UpdateJobRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      patch: "/v1/{job.name=jobs/*}"
+      body: "job"
+    };
+    option (google.api.method_signature) = "job,update_mask";
+    option (google.longrunning.operation_info) = {
+      response_type: "Job"
+      metadata_type: "JobMetadata"
+    };
+  }
+
+  // Deletes a job. The operation resolves to an empty message.
+  rpc DeleteJob(DeleteJobRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {delete: "/v1/{name=jobs/*}"};
+    option (google.api.method_signature) = "name";
+    option (google.longrunning.operation_info) = {
+      response_type: "google.protobuf.Empty"
+      metadata_type: "JobMetadata"
+    };
+  }
+
+  // Runs a job. Custom method; the operation resolves to the run, which is not
+  // the job.
+  rpc RunJob(RunJobRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/{name=jobs/*}:run"
+      body: "*"
+    };
+    option (google.longrunning.operation_info) = {
+      response_type: "RunJobResponse"
+      metadata_type: "RunJobMetadata"
+    };
+  }
+}
+
+// A job.
+message Job {
+  option (google.api.resource) = {
+    type: "jobs.acme.example/Job"
+    pattern: "jobs/{job}"
+    singular: "job"
+    plural: "jobs"
+  };
+
+  // The name of the job.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The command the job runs.
+  string command = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The etag of the job (AIP-154).
+  string etag = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// What a job operation reports while it runs.
+message JobMetadata {
+  // The job the operation is about.
+  string job = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "jobs.acme.example/Job"
+  ];
+
+  // When the operation started.
+  google.protobuf.Timestamp start_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// What RunJob reports while it runs.
+message RunJobMetadata {
+  // The job that runs.
+  string job = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "jobs.acme.example/Job"
+  ];
+
+  // How far the run is, from 0 to 100.
+  int32 progress_percent = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// What RunJob resolves to.
+message RunJobResponse {
+  // The exit code of the run.
+  int32 exit_code = 1;
+
+  // The output of the run.
+  string output = 2;
+}
+
+// The request of GetJob.
+message GetJobRequest {
+  // The name of the job.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "jobs.acme.example/Job"
+  ];
+}
+
+// The request of ListJobs.
+message ListJobsRequest {
+  // The most jobs to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListJobs.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListJobs.
+message ListJobsResponse {
+  // The jobs.
+  repeated Job jobs = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of CreateJob.
+message CreateJobRequest {
+  // The id of the job; the server chooses one when empty.
+  string job_id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The job to create.
+  Job job = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of UpdateJob.
+message UpdateJobRequest {
+  // The job, its name identifying which.
+  Job job = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of DeleteJob.
+message DeleteJobRequest {
+  // The name of the job.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "jobs.acme.example/Job"
+  ];
+
+  // The etag the job must have.
+  string etag = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of RunJob.
+message RunJobRequest {
+  // The name of the job.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "jobs.acme.example/Job"
+  ];
+
+  // The arguments of the run.
+  repeated string args = 2 [(google.api.field_behavior) = OPTIONAL];
+}

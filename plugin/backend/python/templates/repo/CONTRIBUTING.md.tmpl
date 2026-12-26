@@ -27,6 +27,7 @@ pytest && ruff check . && mypy
 
 ```sh
 pip install gapic-generator=={{.GAPICVersion}} pypandoc_binary  # protoc-gen-python_gapic (and pandoc)
+brew install --cask the-protobuf-project/tap/kiln@{{.KilnVersion}}
 go install {{.Plugin}}
 bash scripts/generate.sh
 ```

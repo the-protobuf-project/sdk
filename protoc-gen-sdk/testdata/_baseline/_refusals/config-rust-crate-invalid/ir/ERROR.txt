@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-rust-crate-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.rust.crate: "Acme_Notes" is not a crates.io crate name

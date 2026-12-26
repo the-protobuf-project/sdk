@@ -1,0 +1,1 @@
+--sdk_out: sdk: lang=typescript needs languages.typescript in sdk.yaml (at least its package)

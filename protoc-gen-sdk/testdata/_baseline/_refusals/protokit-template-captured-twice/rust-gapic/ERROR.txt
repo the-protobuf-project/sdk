@@ -1,0 +1,3 @@
+--sdk_out: sdk: acme.notes.v1.NoteService.GetNote: binding 0 (GET /v1/{name}/x/{name}): invalid path template: field "name" is captured twice; each field may be bound by at most one variable
+	/v1/{name}/x/{name}
+	^

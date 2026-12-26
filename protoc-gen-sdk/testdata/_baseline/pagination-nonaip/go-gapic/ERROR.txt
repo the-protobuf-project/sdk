@@ -1,0 +1,1 @@
+--sdk_out: sdk: go: GAPIC pages acme.catalog.v1.CatalogService.ListRates but its request or response lacks AIP-158 paging fields

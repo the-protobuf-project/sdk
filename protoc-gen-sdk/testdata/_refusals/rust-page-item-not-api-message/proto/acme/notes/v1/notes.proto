@@ -1,0 +1,195 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.notes.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/acme/notes/v1;notesv1";
+option java_multiple_files = true;
+option java_outer_classname = "NotesProto";
+option java_package = "com.example.acme.notes.v1";
+
+// NoteService manages notes. Note is a top-level resource with every standard
+// method, soft delete included.
+service NoteService {
+  option (google.api.default_host) = "notes.acme.example";
+
+  // Gets a note.
+  rpc GetNote(GetNoteRequest) returns (Note) {
+    option (google.api.http) = {get: "/v1/{name=notes/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists notes.
+  rpc ListNotes(ListNotesRequest) returns (ListNotesResponse) {
+    option (google.api.http) = {get: "/v1/notes"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Creates a note.
+  rpc CreateNote(CreateNoteRequest) returns (Note) {
+    option (google.api.http) = {
+      post: "/v1/notes"
+      body: "note"
+    };
+    option (google.api.method_signature) = "note,note_id";
+  }
+
+  // Updates a note.
+  rpc UpdateNote(UpdateNoteRequest) returns (Note) {
+    option (google.api.http) = {
+      patch: "/v1/{note.name=notes/*}"
+      body: "note"
+    };
+    option (google.api.method_signature) = "note,update_mask";
+  }
+
+  // Deletes a note. The note is soft-deleted: it stays until it expires, and
+  // UndeleteNote brings it back.
+  rpc DeleteNote(DeleteNoteRequest) returns (Note) {
+    option (google.api.http) = {delete: "/v1/{name=notes/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the times of notes.
+  rpc ListTimes(ListTimesRequest) returns (ListTimesResponse) {
+    option (google.api.http) = {get: "/v1/times"};
+  }
+
+  // Undeletes a soft-deleted note.
+  rpc UndeleteNote(UndeleteNoteRequest) returns (Note) {
+    option (google.api.http) = {
+      post: "/v1/{name=notes/*}:undelete"
+      body: "*"
+    };
+  }
+}
+
+// A note.
+message Note {
+  option (google.api.resource) = {
+    type: "notes.acme.example/Note"
+    pattern: "notes/{note}"
+    singular: "note"
+    plural: "notes"
+  };
+
+  // The name of the note.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the note.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The text of the note.
+  string body = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The etag of the note (AIP-154).
+  string etag = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the note was created.
+  google.protobuf.Timestamp create_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the note was last updated.
+  google.protobuf.Timestamp update_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the note was soft-deleted; unset while it is live.
+  google.protobuf.Timestamp delete_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the soft-deleted note is removed for good.
+  google.protobuf.Timestamp expire_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of GetNote.
+message GetNoteRequest {
+  // The name of the note.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "notes.acme.example/Note"
+  ];
+}
+
+// The request of ListNotes.
+message ListNotesRequest {
+  // The most notes to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListNotes.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Also list soft-deleted notes.
+  bool show_deleted = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListNotes.
+message ListNotesResponse {
+  // The notes.
+  repeated Note notes = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of CreateNote.
+message CreateNoteRequest {
+  // The id of the note; the server chooses one when empty.
+  string note_id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The note to create.
+  Note note = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of UpdateNote.
+message UpdateNoteRequest {
+  // The note, its name identifying which.
+  Note note = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of DeleteNote.
+message DeleteNoteRequest {
+  // The name of the note.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "notes.acme.example/Note"
+  ];
+
+  // The etag the note must have.
+  string etag = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of ListTimes.
+message ListTimesRequest {
+  // The most times to return.
+  int32 page_size = 1;
+
+  // A page token.
+  string page_token = 2;
+}
+
+// The response of ListTimes.
+message ListTimesResponse {
+  // The times.
+  repeated google.protobuf.Timestamp times = 1;
+
+  // The next page.
+  string next_page_token = 2;
+}
+
+// The request of UndeleteNote.
+message UndeleteNoteRequest {
+  // The name of the soft-deleted note.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "notes.acme.example/Note"
+  ];
+}

@@ -1,0 +1,2 @@
+--sdk_out: sdk: typescript:
+  Notes has both a method and a nested service named archive

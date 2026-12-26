@@ -1,0 +1,2 @@
+--sdk_out: sdk: <TMP>/stage/_refusals/config-go-package-invalid/sdk.yaml: invalid sdk.yaml:
+  languages.go.package: "Notes-Go" is not a Go package name

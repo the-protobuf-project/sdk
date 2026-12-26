@@ -1,0 +1,81 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "generator",
+    srcs = [
+        "descriptors.go",
+        "editions.go",
+        "generator.go",
+        "kilnversion.go",
+        "params.go",
+        "references.go",
+    ],
+    importpath = "github.com/the-protobuf-project/sdk/plugin/generator",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//plugin/backend",
+        "//plugin/config",
+        "//plugin/ir",
+        "//plugin/version",
+        "@org_golang_google_protobuf//compiler/protogen",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protodesc",
+        "@org_golang_google_protobuf//types/descriptorpb",
+        "@org_golang_google_protobuf//types/pluginpb",
+        "@tpp_kiln.abi//go/plugin",
+    ],
+)
+
+go_test(
+    name = "generator_test",
+    srcs = [
+        "compare_test.go",
+        "edition_goldens_test.go",
+        "editions_test.go",
+        "endpoint_test.go",
+        "errors_test.go",
+        "golden_test.go",
+        "integration_test.go",
+        "kilnversion_test.go",
+        "noaliases_test.go",
+        "python_integration_test.go",
+        "python_test.go",
+        "refs_image_test.go",
+        "refusals_baseline_test.go",
+        "refusals_test.go",
+        "refusals_text_test.go",
+        "rust_test.go",
+        "snippets_test.go",
+        "typescript_test.go",
+    ],
+    # No program of the host (go, GAPIC, Node, cargo) is in the sandbox, and the
+    # network is not reachable: -short skips the integration tests that build the
+    # output or run GAPIC, and the rest need rustfmt or formatters, which they
+    # skip silently when they are missing: skipped here by name.
+    args = [
+        "-test.short",
+        "-test.skip=^(TestRustGolden|TestRustDeterminism|TestRustDependencyOverride|TestReadmeSnippetsFormatted)$$",
+    ],
+    data = [
+        "//:test_inputs",
+        "//protoc-gen-sdk:test_inputs",
+        "//protoc-gen-sdk/bazel:kiln",
+    ],
+    embed = [":generator"],
+    env = {
+        "KILN": "../../../$(rlocationpath //protoc-gen-sdk/bazel:kiln)",
+        "KILN_LINT_CACHE": "off",
+        "KILN_PLUGIN_CACHE": "off",
+    },
+    deps = [
+        "//internal/testproto",
+        "//plugin/backend",
+        "//plugin/backend/golang",
+        "//plugin/backend/python",
+        "//plugin/backend/rust",
+        "//plugin/backend/typescript",
+        "//plugin/config",
+        "//plugin/version",
+        "@tpp_kiln.abi//go/plugin",
+    ],
+)

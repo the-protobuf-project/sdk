@@ -1,0 +1,13 @@
+--sdk_out: sdk: typescript: GAPIC (<TMP>/shims/_refusals/typescript-gapic-service-config-invalid/typescript-gapic/protoc-gen-typescript_gapic) on acme.notes.v1: exit status 1
+<anonymous_script>:1
+{ this is not json
+  ^
+
+SyntaxError: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+    at JSON.parse (<anonymous>)
+    at Generator.readGrpcServiceConfig (file://<PREFIX>/gapic-ts/protoc-gen-typescript_gapic-5.3.0/build/typescript/src/generator.js:108:31)
+    at async Generator.initializeFromStdin (file://<PREFIX>/gapic-ts/protoc-gen-typescript_gapic-5.3.0/build/typescript/src/generator.js:229:13)
+    at async main (file://<PREFIX>/gapic-ts/protoc-gen-typescript_gapic-5.3.0/build/typescript/src/protoc-plugin.js:18:5)
+
+Node.js v26.15.1
+

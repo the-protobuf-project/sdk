@@ -1,0 +1,55 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.notes.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/notes/v1;notesv1";
+option java_multiple_files = true;
+option java_outer_classname = "NoteProto";
+option java_package = "com.example.acme.notes.v1";
+
+// NoteService manages notes.
+service NoteService {
+  option (google.api.default_host) = "notes.acme.example";
+
+  // Gets a note.
+  rpc GetNote(GetNoteRequest) returns (Note) {
+    option (google.api.http) = {post: "/v1/notes" body: "note.name"};
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// A note.
+message Note {
+  option (google.api.resource) = {
+    type: "notes.acme.example/Note"
+    pattern: "notes/{note}"
+    singular: "note"
+    plural: "notes"
+  };
+
+  // The name of the note.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the note.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of GetNote.
+message GetNoteRequest {
+  // The name of the note.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "notes.acme.example/Note"
+  ];
+
+  // A note.
+  Note note = 4;
+}

@@ -1,0 +1,22 @@
+--sdk_out: sdk: python: GAPIC (<TMP>/shims/_refusals/python-service-config-missing/python-gapic/protoc-gen-python_gapic) on acme.notes.v1: exit status 1
+Traceback (most recent call last):
+  File "<PREFIX>/venv-gapic-py/bin/protoc-gen-python_gapic", line 6, in <module>
+    sys.exit(generate())
+             ~~~~~~~~^^
+  File "<PREFIX>/venv-gapic-py/lib/python3.15/site-packages/click/core.py", line 1653, in __call__
+    return self.main(*args, **kwargs)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "<PREFIX>/venv-gapic-py/lib/python3.15/site-packages/click/core.py", line 1560, in main
+    rv = self.invoke(ctx)
+  File "<PREFIX>/venv-gapic-py/lib/python3.15/site-packages/click/core.py", line 1414, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PREFIX>/venv-gapic-py/lib/python3.15/site-packages/click/core.py", line 911, in invoke
+    return callback(*args, **kwargs)
+  File "<PREFIX>/venv-gapic-py/lib/python3.15/site-packages/gapic/cli/generate.py", line 50, in generate
+    opts = Options.build(req.parameter)
+  File "<PREFIX>/venv-gapic-py/lib/python3.15/site-packages/gapic/utils/options.py", line 152, in build
+    with open(retry_paths[-1]) as f:
+         ~~~~^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<TMP>/stage/_refusals/python-service-config-missing/missing-service-config.json'
+

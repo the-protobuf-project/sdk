@@ -1,0 +1,4 @@
+--sdk_out: sdk: python:
+  acme.notes.v1.NoteService.GetNote is server-streaming; the Python backend generates unary methods only. Leave it out:
+    methods:
+      acme.notes.v1.NoteService.GetNote: {exclude: true}

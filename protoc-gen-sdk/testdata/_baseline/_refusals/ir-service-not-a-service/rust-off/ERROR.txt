@@ -1,0 +1,1 @@
+--sdk_out: sdk: services: acme.notes.v1.Note is not a service

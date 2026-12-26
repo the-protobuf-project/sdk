@@ -1,0 +1,4 @@
+--sdk_out: sdk: go:
+  acme.notes.v1.NoteService.GetNote becomes Notes.WithOptions, a name the Go SDK uses itself; rename it:
+    methods:
+      acme.notes.v1.NoteService.GetNote: {name: <Verb>}

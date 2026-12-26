@@ -1,0 +1,11 @@
+# Regenerates the repository (its root is ..) from the API:
+# scripts/generate.sh and the regenerate workflow run it, after building the
+# reference images sdk.yaml lists.
+version: v2
+plugins:
+  - local: protoc-gen-sdk
+    out: ..
+    strategy: all
+    opt:
+      - lang=go
+      - config=sdk.yaml

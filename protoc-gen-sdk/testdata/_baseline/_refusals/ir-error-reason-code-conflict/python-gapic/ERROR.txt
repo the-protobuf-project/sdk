@@ -1,0 +1,1 @@
+--sdk_out: sdk: reason FROZEN of domain notes.acme.example has code ABORTED in acme.notes.v1 and INTERNAL in acme.notes.v1

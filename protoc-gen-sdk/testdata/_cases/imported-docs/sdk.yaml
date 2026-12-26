@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../schema/sdk.schema.json
+#
+# The parcel API uses documented types of acme.common.v1, a file under
+# imports/ that is compiled but not generated.
+version: 1
+name: parcels
+title: Acme Parcels
+description: Parcels and what they weigh.
+organization: acme
+license:
+  spdx: MIT
+  copyright: 2026 Acme
+source:
+  input: buf.build/acme/parcels
+services:
+  - proto: acme.parcels.v1.ParcelService
+languages:
+  go:
+    module: example.com/acme-parcels
+  typescript:
+    package: "@acme/parcels"
+    repository: acme/acme-parcels-typescript
+  python:
+    package: acme-parcels
+    module: acme_parcels
+    repository: acme/acme-parcels-python
+  rust:
+    crate: acme-parcels
+    repository: acme/acme-parcels-rust

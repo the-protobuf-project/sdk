@@ -1,0 +1,310 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package acme.catalog.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/acme/catalog/v1;catalogv1";
+option java_multiple_files = true;
+option java_outer_classname = "CatalogProto";
+option java_package = "com.example.acme.catalog.v1";
+
+// CatalogService has one List method per way a list can be paged. Product is
+// paged by the AIP-158 names and is the control; the others are not:
+// ListOrders takes max_results for the page size, ListInvoices a uint32 page
+// size, ListRates returns a map as its items, and ListEvents returns two
+// repeated fields.
+service CatalogService {
+  option (google.api.default_host) = "catalog.acme.example";
+
+  // Gets a product.
+  rpc GetProduct(GetProductRequest) returns (Product) {
+    option (google.api.http) = {get: "/v1/{name=products/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists products.
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse) {
+    option (google.api.http) = {get: "/v1/products"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Gets a order.
+  rpc GetOrder(GetOrderRequest) returns (Order) {
+    option (google.api.http) = {get: "/v1/{name=orders/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists orders.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse) {
+    option (google.api.http) = {get: "/v1/orders"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Gets a invoice.
+  rpc GetInvoice(GetInvoiceRequest) returns (Invoice) {
+    option (google.api.http) = {get: "/v1/{name=invoices/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists invoices.
+  rpc ListInvoices(ListInvoicesRequest) returns (ListInvoicesResponse) {
+    option (google.api.http) = {get: "/v1/invoices"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Gets a rate.
+  rpc GetRate(GetRateRequest) returns (Rate) {
+    option (google.api.http) = {get: "/v1/{name=rates/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists rates.
+  rpc ListRates(ListRatesRequest) returns (ListRatesResponse) {
+    option (google.api.http) = {get: "/v1/rates"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Gets a event.
+  rpc GetEvent(GetEventRequest) returns (Event) {
+    option (google.api.http) = {get: "/v1/{name=events/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists events.
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse) {
+    option (google.api.http) = {get: "/v1/events"};
+    option (google.api.method_signature) = "";
+  }
+}
+
+// A product.
+message Product {
+  option (google.api.resource) = {
+    type: "catalog.acme.example/Product"
+    pattern: "products/{product}"
+    singular: "product"
+    plural: "products"
+  };
+
+  // The name of the product.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the product.
+  string title = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A order.
+message Order {
+  option (google.api.resource) = {
+    type: "catalog.acme.example/Order"
+    pattern: "orders/{order}"
+    singular: "order"
+    plural: "orders"
+  };
+
+  // The name of the order.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the order.
+  string title = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A invoice.
+message Invoice {
+  option (google.api.resource) = {
+    type: "catalog.acme.example/Invoice"
+    pattern: "invoices/{invoice}"
+    singular: "invoice"
+    plural: "invoices"
+  };
+
+  // The name of the invoice.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the invoice.
+  string title = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A rate.
+message Rate {
+  option (google.api.resource) = {
+    type: "catalog.acme.example/Rate"
+    pattern: "rates/{rate}"
+    singular: "rate"
+    plural: "rates"
+  };
+
+  // The name of the rate.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the rate.
+  string title = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A event.
+message Event {
+  option (google.api.resource) = {
+    type: "catalog.acme.example/Event"
+    pattern: "events/{event}"
+    singular: "event"
+    plural: "events"
+  };
+
+  // The name of the event.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The title of the event.
+  string title = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A notice raised with events. It is not a resource.
+message Alert {
+  // The text of the alert.
+  string text = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of GetProduct.
+message GetProductRequest {
+  // The name of the product.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "catalog.acme.example/Product"
+  ];
+}
+
+// The request of GetOrder.
+message GetOrderRequest {
+  // The name of the order.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "catalog.acme.example/Order"
+  ];
+}
+
+// The request of GetInvoice.
+message GetInvoiceRequest {
+  // The name of the invoice.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "catalog.acme.example/Invoice"
+  ];
+}
+
+// The request of GetRate.
+message GetRateRequest {
+  // The name of the rate.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "catalog.acme.example/Rate"
+  ];
+}
+
+// The request of GetEvent.
+message GetEventRequest {
+  // The name of the event.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "catalog.acme.example/Event"
+  ];
+}
+
+// The request of ListProducts: the AIP-158 names.
+message ListProductsRequest {
+  // The most products to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListProducts.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListProducts.
+message ListProductsResponse {
+  // The products.
+  repeated Product products = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of ListOrders: the page size is max_results.
+message ListOrdersRequest {
+  // The most orders to return.
+  int32 max_results = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListOrders.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListOrders.
+message ListOrdersResponse {
+  // The orders.
+  repeated Order orders = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of ListInvoices: the page size is unsigned.
+message ListInvoicesRequest {
+  // The most invoices to return.
+  uint32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListInvoices.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListInvoices.
+message ListInvoicesResponse {
+  // The invoices.
+  repeated Invoice invoices = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of ListRates.
+message ListRatesRequest {
+  // The most rates to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListRates.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListRates: the items are a map.
+message ListRatesResponse {
+  // The rates, by currency code.
+  map<string, Rate> rates = 1;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 2;
+}
+
+// The request of ListEvents.
+message ListEventsRequest {
+  // The most events to return.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListEvents.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ListEvents: two repeated fields, so no one of them is the
+// items.
+message ListEventsResponse {
+  // The events.
+  repeated Event events = 1;
+
+  // The alerts raised with the events.
+  repeated Alert alerts = 2;
+
+  // The token of the next page; empty on the last one.
+  string next_page_token = 3;
+}
