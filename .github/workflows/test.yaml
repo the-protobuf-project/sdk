@@ -93,7 +93,9 @@ jobs:
           pipx install ruff==0.17.5
           npm install -g prettier@3.6.2
       - name: Test
-        run: go test -race ./...
+        # The generator package runs every GAPIC program under the race
+        # detector, which takes longer than go test's ten minutes on a runner.
+        run: go test -race -timeout 45m ./...
       # The golden cases of protoc-gen-sdk/testdata under kiln (lang=ir and
       # lang=go,gapic=off; docs/testing.md). kiln is on PATH from setup-kiln.
       - name: kiln plugin test
