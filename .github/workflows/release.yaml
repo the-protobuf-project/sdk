@@ -74,8 +74,11 @@ jobs:
       # The before hooks of goreleaser.yaml run go test, which runs kiln.
       - uses: ./.github/actions/setup-kiln
       # The same gate as test.yaml, before anything is published: the golden
-      # cases under kiln.
+      # cases under kiln. Without VCS stamping: at a tag Go would give the build
+      # the tag's version, and the goldens are of an unstamped build ("dev").
       - name: kiln plugin test
+        env:
+          GOFLAGS: -buildvcs=false
         run: kiln plugin test protoc-gen-sdk
 
   # The BCR accepts a source archive's attestation only from this workflow: it
