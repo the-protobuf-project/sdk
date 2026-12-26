@@ -47,7 +47,7 @@ PLUGIN=$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")
 export PLUGIN
 PROTOC=${PROTOC:-$BASELINE_PREFIX/toolchain/bin/protoc}
 BUF=${BUF:-$BASELINE_PREFIX/toolchain/bin/buf}
-KILN=${KILN:-kiln}
+KILN=$(command -v "${KILN:-kiln}" || echo "${KILN:-kiln}") # absolute: run_kiln narrows PATH
 for t in "$PROTOC" "$BUF" "$KILN"; do
 	command -v "$t" >/dev/null || { echo "$0: $t is not an executable" >&2; exit 2; }
 done

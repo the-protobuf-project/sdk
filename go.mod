@@ -5,6 +5,8 @@ module github.com/the-protobuf-project/sdk
 
 go 1.27.0
 
+toolchain go1.27.5
+
 require (
 	github.com/iancoleman/strcase v0.3.0
 	github.com/the-protobuf-project/kiln/abi/go v0.4.4
