@@ -201,7 +201,8 @@ async fn main() -> acme_shop::Result<()> {
 
 ```mermaid
 flowchart LR
-  protos["API module<br/>(+ reference images)"] --> buf[buf generate]
+  classDef source stroke:#fcc005,stroke-width:2px
+  protos["API module<br/>(+ reference images)"]:::source --> buf[buf generate]
   cfg[sdk.yaml] --> plugin
   buf --> plugin["protoc-gen-sdk<br/>lang=go"]
   plugin --> ir["IR<br/>services · resource tree · AIP methods<br/>paging · required fields · errors · docs · HTTP bindings"]
@@ -209,10 +210,13 @@ flowchart LR
   golang -- in process --> pgg["protoc-gen-go<br/>pb/&lt;name&gt;pb"]
   golang -- subprocess, per proto package --> gapic["protoc-gen-go_gapic<br/>internal/gapic/&lt;name&gt;"]
   golang --> facade["facade, options, errors, paging,<br/>tests, README, docs, examples, CI"]
-  pgg --> repo[(acme-go)]
+  pgg --> repo[acme-go]
   gapic --> repo
   facade --> repo
 ```
+
+The API module and `sdk.yaml` go through the plugin and the Go backend into
+the `acme-go` repository.
 
 1. buf compiles the API module and hands the plugin every file
    (`strategy: all`). Services of other modules (an API that also serves a
@@ -350,9 +354,13 @@ and opens a pull request.
 
 ```mermaid
 flowchart LR
-  api["API repository<br/>release: buf push"] -->|"the-protobuf-project/sdk/dispatch<br/>repository_dispatch api-release"| go["shop-go"] & ts["shop-node"] & py["shop-python"]
-  go & ts & py -->|"the-protobuf-project/sdk<br/>regenerate, build, test"| pr["pull request<br/>CI + sandbox examples"]
+  classDef source stroke:#fcc005,stroke-width:2px
+  api["API repository<br/>release: buf push"]:::source -->|"sdk/dispatch"| go["shop-go"] & ts["shop-node"] & py["shop-python"]
+  go & ts & py -->|"sdk: regenerate,<br/>build, test"| pr["pull request<br/>CI + sandbox examples"]
 ```
+
+An API release dispatches (`repository_dispatch api-release`) to each SDK
+repository, which regenerates and opens a pull request.
 
 In the API's release workflow, after `buf push`:
 
