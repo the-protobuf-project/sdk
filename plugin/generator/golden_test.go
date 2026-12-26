@@ -19,6 +19,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 	"github.com/the-protobuf-project/sdk/internal/testproto"
 	"github.com/the-protobuf-project/sdk/plugin/backend"
 	"github.com/the-protobuf-project/sdk/plugin/backend/golang"
@@ -38,6 +39,12 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	generator.Register(golang.Backend{})
+	// Tests that empty PATH still need kiln: name it once, by its full path.
+	if os.Getenv("KILN") == "" {
+		if kiln, err := plugin.FindKiln(); err == nil {
+			_ = os.Setenv("KILN", kiln)
+		}
+	}
 	os.Exit(m.Run())
 }
 
