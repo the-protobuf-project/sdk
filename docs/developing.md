@@ -244,14 +244,24 @@ the release version of the whole repository.
   stops with "go version is 1.27.0, but Bazel is using 1.26.7". It is not a
   dev dependency, so a module that depends on `tpp_sdk` builds the plugin
   without declaring an SDK; one that declares its own must use Go 1.27 or newer.
-- **kiln.** kiln is not a Bazel module as a program. `MODULE.bazel` fetches the
-  release binary of each platform (darwin and linux, amd64 and arm64) with
-  `http_archive`, pinned by sha256, and
+- **kiln.** kiln is not a Bazel module as a program, so the release binaries
+  stay, as a toolchain (the BCR prefers that to binary targets).
+  `MODULE.bazel` declares the release binary of each platform (darwin and
+  linux, amd64 and arm64) with `http_archive`, pinned by sha256, and
+  registers one toolchain of type `kiln_toolchain_type` for each
+  ([`BUILD.bazel`](../protoc-gen-sdk/bazel/BUILD.bazel); the rules are in
+  [`toolchain.bzl`](../protoc-gen-sdk/bazel/toolchain.bzl)). Bazel resolves
+  the one for the execution platform, and only that archive is downloaded.
+  A last toolchain, for any other platform (Windows), fails at analysis with
+  "kiln has no release binary for this execution platform".
   [`@tpp_sdk//protoc-gen-sdk/bazel:kiln`](../protoc-gen-sdk/bazel/BUILD.bazel)
-  selects the one for the platform. The Go tests that run kiln find it through
-  `KILN`, which their targets set from that label.
+  is the kiln of the resolved toolchain, as an executable target. The Go tests
+  that run kiln find it through `KILN`, which their targets set from that label.
+  A module that wants its own kiln registers a toolchain of the same type in its
+  `MODULE.bazel` (the root module's come first), or passes `kiln =` to
+  `sdk_compile`.
 - **`sdk_compile`.** [`defs.bzl`](../protoc-gen-sdk/bazel/defs.bzl) holds the rule:
-  a genrule that runs `kiln --emit=sdk=DIR -C sdk.config=... -C sdk.KEY=VALUE`
+  a genrule macro that runs `kiln --emit=sdk=DIR -C sdk.config=... -C sdk.KEY=VALUE`
   on the sources with the plugin on `PATH`, and declares the files it writes
   (`outs`; the action fails when one is missing). Its arguments are `srcs`,
   `config` (the `sdk.yaml`), `outs`, `params`, `root`, `out_dir`, `plugin` and `kiln`.

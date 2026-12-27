@@ -76,8 +76,16 @@ bazel_dep(name = "tpp_sdk", version = "X.Y.Z")
 | Label | What it is |
 |---|---|
 | `@tpp_sdk//protoc-gen-sdk` | the plugin (a `go_binary`) |
-| `@tpp_sdk//protoc-gen-sdk/bazel:kiln` | the kiln the plugin runs |
+| `@tpp_sdk//protoc-gen-sdk/bazel:kiln` | the kiln the plugin runs (the one of the toolchain) |
+| `@tpp_sdk//protoc-gen-sdk/bazel:kiln_toolchain_type` | the toolchain type of kiln |
 | `@tpp_sdk//protoc-gen-sdk/bazel:defs.bzl` | `sdk_compile` |
+
+kiln is a prebuilt release binary, registered as a toolchain: `tpp_sdk` registers
+one for linux and macOS on amd64 and arm64, so you register nothing, and only
+the binary for your platform is downloaded. To use your own kiln, register a
+toolchain of `kiln_toolchain_type` in your `MODULE.bazel` (an example is in
+[`toolchain.bzl`](protoc-gen-sdk/bazel/toolchain.bzl)), or pass `kiln =` to
+`sdk_compile`.
 
 [`e2e/`](e2e) is a worked example: a module that depends on `tpp_sdk` and runs
 `sdk_compile` on a small API. How the module is built and tested is in
