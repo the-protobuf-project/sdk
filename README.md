@@ -93,7 +93,7 @@ toolchain of `kiln_toolchain_type` in your `MODULE.bazel` (an example is in
 
 ## Stability
 
-v0.4.0 is the latest release. The plugin is still 0.x, so check the release
+The plugin is still 0.x, so check the release
 notes when you move between versions. What is in place today:
 
 | | State |
