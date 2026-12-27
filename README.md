@@ -5,8 +5,8 @@
 <h1 align="center">sdk</h1>
 
 <p align="center">
-  Stainless-style SDKs from a protobuf API.<br>
-  One <code>buf generate</code> writes the repository: Go, Python, TypeScript and Rust.
+  A complete SDK repository from a protobuf API.<br>
+  One API and one config file in; Go, Python, TypeScript and Rust out.
 </p>
 
 <p align="center">
