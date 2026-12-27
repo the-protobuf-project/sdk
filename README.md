@@ -2,14 +2,126 @@
   <img src="docs/assets/logo.svg" alt="sdk" width="140">
 </p>
 
-# protoc-gen-sdk
+<h1 align="center">sdk</h1>
 
-`protoc-gen-sdk` generates a complete SDK repository per language from a
-protobuf/AIP API and one config file, `sdk.yaml` — the way Stainless
-generates SDKs from OpenAPI, with Google's GAPIC generators as the engine
-underneath. One `buf generate` writes the whole repository: the client, its
-docs with diagrams, examples, tests, a CHANGELOG, the license, and CI/CD that
-tests, releases and regenerates it.
+<p align="center">
+  A complete SDK repository from a protobuf API.<br>
+  One API and one config file in; Go, Python, TypeScript and Rust out.
+</p>
+
+<p align="center">
+  <a href="https://github.com/the-protobuf-project/sdk/releases/latest"><img src="https://img.shields.io/github/v/release/the-protobuf-project/sdk?label=release" alt="Latest release"></a>
+  <a href="https://github.com/the-protobuf-project/sdk/actions/workflows/test.yaml"><img src="https://github.com/the-protobuf-project/sdk/actions/workflows/test.yaml/badge.svg" alt="Test"></a>
+  <a href="https://github.com/the-protobuf-project/sdk/actions/workflows/lint.yaml"><img src="https://github.com/the-protobuf-project/sdk/actions/workflows/lint.yaml/badge.svg" alt="Lint"></a>
+  <a href="https://github.com/the-protobuf-project/sdk/actions/workflows/bazel.yaml"><img src="https://github.com/the-protobuf-project/sdk/actions/workflows/bazel.yaml/badge.svg" alt="Bazel"></a>
+  <a href="https://pkg.go.dev/github.com/the-protobuf-project/sdk"><img src="https://pkg.go.dev/badge/github.com/the-protobuf-project/sdk.svg" alt="Go reference"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"></a>
+</p>
+
+sdk generates a complete SDK repository per language from a protobuf/AIP API
+and one config file, `sdk.yaml`. It works the way Stainless generates SDKs
+from OpenAPI, with Google's GAPIC generators as the engine underneath. The
+plugin is `protoc-gen-sdk`, a [kiln](https://github.com/the-protobuf-project/kiln)
+plugin that runs under kiln, protoc and buf. One `buf generate` writes the
+whole repository: the client, its docs with diagrams, examples, tests, a
+CHANGELOG, the license, and CI/CD that tests, releases and regenerates it.
+
+## Install
+
+```sh
+brew install the-protobuf-project/tap/protoc-gen-sdk
+brew install the-protobuf-project/tap/protoc-gen-go-gapic   # the Go engine
+brew install the-protobuf-project/tap/protoc-gen-python-gapic   # the Python engine (or: pip install gapic-generator==1.43.1 pypandoc_binary)
+brew install the-protobuf-project/tap/protoc-gen-typescript-gapic   # the TypeScript engine (needs Node.js)
+brew install the-protobuf-project/tap/librarian taplo   # the Rust engine (needs cargo and rustfmt)
+# or
+go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@latest
+go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.65.0
+```
+
+protoc-gen-sdk is a [kiln](https://github.com/the-protobuf-project/kiln)
+plugin (kiln 0.4.4, `abi/go` v0.4.4) and reads the API graph and facts from
+kiln. **kiln must be installed** in every case, on `PATH` or named by the
+`KILN` environment variable, whether the plugin runs under kiln, protoc or
+buf: under kiln they come with the request; under protoc and buf the plugin
+runs kiln itself, once per request. Install it with the cask
+(`brew install --cask the-protobuf-project/tap/kiln`; the protoc-gen-sdk cask
+depends on `kiln@0.4.4`), or take a release binary from
+[kiln's releases](https://github.com/the-protobuf-project/kiln/releases) and set
+`KILN=/path/to/kiln`. The [GitHub Action](#github-action) installs kiln
+itself, by sha256. A kiln older than 0.4.3 is refused (0.4.3 and newer are
+accepted; 0.4.4 is the one tested); see below. Without kiln the plugin stops with:
+
+```text
+--sdk_out: this plugin reads the API graph and facts from kiln, which is not installed: install it ("brew install --cask the-protobuf-project/tap/kiln", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
+```
+
+With a kiln older than 0.4.3 it stops with the text below (here for kiln 0.3.0),
+because the older kiln does not fill in members the plugin reads:
+
+```text
+sdk: kiln 0.3.0 is older than 0.4.3, which this plugin needs: install kiln 0.4.4 ("brew install --cask the-protobuf-project/tap/kiln@0.4.4", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
+```
+
+Building from source needs Go 1.27 (`abi/go` requires it).
+
+### Bazel
+
+`tpp_sdk` is not in the Bazel Central Registry yet. Once it is:
+
+```starlark
+bazel_dep(name = "tpp_sdk", version = "X.Y.Z")
+```
+
+| Label | What it is |
+|---|---|
+| `@tpp_sdk//protoc-gen-sdk` | the plugin (a `go_binary`) |
+| `@tpp_sdk//protoc-gen-sdk/bazel:kiln` | the kiln the plugin runs |
+| `@tpp_sdk//protoc-gen-sdk/bazel:defs.bzl` | `sdk_compile` |
+
+[`e2e/`](e2e) is a worked example: a module that depends on `tpp_sdk` and runs
+`sdk_compile` on a small API. How the module is built and tested is in
+[docs/developing.md](docs/developing.md#bazel).
+
+## Stability
+
+v0.4.0 is the latest release. The plugin is still 0.x, so check the release
+notes when you move between versions. What is in place today:
+
+| | State |
+| --- | --- |
+| Languages | Go, Python, TypeScript and Rust each generate a full repository. Each has a golden repository and an integration test that builds and tests it with its GAPIC generator ([Development](#development)). |
+| Output | The same input gives the same bytes: `TestDeterminism` and the per-language determinism tests generate each case twice. |
+| Config | `sdk.yaml` is `version: 1`. Unknown keys are errors. |
+| kiln | 0.4.3 or newer is accepted; 0.4.4 is the one tested. |
+| Bazel | `tpp_sdk` is not in the Bazel Central Registry yet; see [Bazel](#bazel). |
+
+sdk is part of [The Protobuf Project](https://github.com/the-protobuf-project).
+
+## Contents
+
+- [Install](#install)
+- [Stability](#stability)
+- [What you get](#what-you-get)
+- [How it works](#how-it-works)
+- [Use](#use)
+- [GitHub Action](#github-action)
+- [sdk.yaml](#sdkyaml)
+- [What the Go backend generates](#what-the-go-backend-generates)
+- [What the Python backend generates](#what-the-python-backend-generates)
+- [What the TypeScript backend generates](#what-the-typescript-backend-generates)
+- [What the Rust backend generates](#what-the-rust-backend-generates)
+- [The IR](#the-ir)
+- [Why GAPIC runs as a subprocess](#why-gapic-runs-as-a-subprocess)
+- [Writing a backend](#writing-a-backend)
+- [Development](#development)
+- [Release](#release)
+- [License](#license)
+
+## What you get
+
+One `buf generate` writes a repository per language. The same API, called
+from the Go, Python, TypeScript and Rust SDKs it generates. Go:
 
 ```go
 package main
@@ -72,8 +184,7 @@ func main() {
 }
 ```
 
-Go, TypeScript, Python and Rust backends all build on the same
-language-neutral IR. Python ([below](#what-the-python-backend-generates)):
+All four backends build on the same language-neutral IR. Python ([below](#what-the-python-backend-generates)):
 
 ```python
 from acme import Acme, ErrorReason, FailedPreconditionError, Shelf
@@ -184,23 +295,6 @@ async fn main() -> acme_shop::Result<()> {
 }
 ```
 
-## Contents
-
-- [How it works](#how-it-works)
-- [Install](#install)
-- [Use](#use)
-- [GitHub Action](#github-action)
-- [sdk.yaml](#sdkyaml)
-- [What the Go backend generates](#what-the-go-backend-generates)
-- [What the Python backend generates](#what-the-python-backend-generates)
-- [What the TypeScript backend generates](#what-the-typescript-backend-generates)
-- [What the Rust backend generates](#what-the-rust-backend-generates)
-- [The IR](#the-ir)
-- [Why GAPIC runs as a subprocess](#why-gapic-runs-as-a-subprocess)
-- [Writing a backend](#writing-a-backend)
-- [Development](#development)
-- [Release](#release)
-
 ## How it works
 
 <p align="center">
@@ -227,63 +321,6 @@ the `acme-go` repository.
    packages with protoc-gen-go (in process), runs GAPIC per proto package,
    reads back the client types and paging GAPIC produced, and generates the
    facade on top.
-
-## Install
-
-```sh
-brew install the-protobuf-project/tap/protoc-gen-sdk
-brew install the-protobuf-project/tap/protoc-gen-go-gapic   # the Go engine
-brew install the-protobuf-project/tap/protoc-gen-python-gapic   # the Python engine (or: pip install gapic-generator==1.43.1 pypandoc_binary)
-brew install the-protobuf-project/tap/protoc-gen-typescript-gapic   # the TypeScript engine (needs Node.js)
-brew install the-protobuf-project/tap/librarian taplo   # the Rust engine (needs cargo and rustfmt)
-# or
-go install github.com/the-protobuf-project/sdk/plugin/cmd/protoc-gen-sdk@latest
-go install github.com/googleapis/gapic-generator-go/cmd/protoc-gen-go_gapic@v0.65.0
-```
-
-protoc-gen-sdk is a [kiln](https://github.com/the-protobuf-project/kiln)
-plugin (kiln 0.4.4, `abi/go` v0.4.4) and reads the API graph and facts from
-kiln. **kiln must be installed** in every case, on `PATH` or named by the
-`KILN` environment variable, with `protoc`, `buf` and kiln alike: under
-kiln they come with the request; under protoc and buf the plugin runs kiln
-itself, once per request. Install it with the cask
-(`brew install --cask the-protobuf-project/tap/kiln`; the protoc-gen-sdk cask
-depends on `kiln@0.4.4`), or take a release binary from
-[kiln's releases](https://github.com/the-protobuf-project/kiln/releases) and set
-`KILN=/path/to/kiln`. The [GitHub Action](#github-action) installs kiln
-itself, by sha256. A kiln older than 0.4.3 is refused (0.4.3 and newer are
-accepted; 0.4.4 is the one tested); see below. Without kiln the plugin stops with:
-
-```text
---sdk_out: this plugin reads the API graph and facts from kiln, which is not installed: install it ("brew install --cask the-protobuf-project/tap/kiln", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
-```
-
-With a kiln older than 0.4.3 it stops with the text below (here for kiln 0.3.0),
-because the older kiln does not fill in members the plugin reads:
-
-```text
-sdk: kiln 0.3.0 is older than 0.4.3, which this plugin needs: install kiln 0.4.4 ("brew install --cask the-protobuf-project/tap/kiln@0.4.4", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
-```
-
-Building from source needs Go 1.27 (`abi/go` requires it).
-
-### Bazel
-
-`tpp_sdk` is not in the Bazel Central Registry yet. Once it is:
-
-```starlark
-bazel_dep(name = "tpp_sdk", version = "X.Y.Z")
-```
-
-| Label | What it is |
-|---|---|
-| `@tpp_sdk//protoc-gen-sdk` | the plugin (a `go_binary`) |
-| `@tpp_sdk//protoc-gen-sdk/bazel:kiln` | the kiln the plugin runs |
-| `@tpp_sdk//protoc-gen-sdk/bazel:defs.bzl` | `sdk_compile` |
-
-[`e2e/`](e2e) is a worked example: a module that depends on `tpp_sdk` and runs
-`sdk_compile` on a small API. How the module is built and tested is in
-[docs/developing.md](docs/developing.md#bazel).
 
 ## Use
 
@@ -375,7 +412,7 @@ which runs the action on that dispatch, weekly, and by hand:
 ```yaml
 - uses: the-protobuf-project/sdk@v0
   with:
-    language: go                              # go, typescript or python
+    language: go                              # go, typescript, python or rust
     module: ${{ github.event.client_payload.module }}
     commit: ${{ github.event.client_payload.commit }}
     token: ${{ steps.minerva.outputs.token || github.token }}
