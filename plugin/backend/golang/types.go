@@ -153,10 +153,13 @@ func prepareTypes(api *ir.API, req *pluginpb.CodeGeneratorRequest, module string
 	return ts, nil
 }
 
+// protoc-gen-go writes its version markers. Set once, at start: generate
+// runs concurrently in tests, and a write there races with protoc-gen-go's read.
+func init() { internal_gengo.GenerateVersionMarkers = true }
+
 // generate runs protoc-gen-go over the API files (service-only files
 // included, so every service descriptor is registered).
 func (ts *typeSet) generate(api *ir.API) ([]genFile, error) {
-	internal_gengo.GenerateVersionMarkers = true
 	for _, p := range ts.plugin.Request.FileToGenerate {
 		pf := ts.plugin.FilesByPath[p]
 		if pf == nil {
