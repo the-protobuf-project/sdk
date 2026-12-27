@@ -203,21 +203,9 @@ async fn main() -> acme_shop::Result<()> {
 
 ## How it works
 
-```mermaid
-flowchart LR
-  classDef source stroke:#fcc005,stroke-width:2px
-  protos["API module<br/>(+ reference images)"]:::source --> buf[buf generate]
-  cfg[sdk.yaml] --> plugin
-  buf --> plugin["protoc-gen-sdk<br/>lang=go"]
-  plugin --> ir["IR<br/>services · resource tree · AIP methods<br/>paging · required fields · errors · docs · HTTP bindings"]
-  ir --> golang["Go backend"]
-  golang -- in process --> pgg["protoc-gen-go<br/>pb/&lt;name&gt;pb"]
-  golang -- subprocess, per proto package --> gapic["protoc-gen-go_gapic<br/>internal/gapic/&lt;name&gt;"]
-  golang --> facade["facade, options, errors, paging,<br/>tests, README, docs, examples, CI"]
-  pgg --> repo[acme-go]
-  gapic --> repo
-  facade --> repo
-```
+<p align="center">
+  <img src="docs/assets/how.svg" alt="The API module and sdk.yaml go through buf generate into protoc-gen-sdk, which builds the IR for the Go backend; the backend runs protoc-gen-go and protoc-gen-go_gapic and writes the facade, and all three land in the acme-go repository." width="900">
+</p>
 
 The API module and `sdk.yaml` go through the plugin and the Go backend into
 the `acme-go` repository.
@@ -356,12 +344,9 @@ Once an SDK repository exists, a bot keeps it current: the API's release
 tells each SDK repository, and each regenerates itself, builds and tests,
 and opens a pull request.
 
-```mermaid
-flowchart LR
-  classDef source stroke:#fcc005,stroke-width:2px
-  api["API repository<br/>release: buf push"]:::source -->|"sdk/dispatch"| go["shop-go"] & ts["shop-node"] & py["shop-python"]
-  go & ts & py -->|"sdk: regenerate,<br/>build, test"| pr["pull request<br/>CI + sandbox examples"]
-```
+<p align="center">
+  <img src="docs/assets/action.svg" alt="An API release dispatches to each SDK repository (shop-go, shop-node, shop-python); each regenerates, builds and tests, and opens a pull request." width="900">
+</p>
 
 An API release dispatches (`repository_dispatch api-release`) to each SDK
 repository, which regenerates and opens a pull request.
