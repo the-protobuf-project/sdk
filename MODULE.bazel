@@ -10,7 +10,8 @@ module(
 # Depend on it with bazel_dep(name = "tpp_sdk", version = "X.Y.Z"):
 #
 #     @tpp_sdk//protoc-gen-sdk                   the plugin (go_binary)
-#     @tpp_sdk//protoc-gen-sdk/bazel:kiln        the kiln the plugin runs
+#     @tpp_sdk//protoc-gen-sdk/bazel:kiln        the kiln the plugin runs (the toolchain's)
+#     @tpp_sdk//protoc-gen-sdk/bazel:kiln_toolchain_type   the toolchain type of kiln
 #     @tpp_sdk//protoc-gen-sdk/bazel:defs.bzl    sdk_compile
 #
 # Its version is the release version of the whole repository (the Go module
@@ -44,8 +45,10 @@ go_sdk.download(version = "1.27.5")
 # kiln is not in the registry as a program, and the plugin runs it (it asks
 # kiln for the API graph and the facts). These are the release binaries,
 # pinned by the sha256 in the release's SHA256SUMS (the same four as
-# .github/actions/setup-kiln/action.yaml). They are not dev-only: a module that
-# depends on tpp_sdk gets them through @tpp_sdk//protoc-gen-sdk/bazel:kiln.
+# .github/actions/setup-kiln/action.yaml). They are registered as toolchains
+# below, and a repository is downloaded only when its toolchain is selected. They
+# are not dev-only: a module that depends on tpp_sdk gets them through
+# @tpp_sdk//protoc-gen-sdk/bazel:kiln.
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
 KILN_VERSION = "0.4.4"
@@ -69,3 +72,13 @@ KILN_SHA256 = {
     )
     for platform, sha256 in KILN_SHA256.items()
 ]
+
+# The kiln toolchains, one per release platform. The last one fails with a clear
+# message on any other platform. A module can register its own before these.
+register_toolchains(
+    "//protoc-gen-sdk/bazel:kiln_darwin_amd64_toolchain",
+    "//protoc-gen-sdk/bazel:kiln_darwin_arm64_toolchain",
+    "//protoc-gen-sdk/bazel:kiln_linux_amd64_toolchain",
+    "//protoc-gen-sdk/bazel:kiln_linux_arm64_toolchain",
+    "//protoc-gen-sdk/bazel:kiln_unsupported_toolchain",
+)

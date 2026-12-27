@@ -1,28 +1,64 @@
+load(":toolchain.bzl", "current_kiln_toolchain", "kiln_toolchain")
+
 # kiln is not a Bazel module. The plugin runs the release binary that
 # MODULE.bazel pins (http_archive with its sha256 from the release's
-# SHA256SUMS), so a module that depends on tpp_sdk can run the plugin with
-# this: pass it to sdk_compile (defs.bzl) or set KILN to it.
-exports_files(["defs.bzl"])
+# SHA256SUMS), registered as a toolchain of type :kiln_toolchain_type, one per
+# release platform. :kiln is the kiln of the toolchain that is resolved for
+# the execution platform: pass it to sdk_compile (defs.bzl) or set KILN to it.
+exports_files([
+    "defs.bzl",
+    "toolchain.bzl",
+])
 
-alias(
-    name = "kiln",
-    actual = select({
-        ":darwin_amd64": "@kiln_darwin_amd64//:kiln",
-        ":darwin_arm64": "@kiln_darwin_arm64//:kiln",
-        ":linux_amd64": "@kiln_linux_amd64//:kiln",
-        ":linux_arm64": "@kiln_linux_arm64//:kiln",
-    }),
+toolchain_type(
+    name = "kiln_toolchain_type",
     visibility = ["//visibility:public"],
 )
 
+current_kiln_toolchain(
+    name = "kiln",
+    visibility = ["//visibility:public"],
+)
+
+# The release platforms. Each toolchain names the archive of its platform only,
+# so only the archive of the platform that builds is downloaded. The kiln_*
+# targets are manual: a wildcard does not analyse them, which would download
+# all four.
 [
-    config_setting(
-        name = "{}_{}".format(os, cpu),
-        constraint_values = [
-            "@platforms//os:" + ("macos" if os == "darwin" else os),
-            "@platforms//cpu:" + ("x86_64" if cpu == "amd64" else "aarch64"),
-        ],
-    )
+    [
+        kiln_toolchain(
+            name = "kiln_{}_{}_impl".format(os, cpu),
+            kiln = "@kiln_{}_{}//:kiln".format(os, cpu),
+            tags = ["manual"],
+            visibility = ["//visibility:public"],
+        ),
+        toolchain(
+            name = "kiln_{}_{}_toolchain".format(os, cpu),
+            exec_compatible_with = [
+                "@platforms//os:" + ("macos" if os == "darwin" else os),
+                "@platforms//cpu:" + ("x86_64" if cpu == "amd64" else "aarch64"),
+            ],
+            toolchain = ":kiln_{}_{}_impl".format(os, cpu),
+            toolchain_type = ":kiln_toolchain_type",
+            visibility = ["//visibility:public"],
+        ),
+    ]
     for os in ("darwin", "linux")
     for cpu in ("amd64", "arm64")
 ]
+
+# Registered after the four above, for every other execution platform (Windows,
+# for one): kiln has no release for it, and the message says what to do.
+kiln_toolchain(
+    name = "kiln_unsupported_impl",
+    error = "kiln has no release binary for this execution platform (there are linux and macOS, amd64 and arm64). " +
+            "Register your own kiln toolchain (see toolchain.bzl) or pass kiln = to sdk_compile.",
+    visibility = ["//visibility:public"],
+)
+
+toolchain(
+    name = "kiln_unsupported_toolchain",
+    toolchain = ":kiln_unsupported_impl",
+    toolchain_type = ":kiln_toolchain_type",
+    visibility = ["//visibility:public"],
+)

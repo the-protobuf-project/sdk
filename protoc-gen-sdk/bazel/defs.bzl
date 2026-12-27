@@ -33,7 +33,8 @@ def sdk_compile(
         (default: the package of this target).
       out_dir: a directory below this package to write into (default: the package).
       plugin: the protoc-gen-sdk program.
-      kiln: the kiln program.
+      kiln: the kiln program (default: the kiln of the registered toolchain,
+        see toolchain.bzl; pass a label to use another one for this target).
       **kwargs: for the genrule (visibility, tags, testonly).
     """
     root = root or native.package_name() or "."
